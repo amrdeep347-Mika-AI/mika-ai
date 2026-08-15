@@ -6,17 +6,23 @@ import LoginCard from "@/components/auth/LoginCard";
 
 export default function LoginPage() {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#050B1F]">
+    <main className="relative h-screen w-full overflow-hidden">
+      {/* Background */}
       <LoginBackground />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-10">
-        <div className="grid lg:grid-cols-2 items-center min-h-[85vh] gap-48">
+      {/* Main content */}
+      <div className="relative z-10 mx-auto h-full w-full max-w-7xl px-6 lg:px-12">
+        <div className="grid h-full w-full grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-10">
 
-          {/* Left */}
-          <LoginHero />
+          {/* LEFT — Hero */}
+          <div className="flex h-full min-w-0 items-start justify-center overflow-hidden pt-4">
+  <LoginHero />
+</div>
 
-          {/* Right */}
-          <LoginCard />
+          {/* RIGHT — Login / Signup */}
+          <div className="flex min-w-0 items-center justify-center">
+            <LoginCard />
+          </div>
 
         </div>
       </div>
