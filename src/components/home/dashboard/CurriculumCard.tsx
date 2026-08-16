@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import {
   BookOpen,
   Calculator,
@@ -82,8 +84,9 @@ export default function CurriculumCard() {
           const Icon = item.icon;
 
           return (
-            <button
+            <Link
               key={item.name}
+              href="/boards"
               className="
                 group
                 flex
@@ -122,7 +125,7 @@ export default function CurriculumCard() {
 
               </div>
 
-            </button>
+            </Link>
           );
         })}
 

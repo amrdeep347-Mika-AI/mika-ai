@@ -121,6 +121,8 @@ export default function BoardsPage() {
   const router = useRouter();
 
   const [search, setSearch] = useState("");
+  const [selectedUnavailable, setSelectedUnavailable] = useState<string | null>(null);
+
   const [category, setCategory] = useState<
     "all" | "central" | "state"
   >("all");
@@ -147,8 +149,7 @@ export default function BoardsPage() {
       return;
     }
 
-    // Other boards will be connected later.
-    console.log("Selected board:", board.id);
+    setSelectedUnavailable(board.shortName);
   }
 
   return (
@@ -478,6 +479,18 @@ export default function BoardsPage() {
           </p>
 
         </div>
+
+        {selectedUnavailable && (
+          <div className="fixed inset-x-5 bottom-6 z-40 mx-auto max-w-lg rounded-2xl border border-amber-300/20 bg-[#111d33]/95 px-5 py-4 text-sm text-slate-200 shadow-2xl backdrop-blur-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="font-bold text-white">{selectedUnavailable} is coming soon</p>
+                <p className="mt-1 text-xs leading-5 text-slate-400">CBSE Class 6 is the first fully connected curriculum in this build.</p>
+              </div>
+              <button type="button" onClick={() => setSelectedUnavailable(null)} className="text-slate-500 hover:text-white">✕</button>
+            </div>
+          </div>
+        )}
 
       </div>
 

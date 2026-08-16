@@ -27,7 +27,9 @@ export default function CBSEPage() {
   const router = useRouter();
 
   function handleClassSelect(classId: string) {
-    router.push(`/boards/cbse/classes/${classId}`);
+    if (classId === "6") {
+      router.push(`/boards/cbse/classes/${classId}`);
+    }
   }
 
   return (
@@ -196,25 +198,11 @@ export default function CBSEPage() {
               onClick={() =>
                 handleClassSelect(item.id)
               }
-              className="
-                group
-                relative
-                overflow-hidden
-                rounded-xl
-                border
-                border-white/10
-                bg-[#101d39]/80
-                p-4
-                text-left
-                shadow-lg
-                backdrop-blur-xl
-                transition-all
-                duration-300
-                hover:-translate-y-1
-                hover:border-cyan-400/30
-                hover:bg-[#142442]
-                hover:shadow-cyan-500/10
-              "
+              className={`group relative overflow-hidden rounded-xl border p-4 text-left shadow-lg backdrop-blur-xl transition-all duration-300 ${
+                item.id === "6"
+                  ? "border-cyan-400/20 bg-[#101d39]/80 hover:-translate-y-1 hover:border-cyan-400/40 hover:bg-[#142442] hover:shadow-cyan-500/10"
+                  : "cursor-not-allowed border-white/10 bg-white/[0.02] opacity-60"
+              }`}
             >
 
               {/* Glow */}
@@ -261,21 +249,16 @@ export default function CBSEPage() {
                     {item.name}
                   </h3>
 
-                  <ArrowRight
-                    size={15}
-                    className="
-                      shrink-0
-                      text-slate-600
-                      transition-all
-                      group-hover:translate-x-1
-                      group-hover:text-cyan-300
-                    "
-                  />
+                  {item.id === "6" ? (
+                    <ArrowRight size={15} className="shrink-0 text-slate-600 transition-all group-hover:translate-x-1 group-hover:text-cyan-300" />
+                  ) : (
+                    <span className="rounded-full border border-white/10 px-2 py-0.5 text-[9px] font-semibold text-slate-500">Soon</span>
+                  )}
 
                 </div>
 
                 <p className="mt-1 text-[10px] text-slate-500">
-                  CBSE Curriculum
+                  {item.id === "6" ? "Available now" : "Curriculum coming soon"}
                 </p>
 
               </div>
@@ -290,7 +273,7 @@ export default function CBSEPage() {
         <div className="mt-7 text-center">
 
           <p className="text-[10px] text-slate-600">
-            Choose a class to continue your learning journey 🚀
+            Class 6 is available now. More CBSE classes are being prepared 🚀
           </p>
 
         </div>

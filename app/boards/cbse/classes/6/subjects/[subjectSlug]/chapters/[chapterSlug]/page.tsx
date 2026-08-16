@@ -1,8 +1,9 @@
 "use client";
 
 import Mika3D from "@/avatar/components/Mika3D";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { speak, stopSpeaking } from "@/lib/speech/speak";
 
 import {
   ArrowLeft,
@@ -18,6 +19,10 @@ import {
   CheckCircle2,
   XCircle,
   RotateCcw,
+  Volume2,
+  VolumeX,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
@@ -46,6 +51,11 @@ interface Topic {
 export default function ChapterTopicsPage() {
   const router = useRouter();
   const params = useParams();
+  const [demoMode, setDemoMode] = useState(false);
+  const [demoTopicSlug, setDemoTopicSlug] = useState<string | null>(null);
+  const demoCompletionRecorded = useRef(false);
+  const classroomRef = useRef<HTMLDivElement | null>(null);
+  const speechRunRef = useRef(0);
 
   const subjectSlug = params.subjectSlug as string;
   const chapterSlug = params.chapterSlug as string;
@@ -98,6 +108,21 @@ export default function ChapterTopicsPage() {
   const [speechFinished, setSpeechFinished] =
     useState(false);
 
+  const [speechWordIndex, setSpeechWordIndex] =
+    useState(0);
+
+  const [speechReplayKey, setSpeechReplayKey] =
+    useState(0);
+
+  const [voiceEnabled, setVoiceEnabled] =
+    useState(true);
+
+  const [isSpeaking, setIsSpeaking] =
+    useState(false);
+
+  const [isFullscreen, setIsFullscreen] =
+    useState(false);
+
   // Pauses Mika's lesson playback/subtitle progression only.
   // The rest of the classroom remains usable.
   const [isPaused, setIsPaused] =
@@ -134,10 +159,48 @@ export default function ChapterTopicsPage() {
   // ======================================================
 
   useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    setDemoMode(query.get("demo") === "1");
+    setDemoTopicSlug(query.get("topic"));
+  }, []);
+
+  useEffect(() => {
     if (subjectSlug && chapterSlug) {
       loadChapterAndTopics();
     }
-  }, [subjectSlug, chapterSlug]);
+  }, [subjectSlug, chapterSlug, demoMode, demoTopicSlug]);
+
+  async function toggleFullscreen() {
+    if (typeof document === "undefined") return;
+
+    try {
+      if (!document.fullscreenElement) {
+        await classroomRef.current?.requestFullscreen?.();
+      } else {
+        await document.exitFullscreen?.();
+      }
+    } catch (error) {
+      console.error("Fullscreen error:", error);
+    }
+  }
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopSpeaking();
+      speechRunRef.current += 1;
+    };
+  }, []);
 
   async function loadChapterAndTopics() {
     try {
@@ -287,9 +350,11 @@ export default function ChapterTopicsPage() {
 
       // Automatically select first topic.
       if (loadedTopics.length > 0) {
-        setSelectedTopicId(
-          loadedTopics[0].id
-        );
+        const requestedDemoTopic = demoMode && demoTopicSlug
+          ? loadedTopics.find((topic) => topic.slug === demoTopicSlug)
+          : null;
+
+        setSelectedTopicId(requestedDemoTopic?.id ?? loadedTopics[0].id);
       }
     } catch (err) {
       console.error(
@@ -312,6 +377,9 @@ export default function ChapterTopicsPage() {
   function handleTopicSelect(
     topicId: string
   ) {
+    stopSpeaking();
+    speechRunRef.current += 1;
+    setIsSpeaking(false);
     setSelectedTopicId(
       (current) =>
         current === topicId
@@ -339,7 +407,7 @@ export default function ChapterTopicsPage() {
     setMikaVisible(false);
   }
 
-  // ======================================================
+   // ======================================================
   // SELECTED TOPIC
   // ======================================================
 
@@ -349,13 +417,48 @@ export default function ChapterTopicsPage() {
         topic.id === selectedTopicId
     ) ?? null;
 
+  useEffect(() => {
+    if (!demoMode || !lessonComplete || demoCompletionRecorded.current) return;
+
+    const countKey = "mika_demo_completed_topics";
+    const usedKey = "mika_demo_used_topic_ids";
+    const count = Number(localStorage.getItem(countKey) ?? "0");
+    const used = JSON.parse(localStorage.getItem(usedKey) ?? "[]") as string[];
+
+    if (selectedTopic && !used.includes(selectedTopic.id)) {
+      const nextCount = Math.min(count + 1, 3);
+      localStorage.setItem(countKey, String(nextCount));
+      localStorage.setItem(usedKey, JSON.stringify([...used, selectedTopic.id]));
+    }
+
+    demoCompletionRecorded.current = true;
+  }, [demoMode, lessonComplete, selectedTopic]);
+
+ 
+
   // ======================================================
   // START MIKA LESSON
   // ======================================================
 
   async function startLearning() {
+    stopSpeaking();
+    speechRunRef.current += 1;
+    setIsSpeaking(false);
     if (!selectedTopic || !chapter) {
       return;
+    }
+
+    if (demoMode) {
+      const count = Number(localStorage.getItem("mika_demo_completed_topics") ?? "0");
+      const used = JSON.parse(localStorage.getItem("mika_demo_used_topic_ids") ?? "[]") as string[];
+      if (count >= 3) {
+        router.push("/login?reason=demo-complete");
+        return;
+      }
+      if (used.includes(selectedTopic.id)) {
+        setLessonError("You have already completed this free topic. Choose another topic from the demo picker.");
+        return;
+      }
     }
 
     try {
@@ -473,11 +576,7 @@ export default function ChapterTopicsPage() {
       ) ?? null;
 
   // ======================================================
-  // MIKA SPEECH LINES
-  //
-  // Mika speaks one subtitle line at a time.
-  // When the final line is finished, the final step can
-  // move to the understanding check on the whiteboard.
+  // MIKA SPEECH + SYNCHRONIZED SUBTITLES
   // ======================================================
 
   const speechLines =
@@ -493,8 +592,11 @@ export default function ChapterTopicsPage() {
     currentTeachingStep?.teacherSpeech ??
     "";
 
+  const speechTokens = currentSpeechLine.split(/(\s+)/);
+
   useEffect(() => {
     setSpeechLineIndex(0);
+    setSpeechWordIndex(0);
     setSpeechFinished(false);
   }, [currentStep]);
 
@@ -502,39 +604,111 @@ export default function ChapterTopicsPage() {
     if (
       !lesson ||
       !currentTeachingStep ||
-      isPaused ||
+      !voiceEnabled ||
       showUnderstandingCheck ||
       lessonComplete ||
       speechLines.length === 0
     ) {
+      if (isPaused) {
+        window.speechSynthesis?.pause?.();
+      }
       return;
     }
 
+    const runId = ++speechRunRef.current;
+    const line = currentSpeechLine;
+
+    if (!line) return;
+
     setSpeechFinished(false);
+    setSpeechWordIndex(0);
+    setIsSpeaking(true);
 
-    if (speechLineIndex >= speechLines.length - 1) {
-      const finishTimer = window.setTimeout(() => {
-        setSpeechFinished(true);
-      }, 2400);
+    void speak(line, {
+      onStart: () => {
+        if (speechRunRef.current === runId) {
+          setIsSpeaking(true);
+        }
+      },
+      onBoundary: (event) => {
+        if (speechRunRef.current !== runId) return;
+        const charIndex = event.charIndex ?? 0;
+        const before = line.slice(0, charIndex);
+        const wordIndex = before.trim()
+          ? before.trim().split(/\s+/).length - 1
+          : 0;
+        setSpeechWordIndex(Math.max(0, wordIndex));
+      },
+      onEnd: () => {
+        if (speechRunRef.current !== runId) return;
 
-      return () => window.clearTimeout(finishTimer);
-    }
+        setIsSpeaking(false);
+        setSpeechWordIndex(Math.max(0, line.trim().split(/\s+/).length - 1));
 
-    const lineTimer = window.setTimeout(() => {
-      setSpeechLineIndex((index) => index + 1);
-    }, 2600);
+        if (speechLineIndex >= speechLines.length - 1) {
+          setSpeechFinished(true);
+          return;
+        }
 
-    return () => window.clearTimeout(lineTimer);
+        window.setTimeout(() => {
+          if (speechRunRef.current !== runId || isPaused) return;
+          setSpeechLineIndex((index) => index + 1);
+          setSpeechWordIndex(0);
+        }, 250);
+      },
+    });
+
+    return () => {
+      speechRunRef.current += 1;
+      stopSpeaking();
+      setIsSpeaking(false);
+    };
   }, [
-    currentStep,
-    currentTeachingStep,
     lesson,
-    lessonComplete,
-    isPaused,
-    showUnderstandingCheck,
+    currentTeachingStep,
+    currentSpeechLine,
     speechLineIndex,
     speechLines.length,
+    voiceEnabled,
+    speechReplayKey,
+    showUnderstandingCheck,
+    lessonComplete,
   ]);
+
+  // Pause/resume the browser speech engine without changing the
+  // visual classroom layout.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!isSpeaking) return;
+
+    if (isPaused) {
+      window.speechSynthesis.pause();
+    } else {
+      window.speechSynthesis.resume();
+    }
+  }, [isPaused, isSpeaking]);
+
+  function toggleVoice() {
+    if (voiceEnabled) {
+      stopSpeaking();
+      speechRunRef.current += 1;
+      setIsSpeaking(false);
+      setVoiceEnabled(false);
+      return;
+    }
+
+    setVoiceEnabled(true);
+  }
+
+  function replaySpeech() {
+    if (!currentSpeechLine || !voiceEnabled) return;
+
+    stopSpeaking();
+    speechRunRef.current += 1;
+    setSpeechWordIndex(0);
+    setSpeechFinished(false);
+    setSpeechReplayKey((key) => key + 1);
+  }
 
   // ======================================================
   // NORMAL STEP CHECK ANSWER
@@ -604,22 +778,19 @@ export default function ChapterTopicsPage() {
 
   // ======================================================
   // CONTINUOUS TEACHING PLAYBACK
-  //
-  // Mika never pauses automatically. When a step's final
-  // subtitle line finishes, teaching continues to the next
-  // step automatically. The only way to pause playback is
-  // the student's Pause button. On the final step, Mika
-  // moves to the understanding check on the whiteboard.
+  // Speech completion drives the next teaching step.
+  // There is no timer pretending to be speech anymore.
   // ======================================================
 
   useEffect(() => {
     if (
       !lesson ||
       !currentTeachingStep ||
+      !speechFinished ||
+      !voiceEnabled ||
       isPaused ||
       showUnderstandingCheck ||
-      lessonComplete ||
-      !speechFinished
+      lessonComplete
     ) {
       return;
     }
@@ -634,19 +805,21 @@ export default function ChapterTopicsPage() {
 
       setCurrentStep((step) => step + 1);
       setSpeechLineIndex(0);
+      setSpeechWordIndex(0);
       setSpeechFinished(false);
       setSelectedAnswer(null);
       setShowResult(false);
-    }, 900);
+    }, 650);
 
     return () => window.clearTimeout(timer);
   }, [
     lesson,
     currentTeachingStep,
+    speechFinished,
+    voiceEnabled,
     isPaused,
     showUnderstandingCheck,
     lessonComplete,
-    speechFinished,
     isLastTeachingStep,
   ]);
 
@@ -687,6 +860,9 @@ export default function ChapterTopicsPage() {
   // ======================================================
 
   function restartLesson() {
+    stopSpeaking();
+    speechRunRef.current += 1;
+    setIsSpeaking(false);
     setCurrentStep(0);
     setSpeechLineIndex(0);
     setSpeechFinished(false);
@@ -790,6 +966,16 @@ export default function ChapterTopicsPage() {
       ================================================== */}
 
       <div className="relative z-10 mx-auto w-full max-w-[1700px] px-3 py-3 sm:px-4 lg:px-5">
+
+        {demoMode && (
+          <div className="mb-3 flex flex-col gap-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <span className="font-black text-emerald-300">Mika Free Experience</span>
+              <span className="ml-2 text-slate-400">Complete this topic to use one of your 3 free lessons. No account required.</span>
+            </div>
+            <button type="button" onClick={() => router.push("/try-mika")} className="font-bold text-cyan-300 hover:text-cyan-200">Change topic</button>
+          </div>
+        )}
 
         {/* ==================================================
             BACK
@@ -1019,7 +1205,10 @@ export default function ChapterTopicsPage() {
                 CLASSROOM CARD
             ================================================== */}
 
-            <div className="relative overflow-hidden rounded-2xl border border-cyan-400/10 bg-white/[0.035] shadow-2xl backdrop-blur-2xl">
+            <div
+              ref={classroomRef}
+              className={`relative overflow-hidden rounded-2xl border border-cyan-400/10 bg-[#06152b] shadow-2xl backdrop-blur-2xl ${isFullscreen ? "min-h-screen h-screen overflow-y-auto rounded-none border-0" : ""}`}
+            >
 
               {/* GLOW */}
 
@@ -1076,6 +1265,45 @@ export default function ChapterTopicsPage() {
                         : lessonComplete
                         ? "Complete"
                         : `Step ${currentStep + 1} / ${totalSteps}`}
+                    </div>
+                  )}
+
+                  {lesson && !lessonComplete && (
+                    <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                      <button
+                        type="button"
+                        onClick={replaySpeech}
+                        disabled={!voiceEnabled || !currentSpeechLine}
+                        aria-label="Replay Mika"
+                        title="Replay Mika"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-cyan-300/20 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                      >
+                        <RotateCcw size={13} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={toggleVoice}
+                        aria-label={voiceEnabled ? "Mute Mika" : "Turn on Mika voice"}
+                        title={voiceEnabled ? "Mute Mika" : "Turn on Mika voice"}
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                          voiceEnabled
+                            ? "border-cyan-300/20 bg-cyan-400/10 text-cyan-200"
+                            : "border-white/10 bg-white/[0.04] text-slate-400"
+                        }`}
+                      >
+                        {voiceEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                        title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-cyan-300/20 hover:bg-white/[0.08] hover:text-white"
+                      >
+                        {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+                      </button>
                     </div>
                   )}
                 </div>
@@ -1330,12 +1558,40 @@ export default function ChapterTopicsPage() {
 
                                   <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                                      <span className="flex shrink-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                                        <span className={`h-1.5 w-1.5 rounded-full ${isSpeaking ? "animate-pulse bg-cyan-300" : "bg-slate-600"}`} />
                                         Professor Mika
                                       </span>
 
-                                      <p className="text-sm font-medium leading-6 text-slate-100">
-                                        {currentSpeechLine}
+                                      <p
+                                        aria-live="polite"
+                                        className="text-sm font-medium leading-6 text-slate-100"
+                                      >
+                                        {speechTokens.map((token, index) => {
+                                          const isWord = !/^\s+$/.test(token);
+                                          if (!isWord) return token;
+
+                                          const wordIndex = speechTokens
+                                            .slice(0, index)
+                                            .filter((part) => !/^\s+$/.test(part)).length;
+                                          const active = isSpeaking && wordIndex === speechWordIndex;
+                                          const spoken = isSpeaking && wordIndex < speechWordIndex;
+
+                                          return (
+                                            <span
+                                              key={`${speechLineIndex}-${index}`}
+                                              className={
+                                                active
+                                                  ? "rounded bg-cyan-300/20 px-0.5 text-cyan-200"
+                                                  : spoken
+                                                  ? "text-slate-400"
+                                                  : "text-slate-100"
+                                              }
+                                            >
+                                              {token}
+                                            </span>
+                                          );
+                                        })}
                                       </p>
                                     </div>
                                   </div>
@@ -1684,12 +1940,30 @@ export default function ChapterTopicsPage() {
                           </h3>
 
                           <p className="mt-3 max-w-md text-xs leading-5 text-slate-400">
-                           <p className="mt-3 max-w-md text-xs leading-5 text-slate-400">
-  {lesson?.completionMessage ||
-    lesson?.summary ||
-    "You completed the teaching steps for this topic."}
-</p>
+                            {lesson?.completionMessage ||
+                              lesson?.summary ||
+                              "You completed the teaching steps for this topic."}
                           </p>
+
+                          {demoMode && (
+                            <button
+                              type="button"
+                              onClick={() => router.push("/try-mika")}
+                              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-2.5 text-xs font-black text-white transition hover:scale-[1.02]"
+                            >
+                              Try Another Free Topic <ArrowRight size={14} />
+                            </button>
+                          )}
+
+                          {demoMode && Number(typeof window !== "undefined" ? localStorage.getItem("mika_demo_completed_topics") ?? "0" : "0") >= 3 && (
+                            <button
+                              type="button"
+                              onClick={() => router.push("/login?reason=demo-complete")}
+                              className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-xs font-black text-white transition hover:bg-white/10"
+                            >
+                              Create Free Account <ArrowRight size={14} />
+                            </button>
+                          )}
 
                           <button
                             type="button"

@@ -6,16 +6,16 @@ import LoginCard from "@/components/auth/LoginCard";
 
 export default function LoginPage() {
   return (
-    <main className="relative h-screen w-full overflow-hidden">
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#040816]">
       {/* Background */}
       <LoginBackground />
 
       {/* Main content */}
-      <div className="relative z-10 mx-auto h-full w-full max-w-7xl px-6 lg:px-12">
-        <div className="grid h-full w-full grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-10">
+      <div className="relative z-10 mx-auto min-h-screen w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-8 lg:px-10">
+        <div className="grid min-h-[calc(100vh-2.5rem)] w-full grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,560px)] lg:gap-10">
 
           {/* LEFT — Hero */}
-          <div className="flex h-full min-w-0 items-start justify-center overflow-hidden pt-4">
+          <div className="hidden min-w-0 items-center justify-center overflow-visible lg:flex">
   <LoginHero />
 </div>
 

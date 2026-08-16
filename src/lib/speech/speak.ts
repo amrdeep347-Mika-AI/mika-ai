@@ -1,10 +1,12 @@
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 
-export async function speak(
-  text: string,
-  onStart?: () => void,
-  onEnd?: () => void
-) {
+export interface SpeechCallbacks {
+  onStart?: () => void;
+  onEnd?: () => void;
+  onBoundary?: (event: SpeechSynthesisEvent) => void;
+}
+
+export async function speak(text: string, callbacks: SpeechCallbacks = {}) {
   return new Promise<void>((resolve) => {
     if (typeof window === "undefined") {
       resolve();
@@ -12,26 +14,28 @@ export async function speak(
     }
 
     window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    currentUtterance = utterance;
+    utterance.rate = 0.95;
+    utterance.pitch = 1.1;
+    utterance.volume = 1;
 
-    currentUtterance = new SpeechSynthesisUtterance(text);
-
-    currentUtterance.rate = 0.95;
-    currentUtterance.pitch = 1.1;
-    currentUtterance.volume = 1;
-
-    currentUtterance.onstart = () => {
-      onStart?.();
+    utterance.onstart = () => callbacks.onStart?.();
+    utterance.onboundary = (event) => callbacks.onBoundary?.(event);
+    utterance.onend = () => {
+      callbacks.onEnd?.();
+      resolve();
     };
-
-    currentUtterance.onend = () => {
-      onEnd?.();
+    utterance.onerror = () => {
+      callbacks.onEnd?.();
       resolve();
     };
 
-    window.speechSynthesis.speak(currentUtterance);
+    window.speechSynthesis.speak(utterance);
   });
 }
 
 export function stopSpeaking() {
-  window.speechSynthesis.cancel();
+  if (typeof window !== "undefined") window.speechSynthesis.cancel();
+  currentUtterance = null;
 }

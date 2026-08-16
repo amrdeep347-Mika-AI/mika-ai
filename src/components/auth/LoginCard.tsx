@@ -68,6 +68,17 @@ type SignupForm = z.infer<
 export default function LoginCard() {
   const router = useRouter();
 
+  function routeAfterAuth() {
+    if (
+      typeof window !== "undefined" &&
+      localStorage.getItem("mika_learning_preferences")
+    ) {
+      router.push("/dashboard");
+    } else {
+      router.push("/onboarding");
+    }
+  }
+
   const [tab, setTab] = useState<
     "login" | "signup"
   >("login");
@@ -128,7 +139,7 @@ export default function LoginCard() {
         return;
       }
 
-      router.push("/dashboard");
+      routeAfterAuth();
     } catch (err) {
       console.error(err);
       setLoginError(
@@ -167,7 +178,7 @@ const handleContinue = async () => {
     }
 
     // Login successful
-    router.push("/dashboard");
+    routeAfterAuth();
 
   } catch (err) {
     console.error("Login error:", err);
@@ -176,6 +187,24 @@ const handleContinue = async () => {
     setLoading(false);
   }
 };
+
+  async function handleForgotPassword() {
+    if (!loginEmail.trim()) {
+      setError("Enter your email first so we can send the reset link.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(loginEmail.trim(), {
+      redirectTo: `${window.location.origin}/login`,
+    });
+    setLoading(false);
+    if (resetError) {
+      setError(resetError.message);
+      return;
+    }
+    setSuccess("Password reset link sent. Check your email.");
+  }
 
   async function handleGoogleLogin() {
     await supabase.auth.signInWithOAuth({
@@ -231,23 +260,7 @@ const handleContinue = async () => {
       initial={{ opacity: 0, x: 60 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.6 }}
-      className={`
-  w-full
-  ${tab === "signup" ? "max-w-[500px]" : "max-w-[430px]"}
-  rounded-[30px]
-  border
-  border-white/10
-  bg-[#13203d]/90
-  backdrop-blur-3xl
-  shadow-[0_20px_70px_rgba(0,0,0,.45)]
-  px-8
-  ${
-    tab === "signup"
-      ? "py-3 scale-[0.77] -translate-y-12"
-      : "py-7"
-  }
-  origin-center
-`}
+      className={`w-full ${tab === "signup" ? "max-w-[560px]" : "max-w-[460px]"} rounded-[28px] border border-cyan-400/15 bg-[#081321]/90 px-5 py-6 shadow-[0_25px_90px_rgba(0,0,0,.45)] backdrop-blur-3xl sm:px-7 sm:py-7`}
     >
       {/* Header */}
 
@@ -445,6 +458,7 @@ const handleContinue = async () => {
 
         <button
           type="button"
+          onClick={handleForgotPassword}
           className="
             text-sm
             text-cyan-300
@@ -741,7 +755,7 @@ const handleContinue = async () => {
                   ? "submit"
                   : "button"
               }
-              onClick={handleLogin}
+              onClick={tab === "signup" ? undefined : handleContinue}
               className="
                 relative
                 mt-2

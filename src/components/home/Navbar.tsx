@@ -2,161 +2,108 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { BrainCircuit } from "lucide-react";
+import { BrainCircuit, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
+
+const menu = [
+  { label: "Home", href: "/#hero", id: "hero" },
+  { label: "Features", href: "/#features", id: "features" },
+  { label: "How It Works", href: "/#how-it-works", id: "how-it-works" },
+  { label: "Curriculum", href: "/boards", id: "curriculum" },
+];
 
 export default function Navbar() {
   const [visible, setVisible] = useState(true);
   const [active, setActive] = useState("hero");
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     let lastScroll = window.scrollY;
-
     const handleScroll = () => {
-      const currentScroll = window.scrollY;
+      const current = window.scrollY;
+      setVisible(current <= 10 || current < lastScroll);
+      lastScroll = current;
 
-      // Hide / Show Navbar
-      if (currentScroll <= 10) {
-        setVisible(true);
-      } else if (currentScroll > lastScroll) {
-        setVisible(false);
-      } else {
-        setVisible(true);
-      }
-
-      lastScroll = currentScroll;
-
-      // Active Section
-      const sections = [
-        "hero",
-        "features",
-        "experience",
-        "curriculum",
-        "pricing",
-        "faq",
-      ];
-
-      for (const id of sections) {
+      for (const id of ["hero", "features", "how-it-works", "subjects", "results", "testimonials", "dashboard", "faq", "footer"]) {
         const section = document.getElementById(id);
-
         if (!section) continue;
-
-        const top = section.offsetTop - 150;
-        const bottom = top + section.offsetHeight;
-
-        if (
-          currentScroll >= top &&
-          currentScroll < bottom
-        ) {
+        const top = section.offsetTop - 160;
+        if (current >= top && current < top + section.offsetHeight) {
           setActive(id);
+          break;
         }
       }
     };
 
-    window.addEventListener("scroll", handleScroll);
-
-    return () =>
-      window.removeEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const menu = [
-  { label: "Home", id: "hero" },
-  { label: "Features", id: "features" },
-  { label: "Dashboard", id: "dashboard" },
-  { label: "Contact", id: "footer" },
-];
+  const closeMobile = () => setMobileOpen(false);
 
   return (
     <motion.nav
       initial={{ y: -80, opacity: 0 }}
-      animate={{
-        y: visible ? 0 : -120,
-        opacity: visible ? 1 : 0,
-      }}
-      transition={{
-        duration: 0.25,
-        ease: "easeInOut",
-      }}
-      className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-7xl"
+      animate={{ y: visible ? 0 : -120, opacity: visible ? 1 : 0 }}
+      transition={{ duration: 0.25, ease: "easeInOut" }}
+      className="fixed left-1/2 top-4 z-50 w-[94%] max-w-7xl -translate-x-1/2"
     >
-      <div className="backdrop-blur-2xl bg-white/10 border border-white/10 rounded-full px-8 py-4 shadow-2xl flex items-center justify-between">
+      <div className="rounded-3xl border border-white/10 bg-[#07101d]/80 px-4 py-3 shadow-2xl backdrop-blur-2xl sm:px-6">
+        <div className="flex items-center justify-between">
+          <Link href="/" onClick={closeMobile} className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 shadow-lg">
+              <BrainCircuit className="text-white" size={23} />
+            </div>
+            <div className="hidden sm:block">
+              <h1 className="text-lg font-bold text-white">Mika AI</h1>
+              <p className="text-[11px] text-cyan-200">Your Personal AI Teacher</p>
+            </div>
+          </Link>
 
-        {/* Logo */}
-
-        <Link
-          href="/"
-          className="flex items-center gap-3"
-        >
-          <div className="w-12 h-12 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg">
-            <BrainCircuit
-              className="text-white"
-              size={24}
-            />
+          <div className="hidden items-center gap-7 lg:flex">
+            {menu.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                className={`font-medium transition ${active === item.id ? "text-cyan-300" : "text-white hover:text-cyan-300"}`}
+              >
+                {item.label}
+              </Link>
+            ))}
           </div>
 
-          <div>
-            <h1 className="text-white font-bold text-xl">
-              Mika AI
-            </h1>
-
-            <p className="text-xs text-cyan-200">
-              Your Personal AI Teacher
-            </p>
+          <div className="hidden items-center gap-3 sm:flex">
+            <Link href="/login" className="rounded-full border border-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-cyan-300/40 hover:bg-white/5">
+              Login
+            </Link>
+            <Link href="/login" className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.03]">
+              Start Learning
+            </Link>
           </div>
-        </Link>
 
-        {/* Desktop Menu */}
-
-        <div className="hidden lg:flex items-center gap-10">
-
-          {menu.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className={`transition-all duration-300 font-medium ${
-                active === item.id
-                  ? "text-cyan-300"
-                  : "text-white hover:text-cyan-300"
-              }`}
-            >
-              {item.label}
-            </a>
-          ))}
-
+          <button
+            type="button"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMobileOpen((v) => !v)}
+            className="rounded-xl border border-white/10 bg-white/5 p-2 text-white sm:hidden"
+          >
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
 
-        {/* Button */}
-
-        <div className="flex items-center gap-4">
-
-  <Link href="/login">
-    <motion.button
-      whileHover={{
-        scale: 1.05,
-        boxShadow: "0 0 25px rgba(0,212,255,.6)",
-      }}
-      whileTap={{ scale: 0.95 }}
-      className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 text-white font-semibold"
-    >
-      Login/Sign up
-    </motion.button>
-  </Link>
-
-  <Link href="/login">
-    <motion.button
-      whileHover={{
-        scale: 1.05,
-        boxShadow: "0 0 25px rgba(0,212,255,.6)",
-      }}
-      whileTap={{ scale: 0.95 }}
-      className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 text-white font-semibold"
-    >
-      Start Learning
-    </motion.button>
-  </Link>
-
-</div>
-
+        {mobileOpen && (
+          <div className="mt-3 space-y-2 border-t border-white/10 pt-3 sm:hidden">
+            {menu.map((item) => (
+              <Link key={item.id} href={item.href} onClick={closeMobile} className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-200 hover:bg-white/5 hover:text-cyan-300">
+                {item.label}
+              </Link>
+            ))}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Link href="/login" onClick={closeMobile} className="rounded-xl border border-white/10 px-3 py-2.5 text-center text-sm font-semibold text-white">Login</Link>
+              <Link href="/login" onClick={closeMobile} className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-3 py-2.5 text-center text-sm font-bold text-white">Start Learning</Link>
+            </div>
+          </div>
+        )}
       </div>
     </motion.nav>
   );

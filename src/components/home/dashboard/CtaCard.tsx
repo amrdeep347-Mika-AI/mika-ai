@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Sparkles, ArrowRight } from "lucide-react";
 
 export default function CtaCard() {
@@ -36,18 +37,19 @@ export default function CtaCard() {
 
         {/* Title */}
         <h2 className="mt-2 text-xl font-bold text-white leading-tight">
-          Start Learning with Mika AI
+          Try Mika Free
         </h2>
 
         {/* Description */}
         <p className="mt-1 text-xs text-slate-400">
-          Your personal AI teacher is ready.
+          Choose a topic and experience Mika before you create an account.
         </p>
 
       </div>
 
       {/* Button */}
-      <button
+      <Link
+        href="/try-mika"
         className="
           flex
           items-center
@@ -66,10 +68,10 @@ export default function CtaCard() {
           hover:scale-[1.02]
         "
       >
-        Start Learning
+        Try Mika Free
 
         <ArrowRight size={16} />
-      </button>
+      </Link>
     </div>
   );
 }

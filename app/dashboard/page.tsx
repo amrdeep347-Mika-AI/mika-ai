@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { getLevel } from "@/lib/level";
+import { supabase } from "@/lib/supabase";
 
 interface Progress {
   id: string;
@@ -67,7 +68,9 @@ export default function DashboardPage() {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    localStorage.removeItem("mika_learning_preferences");
     router.push("/login");
   }
 
@@ -549,7 +552,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    router.push("/classes")
+                    router.push("/boards")
                   }
                   className="
                     rounded-lg
@@ -631,7 +634,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() =>
-                  router.push("/classes")
+                  router.push("/boards")
                 }
                 className="
                   mt-4

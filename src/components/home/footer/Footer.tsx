@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { BrainCircuit, Send } from "lucide-react";
-
 import {
   FaFacebookF,
   FaInstagram,
@@ -11,272 +11,170 @@ import {
 
 export default function Footer() {
   return (
-    <footer className="bg-gradient-to-r from-[#081321] via-[#0b1d32] to-[#081321]">
+    <footer className="relative overflow-hidden bg-gradient-to-r from-[#081321] via-[#0b1d32] to-[#081321]">
+      {/* Ambient glow */}
+      <div className="pointer-events-none absolute left-1/2 top-0 h-[220px] w-[900px] -translate-x-1/2 rounded-full bg-cyan-500/8 blur-[140px]" />
 
-      {/* Glow */}
-      <div className="absolute inset-0 overflow-hidden">
-
-        <div className="absolute left-1/2 top-0 -translate-x-1/2 w-[1300px] h-[350px] rounded-full bg-cyan-500/8 blur-[180px]" />
-
-      </div>
-
-      <div className="relative z-10 max-w-[1600px] mx-auto px-8 py-2">
-
-        <div className="grid grid-cols-12 gap-1">
-
+      <div className="relative z-10 mx-auto max-w-[1500px] px-6 py-8 sm:px-8">
+        {/* Main footer */}
+        <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand */}
-
-          <div className="col-span-3">
-
-            <div className="flex items-center gap-4">
-
-              <div className="w-14 h-14 rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-cyan-400/20 to-blue-500/20 flex items-center justify-center">
-
-                <BrainCircuit
-                  size={24}
-                  className="text-cyan-300"
-                />
-
+          <div className="lg:col-span-5">
+            <Link href="/" className="inline-flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10">
+                <BrainCircuit size={21} className="text-cyan-300" />
               </div>
 
               <div>
-
-                <h2 className="text-3xl font-bold bg-gradient-to-r from-cyan-300 via-white to-cyan-300 bg-clip-text text-transparent">
+                <h2 className="text-lg font-bold leading-none text-white">
                   Mika AI
                 </h2>
-
-                <p className="text-sm text-slate-200">
+                <p className="mt-1 text-[11px] text-slate-400">
                   Your Personal AI Teacher
                 </p>
-
               </div>
+            </Link>
 
-            </div>
-
-            <p className="mt-3 text-sm leading-6 text-slate-200">
-
-              Empowering students from Class 1 to 12 through
-              AI-powered personalized learning and smart education.
-
+            <p className="mt-3 max-w-md text-xs leading-5 text-slate-400">
+              Personalized learning with interactive lessons, practice,
+              quizzes and an AI teacher that is always ready to help.
             </p>
 
-            {/* Social */}
-
-            <div className="mt-4 flex gap-3">
-
+            {/* Socials */}
+            <div className="mt-4 flex gap-2">
               {[FaFacebookF, FaInstagram, FaYoutube, FaXTwitter].map(
                 (Icon, index) => (
-
                   <button
+                    type="button"
                     key={index}
-                    className="
-                      w-11
-                      h-11
-                      rounded-xl
-                      border
-                      border-cyan-400/20
-                      bg-white/5
-                      flex
-                      items-center
-                      justify-center
-                      transition-all
-                      duration-300
-                      hover:border-cyan-300
-                      hover:bg-cyan-500/15
-                      hover:shadow-[0_0_25px_rgba(34,211,238,.35)]
-                    "
+                    aria-label="Social media"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-400/15 bg-white/5 text-cyan-300 transition hover:border-cyan-300 hover:bg-cyan-500/10"
                   >
-
-                    <Icon className="text-cyan-300 text-base" />
-
+                    <Icon className="text-xs" />
                   </button>
-
                 )
               )}
-
             </div>
-
           </div>
 
           {/* Product */}
+          <div className="lg:col-span-2">
+            <h3 className="mb-3 text-sm font-bold text-white">Product</h3>
 
-          <div className="col-span-2">
+            <div className="space-y-2 text-xs">
+              <Link
+                href="/try-mika"
+                className="block text-slate-400 transition hover:text-cyan-300"
+              >
+                Try Mika Free
+              </Link>
 
-            <h3 className="mb-3 text-xl font-bold text-white">
-  Product
-</h3>
+              <Link
+                href="/boards"
+                className="block text-slate-400 transition hover:text-cyan-300"
+              >
+                Curriculum
+              </Link>
 
-<div className="space-y-2 text-sm">
-  <a
-  href="#"
-  style={{
-    color: "#ffffff",
-    fontWeight: "500",
-  }}
->
-  Classes
-</a>
-  <a href="#" className="block text-cyan-200 hover:text-cyan-400 hover:text-cyan-300 transition">
-    Features
-  </a>
-  <a href="#" className="block text-cyan-200 hover:text-cyan-400 hover:text-cyan-300 transition">
-    Pricing
-  </a>
-  <a href="#" className="block text-cyan-200 hover:text-cyan-400 hover:text-cyan-300 transition">
-    AI Tutor
-  </a>
-</div>
+              <Link
+                href="/#features"
+                className="block text-slate-400 transition hover:text-cyan-300"
+              >
+                Features
+              </Link>
 
+              <Link
+                href="/features/ai-teacher"
+                className="block text-slate-400 transition hover:text-cyan-300"
+              >
+                AI Teacher
+              </Link>
+
+              <Link
+                href="/pricing"
+                className="block text-slate-400 transition hover:text-cyan-300"
+              >
+                Pricing
+              </Link>
+            </div>
           </div>
 
           {/* Company */}
+          <div className="lg:col-span-2">
+            <h3 className="mb-3 text-sm font-bold text-white">Company</h3>
 
-          <div className="col-span-2">
+            <div className="space-y-2 text-xs">
+              <Link
+                href="/about"
+                className="block text-slate-400 transition hover:text-cyan-300"
+              >
+                About Mika
+              </Link>
 
-            <h3 className="mb-3 text-xl font-bold text-white">
-              Company
-            </h3>
+              <Link
+                href="/contact"
+                className="block text-slate-400 transition hover:text-cyan-300"
+              >
+                Contact
+              </Link>
 
-            <div className="space-y-2 text-sm">
-  <a href="#" className="block text-emerald-300 hover:text-cyan-300 transition">
-    About us
-  </a>
-  <a href="#" className="block text-emerald-300 hover:text-cyan-300 transition">
-    Blog
-  </a>
-  <a href="#" className="block text-emerald-300 hover:text-cyan-300 transition">
-    Careers
-  </a>
-  <a href="#" className="block text-emerald-300 hover:text-cyan-300 transition">
-    Contact
-  </a>
-</div>
-
-          </div>
-
-          {/* Support */}
-
-          <div className="col-span-2">
-
-            <h3 className="mb-3 text-xl font-bold text-white">
-              Support
-            </h3>
-
-            <div className="space-y-2 text-sm">
-  <a href="#" className="block text-emerald-300 hover:text-cyan-300 transition">
-    Help Center
-  </a>
-  <a href="#" className="block text-emerald-300 hover:text-cyan-300 transition">
-    Privacy Policy
-  </a>
-  <a href="#" className="block text-emerald-300 hover:text-cyan-300 transition">
-    Terms of Use
-  </a>
-  <a href="#" className="block text-emerald-300 hover:text-cyan-300 transition">
-    Refund Policy
-  </a>
-</div>
-
+              <Link
+                href="/help"
+                className="block text-slate-400 transition hover:text-cyan-300"
+              >
+                Help Center
+              </Link>
+            </div>
           </div>
 
           {/* Newsletter */}
-
-          <div className="col-span-3">
-
-            <h3 className="mb-3 text-xl font-bold text-white">
+          <div className="lg:col-span-3">
+            <h3 className="mb-2 text-sm font-bold text-white">
               Stay Updated
             </h3>
 
-            <p className="text-sm leading-6 text-slate-200">
-
-              Subscribe for product updates, AI learning tips,
-              and exciting new features from Mika AI.
-
+            <p className="text-xs leading-5 text-slate-400">
+              Get learning tips and product updates from Mika AI.
             </p>
 
-            <div className="relative mt-4">
-
+            <form
+              onSubmit={(e) => e.preventDefault()}
+              className="relative mt-3"
+            >
               <input
+                type="email"
+                required
                 placeholder="Enter your email"
-                className="
-                  w-full
-                  rounded-xl
-                  border
-                  border-cyan-400/20
-                  bg-white/5
-                  py-3
-                  pl-5
-                  pr-14
-                  text-white
-                  placeholder:text-slate-300
-                  outline-none
-                  focus:border-cyan-300
-                "
+                aria-label="Email address"
+                className="h-10 w-full rounded-lg border border-cyan-400/20 bg-white/5 py-2 pl-4 pr-12 text-xs text-white outline-none placeholder:text-slate-500 focus:border-cyan-300"
               />
 
               <button
-                className="
-                  absolute
-                  right-2
-                  top-1/2
-                  -translate-y-1/2
-                  w-10
-                  h-10
-                  rounded-lg
-                  bg-gradient-to-r
-                  from-cyan-400
-                  to-blue-600
-                  flex
-                  items-center
-                  justify-center
-                  transition
-                  hover:scale-105
-                "
+                type="submit"
+                aria-label="Subscribe"
+                className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-gradient-to-r from-cyan-400 to-blue-600 transition hover:scale-105"
               >
-
-                <Send
-                  size={16}
-                  className="text-white"
-                />
-
+                <Send size={13} className="text-white" />
               </button>
-
-            </div>
-
+            </form>
           </div>
-
         </div>
 
-        {/* Bottom */}
+        {/* Bottom bar */}
+        <div className="mt-7 flex flex-col gap-2 border-t border-cyan-400/10 pt-4 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <p>© 2026 Mika AI. All rights reserved.</p>
 
-        <div className="mt-1 border-t border-cyan-400/20 pt-4 flex items-center justify-between">
-
-          <p className="text-sm text-slate-300">
-            © 2026 Mika AI. All rights reserved.
-          </p>
-
-          <div className="flex gap-8 text-sm">
-
-            <a
-              href="#"
-              className="text-slate-300 transition hover:text-cyan-300"
-            >
+          <div className="flex gap-4">
+            <Link href="/privacy" className="transition hover:text-cyan-300">
               Privacy
-            </a>
+            </Link>
 
-            <a
-              href="#"
-              className="text-slate-300 transition hover:text-cyan-300"
-            >
+            <Link href="/terms" className="transition hover:text-cyan-300">
               Terms
-            </a>
-
+            </Link>
           </div>
-
         </div>
-
       </div>
-
     </footer>
   );
 }
