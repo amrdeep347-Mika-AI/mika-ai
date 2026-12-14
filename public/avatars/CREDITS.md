@@ -1,11 +1,10 @@
-# Credits
+# Avatar Asset Credits
 
-The avatars and animations come from the **Microsoft Rocketbox** library (<https://github.com/microsoft/Microsoft-Rocketbox>, archived October 2026), released under the MIT License, Copyright (c) 2020 Microsoft. Its licence is kept unchanged in [LICENSE-ROCKETBOX.md](LICENSE-ROCKETBOX.md).
+The 3D Mika AI educator character (`mika-teacher.glb`) was built in **Blender 4.2.5 LTS** using **MPFB2 (MakeHuman Plugin for Blender)** and **CC0 1.0 Universal (Public Domain)** MakeHuman community assets:
 
-If you use the avatars in research, the original authors ask you to consider citing their paper:
+- **Base Female Mesh, Eyes, Teeth, Tongue, Brows, Eyelashes, Skin, System Outfits (`makehuman_system_assets_cc0`)** — MakeHuman Community / Data Collection AB, **CC0 1.0 Universal**.
+- **Community Assets (`Crude Lab Coat Open`, `Optical Glasses`, `Brown Hair with Bun`)** — MakeHuman Community creators (`Joel Palmius`, `RehmanPolanski`, `m_opticals01`), **CC0 1.0 Universal** via `makehumancommunity.org`.
+- **Oculus Visemes (`visemes02`) & ARKit Blendshapes (`faceunits01`) & Mixamo-compatible TalkingHead Skeleton Weights** — **TalkingHead / Mika Suominen** (`github.com/met4citizen/TalkingHead`), **MIT License**.
+- **Custom Navy Inner Blouse, Waist Belt, Cyan AI Collar Core, Forearm Accents & WebP glTF Optimization** — Built cleanly for Mika AI with **CC0 / Original** geometry.
 
-> Gonzalez-Franco M, et al. (2020). *The Rocketbox Library and the Utility of
-> Freely Available Rigged Avatars.* Frontiers in Virtual Reality 1:561558.
-> doi:10.3389/frvir.2020.561558
-
-This project is not affiliated with or endorsed by Microsoft. The conversion pipeline, loader and demo in this repository are MIT licensed separately (see [LICENSE](LICENSE)).
+No commercial third-party assets or proprietary licenses are included.

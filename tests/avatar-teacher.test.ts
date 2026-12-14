@@ -180,27 +180,30 @@ function main() {
   assert.notEqual(mathPose.rForearmY, sciencePose.rForearmY);
   assert.ok(Math.abs(askPose.headRoll) > 0.05, "Asking pose should have inquisitive head tilt");
 
-  // 5. Realistic MIT-licensed rigged GLB teacher model & animation bundle checks
+  // 5. Custom CC0 MPFB2 rigged GLB teacher model & attribution checks
   const modelPath = path.join(process.cwd(), "public", "avatars", "mika-teacher.glb");
-  const animsPath = path.join(process.cwd(), "public", "avatars", "mika-anims-female.glb");
-  const licensePath = path.join(process.cwd(), "public", "avatars", "LICENSE-ROCKETBOX.md");
+  const creditsPath = path.join(process.cwd(), "public", "avatars", "CREDITS.md");
   assert.ok(fs.existsSync(modelPath), "Missing public/avatars/mika-teacher.glb");
-  assert.ok(fs.existsSync(animsPath), "Missing public/avatars/mika-anims-female.glb");
-  assert.ok(fs.existsSync(licensePath), "Missing MIT LICENSE-ROCKETBOX.md attribution");
+  assert.ok(fs.existsSync(creditsPath), "Missing public/avatars/CREDITS.md attribution");
+  const creditsText = fs.readFileSync(creditsPath, "utf8");
+  assert.ok(creditsText.includes("CC0"), "Expected CC0 attribution in CREDITS.md");
 
   const glbBuf = fs.readFileSync(modelPath);
   assert.equal(glbBuf.slice(0, 4).toString("ascii"), "glTF");
+  assert.ok(glbBuf.length < 5 * 1024 * 1024, `Expected compressed GLB under 5 MB, got ${glbBuf.length}`);
   const jsonLen = glbBuf.readUInt32LE(12);
   const gltfJson = JSON.parse(glbBuf.slice(20, 20 + jsonLen).toString("utf8"));
-  const staticMesh = gltfJson.meshes?.find((m: { name: string }) => m.name === "Mesh_static");
-  assert.ok(staticMesh, "Expected Mesh_static in mika-teacher.glb");
-  const hasStethoscope = staticMesh.primitives?.some(
-    (p: { material: number }) => gltfJson.materials?.[p.material]?.name === "f153_stetoskop"
-  );
-  assert.equal(hasStethoscope, false, "Stethoscope primitive must be removed");
-  const faceMesh = gltfJson.meshes?.find((m: { name: string }) => m.name === "Mesh");
+  const nodes: Array<{ name: string; mesh?: number }> = gltfJson.nodes ?? [];
+  const nodeNames = new Set(nodes.map((n) => n.name));
+  assert.ok(nodeNames.has("Human_export"), "Expected Human_export facial/body node in mika-teacher.glb");
+  assert.ok(nodeNames.has("Human.crudelabcoatopen_export"), "Expected white teacher coat node");
+  assert.ok(nodeNames.has("Human.m_opticals01_export"), "Expected optical glasses node");
+  assert.ok(nodeNames.has("MikaCoreGlow_export"), "Expected cyan AI collar core node");
+  const faceNode = nodes.find((n) => n.name === "Human_export");
+  assert.ok(faceNode && typeof faceNode.mesh === "number", "Expected mesh index on Human_export");
+  const faceMesh = gltfJson.meshes?.[faceNode.mesh];
   const morphCount = faceMesh?.primitives?.[0]?.targets?.length ?? 0;
-  assert.equal(morphCount, 67, "Expected 67 ARKit + viseme blendshapes");
+  assert.equal(morphCount, 66, "Expected 66 ARKit + Oculus viseme blendshapes on Human_export");
 
   console.log("ALL AVATAR TEACHER BEHAVIOR & VISEME SYNC TESTS PASSED");
 }

@@ -136,7 +136,7 @@ export default function MikaTeacherScene({
   isPaused = false,
   autoWalk = true,
   modelUrl = "/avatars/mika-teacher.glb",
-  animationsUrl = "/avatars/mika-anims-female.glb",
+  animationsUrl,
 }: MikaTeacherSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(true);
@@ -220,8 +220,8 @@ export default function MikaTeacherScene({
             alpha: true,
           }}
           camera={{
-            position: [0, 1.32, 1.88],
-            fov: 32,
+            position: [0, 1.28, 2.02],
+            fov: 31,
           }}
           onCreated={({ gl }) => {
             const canvas = gl.domElement;
@@ -280,7 +280,7 @@ export default function MikaTeacherScene({
           <OrbitControls
             enablePan={false}
             enableZoom={false}
-            target={[0, 1.24, 0]}
+            target={[0, 1.2, 0]}
             minAzimuthAngle={-0.38}
             maxAzimuthAngle={0.38}
             minPolarAngle={Math.PI / 2.35}

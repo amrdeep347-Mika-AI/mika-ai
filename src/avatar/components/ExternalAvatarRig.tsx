@@ -26,13 +26,21 @@ interface MorphMeshEntry {
   influences: number[];
 }
 
+interface SkeletalBoneEntry {
+  node: THREE.Object3D;
+  restQuat: THREE.Quaternion;
+  euler: { x: number; y: number; z: number };
+}
+
 interface RigRuntime {
   scene: THREE.Group;
   mixer: THREE.AnimationMixer | null;
   actions: Record<string, THREE.AnimationAction>;
   activeClip: string | null;
+  hasBip01: boolean;
   head?: THREE.Object3D;
   spine?: THREE.Object3D;
+  bones: Record<string, SkeletalBoneEntry>;
   collarCoreMat?: THREE.MeshStandardMaterial;
   morphMeshes: MorphMeshEntry[];
   disposables: Array<{ dispose: () => void }>;
@@ -125,6 +133,35 @@ function selectClipName(
   }
 }
 
+const _parentWorldQuat = new THREE.Quaternion();
+const _worldDeltaQuat = new THREE.Quaternion();
+const _worldDeltaEuler = new THREE.Euler(0, 0, 0, "XYZ");
+const _localDeltaQuat = new THREE.Quaternion();
+
+function dampWorldBoneRotation(
+  entry: SkeletalBoneEntry | undefined,
+  targetX: number,
+  targetY: number,
+  targetZ: number,
+  lambda: number,
+  dt: number
+) {
+  if (!entry || !entry.node.parent) return;
+  entry.euler.x = THREE.MathUtils.damp(entry.euler.x, targetX, lambda, dt);
+  entry.euler.y = THREE.MathUtils.damp(entry.euler.y, targetY, lambda, dt);
+  entry.euler.z = THREE.MathUtils.damp(entry.euler.z, targetZ, lambda, dt);
+
+  entry.node.parent.getWorldQuaternion(_parentWorldQuat);
+  _worldDeltaEuler.set(entry.euler.x, entry.euler.y, entry.euler.z, "XYZ");
+  _worldDeltaQuat.setFromEuler(_worldDeltaEuler);
+  _localDeltaQuat
+    .copy(_parentWorldQuat)
+    .invert()
+    .multiply(_worldDeltaQuat)
+    .multiply(_parentWorldQuat);
+  entry.node.quaternion.copy(_localDeltaQuat).multiply(entry.restQuat);
+}
+
 function attachEducatorAccessories(
   root: THREE.Group,
   headBone?: THREE.Object3D,
@@ -135,6 +172,19 @@ function attachEducatorAccessories(
 } {
   const disposables: Array<{ dispose: () => void }> = [];
   let collarCoreMat: THREE.MeshStandardMaterial | undefined;
+
+  // Reuse built-in Blender-crafted glasses & glowing cyan collar core when present
+  const builtInCore = root.getObjectByName("MikaCoreGlow_export") as THREE.Mesh | undefined;
+  const builtInGlasses =
+    root.getObjectByName("Humanm_opticals01_export") ??
+    root.getObjectByName("Human.m_opticals01_export");
+  if (builtInCore || builtInGlasses) {
+    const coreMat = builtInCore?.material;
+    if (coreMat && !Array.isArray(coreMat) && "emissiveIntensity" in coreMat) {
+      collarCoreMat = coreMat as THREE.MeshStandardMaterial;
+    }
+    return { collarCoreMat, disposables };
+  }
 
   root.updateMatrixWorld(true);
   const lEye = findBone(root, [/leye$/i, /lefteye$/i]);
@@ -257,7 +307,7 @@ function animateRigFrame(
   dt: number,
   blinkState: { nextAt: number; closingUntil: number; doubleScheduled: boolean }
 ) {
-  // 1. Advance and smoothly crossfade human MoCap animations
+  // 1. Advance MoCap animations when present, or drive smooth skeletal teacher choreography on MPFB2 rig
   if (rig.mixer) {
     const targetClip = selectClipName(rig.actions, behavior, isSpeaking, isPaused);
     if (targetClip && targetClip !== rig.activeClip && rig.actions[targetClip]) {
@@ -277,10 +327,202 @@ function animateRigFrame(
 
     // Keep blend transitions responsive even when paused so avatar faces student calmly
     rig.mixer.update(isPaused ? Math.min(dt, 0.03) : dt);
+  } else {
+    const speed =
+      behavior.pace === "energetic" ? 1.25 : behavior.pace === "calm" ? 0.78 : 1.0;
+    const breath = isPaused ? 0 : Math.sin(t * 1.45);
+    const sway = isPaused ? 0 : Math.sin(t * 0.55) * 0.018;
+    const waveA = isPaused ? 0 : Math.sin(t * 2.2 * speed);
+    const waveB = isPaused ? 0 : Math.cos(t * 1.65 * speed);
+
+    // Calm teacher base targets (world-space Euler deltas relative to A-pose rest)
+    let spineX = 0.015 + breath * 0.012;
+    let spineY = behavior.lookTarget === "board" ? 0.09 : sway;
+    const spineZ = sway * 0.5;
+    const neckY = behavior.lookTarget === "board" ? 0.09 : Math.sin(t * 0.4) * 0.015;
+    let headX = breath * 0.012;
+    let headY = behavior.lookTarget === "board" ? 0.14 : Math.sin(t * 0.48) * 0.035;
+    let headZ = Math.sin(t * 0.6) * 0.015;
+
+    let lArmX = 0.06;
+    let lArmY = 0;
+    let lArmZ = -0.6;
+    let lForeX = -0.26 - breath * 0.02;
+    let lForeY = -0.14;
+    let lForeZ = 0.08;
+
+    let rArmX = 0.06;
+    let rArmY = 0;
+    let rArmZ = 0.6;
+    let rForeX = -0.26 - breath * 0.02;
+    let rForeY = 0.14;
+    let rForeZ = -0.08;
+
+    if (!isPaused) {
+      switch (behavior.state) {
+        case "greeting":
+        case "lesson_complete":
+          headX = -0.02 + Math.sin(t * 2.0) * 0.025;
+          headZ = 0.045;
+          rArmX = -0.62;
+          rArmY = -0.1;
+          rArmZ = 0.42;
+          rForeX = -1.24;
+          rForeY = 0.22;
+          rForeZ = -0.18 + Math.sin(t * 5.0) * 0.18;
+          break;
+
+        case "listening":
+          spineX = 0.04;
+          headX = 0.02 + Math.sin(t * 1.8) * 0.022;
+          headZ = -0.055;
+          lArmX = -0.12;
+          lForeX = -0.52;
+          lForeY = -0.24;
+          lForeZ = 0.14;
+          rArmX = -0.12;
+          rForeX = -0.52;
+          rForeY = 0.24;
+          rForeZ = -0.14;
+          break;
+
+        case "thinking":
+          spineY = 0.04;
+          headX = -0.03;
+          headY = 0.08;
+          headZ = -0.065;
+          rArmX = -0.32;
+          rArmY = 0.12;
+          rArmZ = 0.48;
+          rForeX = -1.08;
+          rForeY = 0.26;
+          rForeZ = -0.22;
+          lArmX = -0.08;
+          lForeX = -0.45;
+          lForeY = -0.2;
+          break;
+
+        case "asking_question":
+          spineX = 0.03;
+          headX = 0.02;
+          headY = 0.04;
+          headZ = -0.075;
+          rArmX = -0.26;
+          rArmY = 0.12;
+          rArmZ = 0.46;
+          rForeX = -0.88 + waveA * 0.07;
+          rForeY = 0.28;
+          rForeZ = -0.24;
+          break;
+
+        case "emphasizing":
+          spineX = 0.035;
+          headX = Math.sin(t * 3.0) * 0.045;
+          rArmX = -0.28;
+          rArmY = 0.14;
+          rArmZ = 0.45;
+          rForeX = -0.86 + waveA * 0.12;
+          rForeY = 0.26;
+          rForeZ = -0.2;
+          lArmX = -0.14;
+          lForeX = -0.58 + waveB * 0.08;
+          lForeY = -0.26;
+          lForeZ = 0.16;
+          break;
+
+        case "explaining":
+        case "speaking":
+          if (isSpeaking) {
+            if (behavior.subjectMood === "science") {
+              // Enthusiastic open two-hand science gesture
+              rArmX = -0.3 + waveA * 0.04;
+              rArmY = 0.14;
+              rArmZ = 0.44;
+              rForeX = -0.92 + waveA * 0.14;
+              rForeY = 0.28;
+              rForeZ = -0.24 + waveB * 0.06;
+              lArmX = -0.22 + waveB * 0.04;
+              lArmY = -0.14;
+              lArmZ = -0.46;
+              lForeX = -0.78 - waveA * 0.12;
+              lForeY = -0.26;
+              lForeZ = 0.22;
+            } else if (behavior.subjectMood === "mathematics") {
+              // Precise methodical math explanation gesture
+              rArmX = -0.34;
+              rArmY = 0.14;
+              rArmZ = 0.46;
+              rForeX = -0.94 + waveA * 0.1;
+              rForeY = 0.26;
+              rForeZ = -0.24;
+              lArmX = 0.02;
+              lForeX = -0.48 + waveB * 0.05;
+              lForeY = -0.22;
+              lForeZ = 0.14;
+            } else {
+              rArmX = -0.28;
+              rArmY = 0.14;
+              rArmZ = 0.46;
+              rForeX = -0.88 + waveA * 0.1;
+              rForeY = 0.25;
+              rForeZ = -0.22;
+              lArmX = -0.06;
+              lForeX = -0.46 + waveB * 0.06;
+              lForeY = -0.22;
+              lForeZ = 0.14;
+            }
+            headX = 0.015 + Math.sin(t * 2.4 * speed) * 0.022;
+          }
+          break;
+
+        case "encouraging":
+          spineX = 0.035;
+          headX = Math.sin(t * 2.0) * 0.03;
+          headZ = 0.03;
+          rArmX = -0.22;
+          rArmZ = 0.48;
+          rForeX = -0.76 + waveA * 0.06;
+          rForeY = 0.26;
+          rForeZ = -0.2;
+          break;
+
+        case "celebrating":
+          spineX = -0.02;
+          headX = -0.03 + Math.sin(t * 4.0) * 0.035;
+          lArmX = -0.5;
+          lArmY = 0.08;
+          lArmZ = -0.44;
+          lForeX = -1.14;
+          lForeY = -0.18;
+          lForeZ = 0.18 + Math.sin(t * 4.6) * 0.1;
+          rArmX = -0.5;
+          rArmY = -0.08;
+          rArmZ = 0.44;
+          rForeX = -1.14;
+          rForeY = 0.18;
+          rForeZ = -0.18 - Math.sin(t * 4.6) * 0.1;
+          break;
+
+        default:
+          break;
+      }
+    }
+
+    dampWorldBoneRotation(rig.bones.Spine2, spineX, spineY, spineZ, 4.5, dt);
+    dampWorldBoneRotation(rig.bones.Neck, headX * 0.35, neckY, headZ * 0.3, 5, dt);
+    dampWorldBoneRotation(rig.bones.Head, headX * 0.65, headY, headZ * 0.7, 5.5, dt);
+    dampWorldBoneRotation(rig.bones.LeftArm, lArmX, lArmY, lArmZ, 5, dt);
+    dampWorldBoneRotation(rig.bones.LeftForeArm, lForeX, lForeY, lForeZ, 5.5, dt);
+    dampWorldBoneRotation(rig.bones.RightArm, rArmX, rArmY, rArmZ, 5, dt);
+    dampWorldBoneRotation(rig.bones.RightForeArm, rForeX, rForeY, rForeZ, 5.5, dt);
+
+    const eyeYaw = behavior.lookTarget === "board" ? 0.09 : Math.sin(t * 0.75) * 0.015;
+    dampWorldBoneRotation(rig.bones.LeftEye, 0, eyeYaw, 0, 8, dt);
+    dampWorldBoneRotation(rig.bones.RightEye, 0, eyeYaw, 0, 8, dt);
   }
 
-  // 2. Additive head orientation & nod layered gently on top of human MoCap clip
-  if (rig.head) {
+  // 2. Additive head orientation & nod layered gently on top of human MoCap clip (Rocketbox only)
+  if (rig.mixer && rig.head) {
     const targetTurn =
       behavior.lookTarget === "board" ? 0.14 : Math.sin(t * 0.42) * 0.025;
     const targetTilt =
@@ -346,32 +588,35 @@ function animateRigFrame(
   const gazeRight = behavior.lookTarget === "board" ? 0.24 : 0;
   const activeLipSync = isSpeaking && !isPaused && viseme.isActive;
   const activeVisemeTargets = activeLipSync ? VISEME_TO_TARGETS[viseme.viseme] : [];
+  const visemeWeight = rig.hasBip01 ? 0.78 : 0.52;
+  const jawScale = rig.hasBip01 ? 0.48 : 0.14;
+  const funnelScale = rig.hasBip01 ? 0.55 : 0.34;
 
   for (const item of rig.morphMeshes) {
     // Clear inactive visemes cleanly and drive only active speech viseme
     for (const vName of ALL_VISEME_MORPHS) {
-      const targetWeight = activeVisemeTargets.includes(vName) ? 0.78 : 0;
+      const targetWeight = activeVisemeTargets.includes(vName) ? visemeWeight : 0;
       applyMorph(item.mesh, [vName], targetWeight, 18, dt);
     }
 
     applyMorph(
       item.mesh,
       ["AK_25_JawOpen", "jawOpen", "mouthOpen"],
-      activeLipSync ? viseme.jawOpen * 0.48 : 0,
+      activeLipSync ? viseme.jawOpen * jawScale : 0,
       18,
       dt
     );
     applyMorph(
       item.mesh,
       ["AK_32_MouthFunnel", "mouthFunnel"],
-      activeLipSync ? viseme.mouthRound * 0.55 : 0,
+      activeLipSync ? viseme.mouthRound * funnelScale : 0,
       16,
       dt
     );
     applyMorph(
       item.mesh,
       ["AK_38_MouthPucker", "mouthPucker"],
-      activeLipSync && (viseme.viseme === "U" || viseme.viseme === "WQ") ? 0.55 : 0,
+      activeLipSync && (viseme.viseme === "U" || viseme.viseme === "WQ") ? funnelScale : 0,
       16,
       dt
     );
@@ -467,7 +712,7 @@ function animateRigFrame(
  */
 export default function ExternalAvatarRig({
   modelUrl,
-  animationsUrl = "/avatars/mika-anims-female.glb",
+  animationsUrl,
   behavior,
   visemeRef,
   isSpeaking,
@@ -550,16 +795,42 @@ export default function ExternalAvatarRig({
 
         const headBone = findBone(avatarGltf.scene, [/head$/i, /mixamorig:?head/i]);
         const spineBone = findBone(avatarGltf.scene, [/spine2$/i, /chest$/i, /spine1$/i]);
+        const hasBip01 = Boolean(findBone(avatarGltf.scene, [/^Bip01/i]));
+
+        const skeletalNames = [
+          "Spine",
+          "Spine1",
+          "Spine2",
+          "Neck",
+          "Head",
+          "LeftArm",
+          "LeftForeArm",
+          "RightArm",
+          "RightForeArm",
+          "LeftEye",
+          "RightEye",
+        ];
+        const bones: Record<string, SkeletalBoneEntry> = {};
+        for (const bName of skeletalNames) {
+          const found = findBone(avatarGltf.scene, [new RegExp(`^(mixamorig:?)?${bName}$`, "i")]);
+          if (found) {
+            bones[bName] = {
+              node: found,
+              restQuat: found.quaternion.clone(),
+              euler: { x: 0, y: 0, z: 0 },
+            };
+          }
+        }
+
         const accessories = attachEducatorAccessories(
           avatarGltf.scene,
           headBone,
           spineBone
         );
 
-        const clips = [
-          ...(animGltf?.animations ?? []),
-          ...(avatarGltf.animations ?? []),
-        ];
+        const clips = hasBip01
+          ? [...(animGltf?.animations ?? []), ...(avatarGltf.animations ?? [])]
+          : [...(avatarGltf.animations ?? [])];
         const mixer = clips.length > 0 ? new THREE.AnimationMixer(avatarGltf.scene) : null;
         const actions: Record<string, THREE.AnimationAction> = {};
         if (mixer) {
@@ -581,8 +852,10 @@ export default function ExternalAvatarRig({
             : actions.idle
               ? "idle"
               : Object.keys(actions)[0] ?? null,
+          hasBip01,
           head: headBone,
           spine: spineBone,
+          bones,
           collarCoreMat: accessories.collarCoreMat,
           morphMeshes,
           disposables: accessories.disposables,
@@ -590,6 +863,13 @@ export default function ExternalAvatarRig({
           headTilt: 0,
           headNod: 0,
         };
+
+        if (!hasBip01) {
+          dampWorldBoneRotation(bones.LeftArm, 0.06, 0, -0.6, 100, 1);
+          dampWorldBoneRotation(bones.LeftForeArm, -0.26, -0.14, 0.08, 100, 1);
+          dampWorldBoneRotation(bones.RightArm, 0.06, 0, 0.6, 100, 1);
+          dampWorldBoneRotation(bones.RightForeArm, -0.26, 0.14, -0.08, 100, 1);
+        }
 
         runtimeToDispose = runtime;
         rigRef.current = runtime;
