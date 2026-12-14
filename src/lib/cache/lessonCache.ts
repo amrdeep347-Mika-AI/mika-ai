@@ -1,73 +1,114 @@
 import { generateLesson } from "@/lib/ai/services/lessonGenerator";
-import {
-  getStoredLesson,
-  saveLesson,
-} from "@/lib/db/lessons";
+import { recordLessonCacheHit } from "@/lib/ai/provider";
+import { getStoredLesson, saveLesson } from "@/lib/db/lessons";
 import { Lesson } from "@/lib/ai/types";
+import {
+  LessonLanguage,
+  normalizeCurriculumKey,
+  normalizeLessonIdentifier,
+  normalizeLessonLanguage,
+} from "@/lib/curriculum/normalize";
 
-interface LessonRequest {
+export interface LessonRequest {
   classNumber: number;
   subject: string;
   chapter: string;
   topic: string;
+  language?: LessonLanguage;
 }
 
-export async function getLesson(
-  params: LessonRequest
-): Promise<Lesson> {
-  // ======================================================
-  // 1. CHECK DATABASE FIRST
-  // ======================================================
+const globalForLessonCache = globalThis as typeof globalThis & {
+  __mikaInFlightLessons?: Map<string, Promise<Lesson>>;
+};
 
-  const storedLesson = await getStoredLesson(
+const inFlightLessons: Map<string, Promise<Lesson>> =
+  globalForLessonCache.__mikaInFlightLessons ?? new Map<string, Promise<Lesson>>();
+
+if (!globalForLessonCache.__mikaInFlightLessons) {
+  globalForLessonCache.__mikaInFlightLessons = inFlightLessons;
+}
+
+export function buildLessonKey(params: LessonRequest): string {
+  const language = normalizeLessonLanguage(params.language);
+  return [
     params.classNumber,
-    params.subject,
-    params.chapter,
-    params.topic
+    normalizeCurriculumKey(params.subject),
+    normalizeCurriculumKey(params.chapter),
+    normalizeCurriculumKey(params.topic),
+    language.toLowerCase(),
+  ].join("::");
+}
+
+export async function getLesson(params: LessonRequest): Promise<Lesson> {
+  const language = normalizeLessonLanguage(params.language);
+  const normalized: LessonRequest = {
+    classNumber: params.classNumber,
+    subject: normalizeLessonIdentifier(params.subject),
+    chapter: normalizeLessonIdentifier(params.chapter),
+    topic: normalizeLessonIdentifier(params.topic),
+    language,
+  };
+
+  // 1. Check Supabase cache first using normalized canonical matching
+  const storedLesson = await getStoredLesson(
+    normalized.classNumber,
+    normalized.subject,
+    normalized.chapter,
+    normalized.topic,
+    language
   );
 
   if (storedLesson) {
-    console.log(
-      "📚 Lesson loaded from Supabase"
-    );
-
+    recordLessonCacheHit();
     return storedLesson;
   }
 
-  // ======================================================
-  // 2. GENERATE USING GEMINI
-  // ======================================================
+  // 2. Deduplicate concurrent in-flight generation for the same topic & language
+  const key = buildLessonKey(normalized);
+  const existingFlight = inFlightLessons.get(key);
+  if (existingFlight) {
+    return existingFlight;
+  }
 
-  console.log(
-    "🤖 Generating lesson with Gemini..."
-  );
+  const generationPromise = (async () => {
+    // Re-check DB inside lock in case another worker finished just before
+    const doubleChecked = await getStoredLesson(
+      normalized.classNumber,
+      normalized.subject,
+      normalized.chapter,
+      normalized.topic,
+      language
+    );
 
-  const lesson = await generateLesson({
-    classNumber: params.classNumber,
-    subject: params.subject,
-    chapter: params.chapter,
-    topic: params.topic,
-  });
+    if (doubleChecked) {
+      return doubleChecked;
+    }
 
-  // ======================================================
-  // 3. SAVE TO SUPABASE
-  // ======================================================
+    const lesson = await generateLesson({
+      classNumber: normalized.classNumber,
+      subject: normalized.subject,
+      chapter: normalized.chapter,
+      topic: normalized.topic,
+      language,
+    });
 
-  await saveLesson(
-    params.classNumber,
-    params.subject,
-    params.chapter,
-    params.topic,
-    lesson
-  );
+    await saveLesson(
+      normalized.classNumber,
+      normalized.subject,
+      normalized.chapter,
+      normalized.topic,
+      lesson,
+      language
+    );
 
-  console.log(
-    "✅ Lesson saved to Supabase"
-  );
+    return lesson;
+  })();
 
-  // ======================================================
-  // 4. RETURN LESSON
-  // ======================================================
+  inFlightLessons.set(key, generationPromise);
 
-  return lesson;
+  try {
+    return await generationPromise;
+  } finally {
+    inFlightLessons.delete(key);
+  }
 }

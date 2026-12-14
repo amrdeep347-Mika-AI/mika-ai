@@ -193,8 +193,9 @@ export class AvatarController
 
   setEmotion(
     emotion: MikaEmotion,
-    _intensity = 1
+    intensity = 1
   ): void {
+    void intensity;
     this.state = {
       ...this.state,
       emotion,

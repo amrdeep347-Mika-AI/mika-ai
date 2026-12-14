@@ -13,7 +13,7 @@ import {
 
 import { useRouter } from "next/navigation";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -69,14 +69,27 @@ export default function LoginCard() {
   const router = useRouter();
 
   function routeAfterAuth() {
-    if (
-      typeof window !== "undefined" &&
-      localStorage.getItem("mika_learning_preferences")
-    ) {
-      router.push("/dashboard");
-    } else {
-      router.push("/onboarding");
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const redirectTo = params.get("redirect");
+      if (
+        redirectTo &&
+        redirectTo.startsWith("/") &&
+        !redirectTo.startsWith("//")
+      ) {
+        router.push(redirectTo);
+        router.refresh();
+        return;
+      }
+
+      if (localStorage.getItem("mika_learning_preferences")) {
+        router.push("/dashboard");
+        router.refresh();
+        return;
+      }
     }
+    router.push("/onboarding");
+    router.refresh();
   }
 
   const [tab, setTab] = useState<
@@ -85,7 +98,6 @@ export default function LoginCard() {
 
   const [loading, setLoading] =
     useState(false);
-    const [error, setError] = useState("");
 
   const [loginError, setLoginError] =
     useState("");
@@ -114,7 +126,7 @@ export default function LoginCard() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     reset,
     formState: { errors },
   } = useForm<SignupForm>({
@@ -122,47 +134,22 @@ export default function LoginCard() {
   });
 
   const password =
-    watch("password") || "";
-
-  async function handleLogin() {
-    try {
-      setLoading(true);
-      setLoginError("");
-
-      const { error } = await signIn(
-        loginEmail,
-        loginPassword
-      );
-
-      if (error) {
-        setLoginError(error.message);
-        return;
-      }
-
-      routeAfterAuth();
-    } catch (err) {
-      console.error(err);
-      setLoginError(
-        "Unable to login."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+    useWatch({ control, name: "password" }) || "";
 
   // LOGIN HANDLER
 const handleContinue = async () => {
   try {
     setLoading(true);
-    setError("");
+    setLoginError("");
+    setSuccess("");
 
     if (!loginEmail.trim()) {
-      setError("Please enter your email address.");
+      setLoginError("Please enter your email address.");
       return;
     }
 
     if (!loginPassword) {
-      setError("Please enter your password.");
+      setLoginError("Please enter your password.");
       return;
     }
 
@@ -173,7 +160,7 @@ const handleContinue = async () => {
 
     if (error) {
       console.error("Login error:", error);
-      setError(error.message);
+      setLoginError(error.message);
       return;
     }
 
@@ -182,7 +169,7 @@ const handleContinue = async () => {
 
   } catch (err) {
     console.error("Login error:", err);
-    setError("Something went wrong. Please try again.");
+    setLoginError("Something went wrong. Please try again.");
   } finally {
     setLoading(false);
   }
@@ -190,32 +177,42 @@ const handleContinue = async () => {
 
   async function handleForgotPassword() {
     if (!loginEmail.trim()) {
-      setError("Enter your email first so we can send the reset link.");
+      setLoginError("Enter your email first so we can send the reset link.");
       return;
     }
     setLoading(true);
-    setError("");
+    setLoginError("");
+    setSuccess("");
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(loginEmail.trim(), {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
     });
     setLoading(false);
     if (resetError) {
-      setError(resetError.message);
+      setLoginError(resetError.message);
       return;
     }
     setSuccess("Password reset link sent. Check your email.");
   }
 
   async function handleGoogleLogin() {
+    const redirectOrigin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "http://localhost:3000";
+
+    const nextPath =
+      typeof window !== "undefined" &&
+      localStorage.getItem("mika_learning_preferences")
+        ? "/dashboard"
+        : "/onboarding";
+
     await supabase.auth.signInWithOAuth({
       provider: "google",
 
       options: {
-        redirectTo:
-          process.env.NODE_ENV ===
-          "development"
-            ? "http://localhost:3000/dashboard"
-            : "https://mika-ai-boy3.vercel.app/dashboard",
+        redirectTo: `${redirectOrigin}/auth/callback?next=${encodeURIComponent(
+          nextPath
+        )}`,
       },
     });
   }
@@ -228,9 +225,18 @@ const handleContinue = async () => {
       setLoginError("");
       setSuccess("");
 
+      const firstName = data.firstName.trim();
+      const lastName = data.lastName.trim();
+
       const { error } = await signUp(
-        data.email,
-        data.password
+        data.email.trim(),
+        data.password,
+        {
+          first_name: firstName,
+          last_name: lastName,
+          full_name: `${firstName} ${lastName}`.trim(),
+          phone: data.phone.trim(),
+        }
       );
 
       if (error) {
@@ -337,7 +343,7 @@ const handleContinue = async () => {
             y: 0,
           }}
           className="
-            3
+            mt-3
             rounded-xl
             border
             border-green-500/30
@@ -895,7 +901,7 @@ const handleContinue = async () => {
 
         {tab === "login" ? (
           <>
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
 
             <button
               type="button"

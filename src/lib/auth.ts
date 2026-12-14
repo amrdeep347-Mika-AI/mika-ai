@@ -1,9 +1,29 @@
 import { supabase } from "./supabase";
 
-export async function signUp(email: string, password: string) {
+export interface SignUpMetadata {
+  first_name?: string;
+  last_name?: string;
+  full_name?: string;
+  phone?: string;
+}
+
+export async function signUp(
+  email: string,
+  password: string,
+  metadata?: SignUpMetadata
+) {
+  const emailRedirectTo =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/auth/callback?next=/onboarding`
+      : undefined;
+
   return await supabase.auth.signUp({
     email,
     password,
+    options: {
+      ...(metadata ? { data: metadata } : {}),
+      ...(emailRedirectTo ? { emailRedirectTo } : {}),
+    },
   });
 }
 
@@ -18,7 +38,7 @@ export async function signInWithGoogle() {
   return await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${window.location.origin}/dashboard`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
     },
   });
 }
@@ -29,7 +49,7 @@ export async function signOut() {
 
 export async function resetPassword(email: string) {
   return await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/login`,
+    redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
   });
 }
 

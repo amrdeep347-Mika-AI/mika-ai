@@ -65,32 +65,32 @@ export default function HeroContent() {
 <div className="flex flex-wrap gap-10 mt-14">
 
   <div>
-    <h2 className="text-4xl font-bold text-cyan-300">
-      12+
+    <h2 className="text-3xl font-bold text-cyan-300">
+      CBSE 1–12
     </h2>
 
     <p className="text-slate-400">
-      Classes
+      NCERT Path
     </p>
   </div>
 
   <div>
-    <h2 className="text-4xl font-bold text-cyan-300">
-      5000+
+    <h2 className="text-3xl font-bold text-cyan-300">
+      Hindi &amp; EN
     </h2>
 
     <p className="text-slate-400">
-      Lessons
+      Bilingual AI
     </p>
   </div>
 
   <div>
-    <h2 className="text-4xl font-bold text-cyan-300">
-      AI
+    <h2 className="text-3xl font-bold text-cyan-300">
+      3 Free
     </h2>
 
     <p className="text-slate-400">
-      Personal Tutor
+      Demo Lessons
     </p>
   </div>
 

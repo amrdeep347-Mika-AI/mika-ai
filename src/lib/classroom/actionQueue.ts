@@ -1,8 +1,9 @@
 import { ClassroomAction } from "./actionTypes";
+import type { WhiteboardCommand } from "@/lib/whiteboard/types";
 
 interface Handlers {
   speak: (text: string) => Promise<void>;
-  draw: (commands: any[]) => Promise<void>;
+  draw: (commands: WhiteboardCommand[]) => Promise<void>;
   erase: () => Promise<void>;
   wait: (ms: number) => Promise<void>;
   animation: (name: string) => Promise<void>;

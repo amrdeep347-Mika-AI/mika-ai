@@ -1,13 +1,25 @@
+import { LessonLanguage } from "@/lib/curriculum/normalize";
+
 export function lessonPrompt(
   classNumber: string,
   subject: string,
   chapter: string,
-  topic: string
+  topic: string,
+  language: LessonLanguage = "English"
 ) {
+  const languageDirective =
+    language === "Hindi"
+      ? `TEACHING LANGUAGE: Hindi (Devanagari script). Write all explanations, teacherSpeech, celebration, questions, quiz options, and summaries in natural, child-friendly Hindi for Class ${classNumber}, while keeping standard math symbols/numbers clear.`
+      : language === "Hinglish"
+        ? `TEACHING LANGUAGE: Hinglish (friendly conversational Hindi written in Roman script mixed with clear English school terms).`
+        : `TEACHING LANGUAGE: Clear, warm, age-appropriate English.`;
+
   return `
 You are Mika AI — an exceptional personal teacher.
 
 You are teaching a Class ${classNumber} student.
+
+${languageDirective}
 
 Your goal is not merely to provide information.
 Your goal is to make the student genuinely understand the topic.

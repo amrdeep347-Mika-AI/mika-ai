@@ -59,10 +59,6 @@ export default function MikaClassroom({
   const [xp, setXp] = useState(0);
   const [coins, setCoins] = useState(0);
 
-  const [teachingMode, setTeachingMode] = useState<
-    "teaching" | "answering"
-  >("teaching");
-
   // ======================================================
   // WHITEBOARD
   // ======================================================
@@ -118,32 +114,35 @@ export default function MikaClassroom({
   // ======================================================
 
   useEffect(() => {
-    setLoading(true);
-    setLesson(null);
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setLesson(null);
 
-    setMessages([]);
-    setCommands([]);
-    commandsRef.current = [];
+      setMessages([]);
+      setCommands([]);
+      commandsRef.current = [];
 
-    setCurrentStep(0);
+      setCurrentStep(0);
 
-    setSelectedAnswer("");
-    setShowResult(false);
-    setLessonCompleted(false);
+      setSelectedAnswer("");
+      setShowResult(false);
+      setLessonCompleted(false);
 
-    setScore(0);
-    setXp(0);
-    setCoins(0);
+      setScore(0);
+      setXp(0);
+      setCoins(0);
 
-    setTeachingMode("teaching");
+      setSubtitleIndex(0);
+      setIsSpeaking(false);
+      setPose("idle");
 
-    setSubtitleIndex(0);
-    setIsSpeaking(false);
-    setPose("idle");
+      stopSpeaking();
 
-    stopSpeaking();
+      void loadLesson();
+    }, 0);
 
-    void loadLesson();
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classId, subjectId, chapterId, topicId, mode]);
 
   // ======================================================
@@ -189,11 +188,15 @@ export default function MikaClassroom({
   // ======================================================
 
   useEffect(() => {
-    setSubtitleIndex(0);
-    setIsSpeaking(false);
-    setPose("idle");
+    const timer = window.setTimeout(() => {
+      setSubtitleIndex(0);
+      setIsSpeaking(false);
+      setPose("idle");
 
-    stopSpeaking();
+      stopSpeaking();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [currentStep]);
 
   // ======================================================
@@ -282,8 +285,6 @@ export default function MikaClassroom({
 
       setShowResult(false);
       setSelectedAnswer("");
-
-      setTeachingMode("teaching");
     } else {
       await saveProgress();
       setLessonCompleted(true);
@@ -484,8 +485,6 @@ export default function MikaClassroom({
             }
           : previous
       );
-
-      setTeachingMode("answering");
     } catch (error) {
       console.error("Ask Mika error:", error);
       setPose("idle");
@@ -522,6 +521,10 @@ export default function MikaClassroom({
   // ======================================================
 
   async function saveProgress() {
+    if (mode === "demo") {
+      return;
+    }
+
     try {
       const response = await fetch("/api/progress", {
         method: "POST",
@@ -529,8 +532,6 @@ export default function MikaClassroom({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          student_id: "demo-student",
-
           class_id: classId,
           subject_id: subjectId,
           chapter_id: chapterId,
@@ -547,6 +548,10 @@ export default function MikaClassroom({
           coins,
         }),
       });
+
+      if (!response.ok) {
+        return;
+      }
 
       const result = await response.json();
 
@@ -773,7 +778,7 @@ export default function MikaClassroom({
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-cyan-300">
-                  Mika's Whiteboard
+                  Mika&apos;s Whiteboard
                 </p>
 
                 <p className="mt-1 text-xs text-slate-500">

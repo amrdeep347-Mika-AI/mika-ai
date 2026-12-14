@@ -34,7 +34,7 @@ export default function TeachingEngine({
     <div className="bg-white rounded-3xl shadow-lg mt-8 p-8">
 
       <h1 className="text-4xl font-black">
-        🎓 Mika Live Classroom
+        🎓 Mika Live Classroom{title ? ` — ${title}` : ""}
       </h1>
 
       <div className="mt-6 bg-indigo-50 rounded-2xl p-6">

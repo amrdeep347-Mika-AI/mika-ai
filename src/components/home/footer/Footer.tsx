@@ -1,15 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { BrainCircuit, Send } from "lucide-react";
-import {
-  FaFacebookF,
-  FaInstagram,
-  FaYoutube,
-  FaXTwitter,
-} from "react-icons/fa6";
 
 export default function Footer() {
+  const [email, setEmail] = useState("");
+  const [notice, setNotice] = useState("");
+
+  function handleUpdatesSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setNotice("Product updates list opens soon — reach us anytime via Contact.");
+    setEmail("");
+  }
+
   return (
     <footer className="relative overflow-hidden bg-gradient-to-r from-[#081321] via-[#0b1d32] to-[#081321]">
       {/* Ambient glow */}
@@ -40,20 +45,19 @@ export default function Footer() {
               quizzes and an AI teacher that is always ready to help.
             </p>
 
-            {/* Socials */}
-            <div className="mt-4 flex gap-2">
-              {[FaFacebookF, FaInstagram, FaYoutube, FaXTwitter].map(
-                (Icon, index) => (
-                  <button
-                    type="button"
-                    key={index}
-                    aria-label="Social media"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-400/15 bg-white/5 text-cyan-300 transition hover:border-cyan-300 hover:bg-cyan-500/10"
-                  >
-                    <Icon className="text-xs" />
-                  </button>
-                )
-              )}
+            <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
+              <Link
+                href="/boards"
+                className="rounded-lg border border-cyan-400/15 bg-white/5 px-3 py-1.5 text-cyan-300 transition hover:border-cyan-300 hover:bg-cyan-500/10"
+              >
+                Explore Curriculum
+              </Link>
+              <Link
+                href="/try-mika"
+                className="rounded-lg border border-cyan-400/15 bg-white/5 px-3 py-1.5 text-slate-200 transition hover:border-cyan-300 hover:bg-cyan-500/10"
+              >
+                Free Demo
+              </Link>
             </div>
           </div>
 
@@ -138,12 +142,14 @@ export default function Footer() {
             </p>
 
             <form
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={handleUpdatesSubmit}
               className="relative mt-3"
             >
               <input
                 type="email"
                 required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
                 aria-label="Email address"
                 className="h-10 w-full rounded-lg border border-cyan-400/20 bg-white/5 py-2 pl-4 pr-12 text-xs text-white outline-none placeholder:text-slate-500 focus:border-cyan-300"
@@ -157,6 +163,9 @@ export default function Footer() {
                 <Send size={13} className="text-white" />
               </button>
             </form>
+            {notice && (
+              <p className="mt-2 text-[11px] text-cyan-300">{notice}</p>
+            )}
           </div>
         </div>
 
@@ -171,6 +180,10 @@ export default function Footer() {
 
             <Link href="/terms" className="transition hover:text-cyan-300">
               Terms
+            </Link>
+
+            <Link href="/refund-policy" className="transition hover:text-cyan-300">
+              Refund Policy
             </Link>
           </div>
         </div>

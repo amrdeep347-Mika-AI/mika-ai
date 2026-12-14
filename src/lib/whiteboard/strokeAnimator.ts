@@ -27,7 +27,7 @@ function sleep(ms: number) {
 }
 
 async function animateCircle(
-  command: any,
+  command: Extract<WhiteboardCommand, { type: "circle" }>,
   onFrame: (cmd: WhiteboardCommand) => void
 ) {
   for (let i = 5; i <= command.radius; i += 5) {
@@ -41,7 +41,7 @@ async function animateCircle(
 }
 
 async function animateSquare(
-  command: any,
+  command: Extract<WhiteboardCommand, { type: "square" }>,
   onFrame: (cmd: WhiteboardCommand) => void
 ) {
   for (let i = 10; i <= command.size; i += 10) {
@@ -55,7 +55,7 @@ async function animateSquare(
 }
 
 async function animateRectangle(
-  command: any,
+  command: Extract<WhiteboardCommand, { type: "rectangle" }>,
   onFrame: (cmd: WhiteboardCommand) => void
 ) {
   for (let i = 10; i <= command.width; i += 10) {

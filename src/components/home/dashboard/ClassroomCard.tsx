@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   MessageSquare,
   User,
@@ -8,8 +10,16 @@ import {
 } from "lucide-react";
 
 export default function ClassroomCard() {
+  const router = useRouter();
+  const [question, setQuestion] = useState("");
+
+  function handlePreviewSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    router.push("/try-mika");
+  }
+
   return (
-    <div className="relative h-[365px] rounded-[10px] border border-cyan-400/20 bg-[#081321]/90 backdrop-blur-xl overflow-hidden">
+    <div className="relative min-h-[365px] overflow-hidden rounded-[10px] border border-cyan-400/20 bg-[#081321]/90 backdrop-blur-xl">
 
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-cyan-400/10">
@@ -25,11 +35,11 @@ export default function ClassroomCard() {
 
       </div>
 
-      <div className="grid grid-cols-[60px_1fr_160px] h-[285px]">
+      <div className="grid min-h-[285px] grid-cols-1 md:grid-cols-[60px_1fr_160px]">
 
         {/* Sidebar */}
 
-        <div className="border-r border-cyan-400/10 flex flex-col items-center gap-4 py-5">
+        <div className="hidden border-r border-cyan-400/10 py-5 md:flex md:flex-col md:items-center md:gap-4">
 
           {[User, Bot, MessageSquare].map((Icon, i) => (
 
@@ -67,7 +77,7 @@ export default function ClassroomCard() {
 
                 <p className="text-slate-400 text-sm mt-1 leading-6">
 
-                  Hello! Today we'll solve
+                  Hello! Today we&apos;ll solve
                   Linear Equations together.
 
                 </p>
@@ -110,10 +120,13 @@ export default function ClassroomCard() {
 
           {/* Input */}
 
-          <div className="relative mt-4">
+          <form onSubmit={handlePreviewSubmit} className="relative mt-4">
 
             <input
-              placeholder="Ask Mika anything..."
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Try a free interactive lesson with Mika..."
+              aria-label="Ask Mika preview"
               className="
                 w-full
                 rounded-xl
@@ -121,40 +134,47 @@ export default function ClassroomCard() {
                 border-cyan-400/20
                 bg-white/5
                 px-5
-                py-4
+                py-3.5
+                pr-16
+                text-sm
                 text-white
                 outline-none
+                placeholder:text-slate-400
               "
             />
 
             <button
+              type="submit"
+              aria-label="Try Mika Free"
               className="
                 absolute
                 right-3
                 top-1/2
                 -translate-y-1/2
-                w-10
-                h-10
+                w-9
+                h-9
                 rounded-xl
                 bg-cyan-500
                 flex
                 items-center
                 justify-center
+                transition
+                hover:bg-cyan-400
               "
             >
               <Send
-                size={18}
+                size={16}
                 className="text-black"
               />
             </button>
 
-          </div>
+          </form>
 
         </div>
 
         {/* Whiteboard */}
 
-        <div className="border-l border-cyan-400/10 flex items-center justify-center">
+        <div className="hidden items-center justify-center border-l border-cyan-400/10 md:flex">
 
           <div className="w-[135px] h-[205px] rounded-xl border border-cyan-400/20 bg-gradient-to-b from-[#081b2c] to-[#0a1020] relative overflow-hidden">
 

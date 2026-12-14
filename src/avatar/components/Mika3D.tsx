@@ -616,6 +616,13 @@ export default function Mika3D({
   const [movementState, setMovementState] =
     useState<MikaMovementState>("idle");
 
+  const posX = position[0];
+  const posY = position[1];
+  const posZ = position[2];
+  const teachX = teachingPosition[0];
+  const teachY = teachingPosition[1];
+  const teachZ = teachingPosition[2];
+
   /* =======================================================
      CREATE CONTROLLER
   ======================================================= */
@@ -625,25 +632,24 @@ export default function Mika3D({
       new MikaMovementController();
 
     controller.setPosition({
-      x: position[0],
-      y: position[1],
-      z: position[2],
+      x: posX,
+      y: posY,
+      z: posZ,
     });
 
     controllerRef.current = controller;
 
-    setMikaPosition(position);
-    setMovementState("idle");
+    const timer = window.setTimeout(() => {
+      setMikaPosition([posX, posY, posZ]);
+      setMovementState("idle");
+    }, 0);
 
     return () => {
+      window.clearTimeout(timer);
       controller.stop();
       controllerRef.current = null;
     };
-  }, [
-    position[0],
-    position[1],
-    position[2],
-  ]);
+  }, [posX, posY, posZ]);
 
   /* =======================================================
      MIKA ENTERS CLASSROOM
@@ -673,9 +679,9 @@ export default function Mika3D({
 
         await controller.moveToPosition(
           {
-            x: teachingPosition[0],
-            y: teachingPosition[1],
-            z: teachingPosition[2],
+            x: teachX,
+            y: teachY,
+            z: teachZ,
           },
           {
             duration: walkDuration,
@@ -711,9 +717,9 @@ export default function Mika3D({
     };
   }, [
     autoWalk,
-    teachingPosition[0],
-    teachingPosition[1],
-    teachingPosition[2],
+    teachX,
+    teachY,
+    teachZ,
     walkDuration,
   ]);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { InputHTMLAttributes } from "react";
 import { LucideIcon } from "lucide-react";
 import { FieldError } from "react-hook-form";
 
@@ -8,7 +9,7 @@ interface AuthInputProps {
   placeholder: string;
   icon: LucideIcon;
   type?: string;
-  registration: any;
+  registration: InputHTMLAttributes<HTMLInputElement>;
   error?: FieldError;
 }
 

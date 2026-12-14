@@ -31,15 +31,19 @@ export default function Sidebar({
   )?.id ?? chapters[0]?.id ?? "";
 
 const [openChapter, setOpenChapter] = useState(initialOpenChapter);
-useEffect(() => {
-  const chapter = chapters.find((chapter) =>
-    chapter.topics.some((topic) => topic.slug === selectedTopic)
-  );
+  useEffect(() => {
+    const chapter = chapters.find((chapter) =>
+      chapter.topics.some((topic) => topic.slug === selectedTopic)
+    );
 
-  if (chapter) {
-    setOpenChapter(chapter.id);
-  }
-}, [selectedTopic, chapters]);
+    if (!chapter) return;
+
+    const timer = window.setTimeout(() => {
+      setOpenChapter(chapter.id);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [selectedTopic, chapters]);
 
   return (
     <aside className="w-80 border-r bg-white h-screen overflow-y-auto">
