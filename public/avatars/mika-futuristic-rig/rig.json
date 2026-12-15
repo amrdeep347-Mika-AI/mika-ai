@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "bgImageUrl": "/avatars/mika-futuristic-bg.jpg",
+  "imageWidth": 864,
+  "imageHeight": 1152,
+  "floorBaselineY": 1126,
+  "layers": {
+    "head": {
+      "url": "/avatars/mika-futuristic-rig/layer-head.png",
+      "x": 368,
+      "y": 49,
+      "w": 138,
+      "h": 203,
+      "pivotX": 440,
+      "pivotY": 232
+    },
+    "torso": {
+      "url": "/avatars/mika-futuristic-rig/layer-torso.png",
+      "x": 272,
+      "y": 219,
+      "w": 333,
+      "h": 525,
+      "pivotX": 440,
+      "pivotY": 500
+    },
+    "armLeftFore": {
+      "url": "/avatars/mika-futuristic-rig/layer-armLeftFore.png",
+      "x": 155,
+      "y": 360,
+      "w": 183,
+      "h": 112,
+      "pivotX": 314,
+      "pivotY": 424
+    },
+    "armRightFore": {
+      "url": "/avatars/mika-futuristic-rig/layer-armRightFore.png",
+      "x": 551,
+      "y": 395,
+      "w": 104,
+      "h": 261,
+      "pivotX": 576,
+      "pivotY": 418
+    },
+    "legLeft": {
+      "url": "/avatars/mika-futuristic-rig/layer-legLeft.png",
+      "x": 345,
+      "y": 656,
+      "w": 99,
+      "h": 480,
+      "pivotX": 402,
+      "pivotY": 640
+    },
+    "legRight": {
+      "url": "/avatars/mika-futuristic-rig/layer-legRight.png",
+      "x": 436,
+      "y": 656,
+      "w": 109,
+      "h": 478,
+      "pivotX": 476,
+      "pivotY": 640
+    }
+  }
+}

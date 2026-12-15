@@ -1,8 +1,10 @@
 "use client";
 
-import Mika3D from "@/avatar/components/Mika3D";
+import MikaClassroomLive from "@/avatar/components/MikaClassroomLive";
+import { MikaVideoPresenter } from "@/avatar/components/MikaVideoPresenter";
 import { SpeechLipSyncDriver } from "@/avatar/engine/visemeSync";
 import type { MikaLessonContext } from "@/avatar/types/teacher";
+import { findLessonStepVideo } from "@/lib/avatar/lessonVideos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "@/lib/speech/speak";
@@ -229,6 +231,7 @@ export default function ChapterTopicsPage() {
   >([]);
   const [askSpeakingActive, setAskSpeakingActive] = useState(false);
   const [lipSyncDriver] = useState(() => new SpeechLipSyncDriver());
+  const [failedVideoIds, setFailedVideoIds] = useState<Record<string, true>>({});
 
   // ======================================================
   // DEMO & PREFERENCE INITIALIZATION
@@ -1037,6 +1040,47 @@ export default function ChapterTopicsPage() {
       /(\s+)/
     );
 
+  const matchedStepVideo = useMemo(
+    () =>
+      findLessonStepVideo({
+        classNumber: classData?.class_number ?? Number(classNumber),
+        subject: subjectData?.slug ?? subjectData?.name ?? subjectSlug,
+        chapter: chapter?.slug ?? chapter?.name ?? chapterSlug,
+        topic: selectedTopic?.slug ?? selectedTopic?.name,
+        stepIndex: currentStep,
+        language,
+        teacherSpeech: currentTeachingStep?.teacherSpeech,
+      }),
+    [
+      classData?.class_number,
+      classNumber,
+      subjectData?.slug,
+      subjectData?.name,
+      subjectSlug,
+      chapter?.slug,
+      chapter?.name,
+      chapterSlug,
+      selectedTopic?.slug,
+      selectedTopic?.name,
+      currentStep,
+      language,
+      currentTeachingStep?.teacherSpeech,
+    ]
+  );
+
+  const stepHasStudioVideo = Boolean(
+    matchedStepVideo && !failedVideoIds[matchedStepVideo.id]
+  );
+
+  const showStudioVideoStage = Boolean(
+    stepHasStudioVideo &&
+      !showUnderstandingCheck &&
+      !lessonComplete &&
+      !askLoading &&
+      askInput.trim().length === 0 &&
+      !askSpeakingActive
+  );
+
   // ======================================================
   // FULLSCREEN
   // ======================================================
@@ -1107,6 +1151,7 @@ export default function ChapterTopicsPage() {
 
   useEffect(() => {
     if (
+      stepHasStudioVideo ||
       !lesson ||
       !currentTeachingStep ||
       !voiceEnabled ||
@@ -1272,6 +1317,7 @@ export default function ChapterTopicsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     lesson,
+    stepHasStudioVideo,
     currentTeachingStep,
     currentSpeechLine,
     speechLineIndex,
@@ -1359,6 +1405,10 @@ export default function ChapterTopicsPage() {
 
     speechRunRef.current +=
       1;
+
+    if (stepHasStudioVideo) {
+      setSpeechLineIndex(0);
+    }
 
     setSpeechWordIndex(
       0
@@ -2648,25 +2698,56 @@ export default function ChapterTopicsPage() {
 
                         <div>
 
-                          <div className="grid items-stretch gap-4 p-4 lg:grid-cols-[1fr_3fr]">
+                          <div className="grid items-stretch gap-4 p-4 lg:grid-cols-[330px_minmax(0,1fr)]">
 
                             {/* ==================================================
-                                LIVING MIKA 3D EDUCATOR STAGE
+                                LIVING MIKA CLASSROOM EDUCATOR STAGE
                             ================================================== */}
 
-                            <div className="relative min-h-[320px] sm:min-h-[380px] lg:min-h-[440px] overflow-hidden rounded-3xl border border-cyan-300/10 bg-white/[0.025] shadow-[inset_0_0_80px_rgba(34,211,238,0.04)] backdrop-blur-2xl">
+                            <div className="relative mx-auto aspect-[3/4] w-full max-w-[330px] sm:max-w-[360px] lg:mx-0 lg:aspect-auto lg:h-[440px] lg:max-w-none overflow-hidden rounded-3xl border border-cyan-300/10 bg-[#0d1829] shadow-[inset_0_0_80px_rgba(34,211,238,0.04)]">
 
-                              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(34,211,238,0.08),transparent_48%)]" />
+                              <div className="relative h-full w-full">
 
-                              <div className="relative h-[320px] sm:h-[380px] lg:h-[440px] w-full">
-
-                                <Mika3D
-                                  autoWalk={!isPaused}
-                                  lessonContext={mikaLessonContext}
-                                  lipSyncDriver={lipSyncDriver}
-                                  isSpeaking={isSpeaking}
-                                  isPaused={isPaused}
-                                />
+                                {showStudioVideoStage && matchedStepVideo ? (
+                                  <MikaVideoPresenter
+                                    entry={matchedStepVideo}
+                                    voiceEnabled={voiceEnabled}
+                                    isPaused={isPaused}
+                                    replayKey={speechReplayKey}
+                                    statusLabel={
+                                      selectedTopic?.name
+                                        ? `Studio Teacher · ${selectedTopic.name}`
+                                        : "Studio AI Teacher"
+                                    }
+                                    onStart={() => {
+                                      setSpeechFinished(false);
+                                      setIsSpeaking(true);
+                                    }}
+                                    onCueProgress={(lineIndex, wordIndex) => {
+                                      setSpeechLineIndex(lineIndex);
+                                      setSpeechWordIndex(wordIndex);
+                                    }}
+                                    onEnded={() => {
+                                      setIsSpeaking(false);
+                                      setSpeechFinished(true);
+                                    }}
+                                    onFallbackTo3D={() => {
+                                      setIsSpeaking(false);
+                                      setFailedVideoIds((prev) => ({
+                                        ...prev,
+                                        [matchedStepVideo.id]: true,
+                                      }));
+                                    }}
+                                  />
+                                ) : (
+                                  <MikaClassroomLive
+                                    autoWalk={!isPaused}
+                                    lessonContext={mikaLessonContext}
+                                    lipSyncDriver={lipSyncDriver}
+                                    isSpeaking={isSpeaking}
+                                    isPaused={isPaused}
+                                  />
+                                )}
 
                               </div>
 

@@ -8,6 +8,14 @@ import {
 } from "../src/avatar/engine/visemeSync";
 import { computeTeacherPoseTargets } from "../src/avatar/components/teacherPoseTargets";
 import type { MikaTeacherState } from "../src/avatar/types/teacher";
+import {
+  findLessonStepVideo,
+  normalizeCurriculumToken,
+  normalizeSpeechForVideoMatch,
+  resolveCueAtTime,
+  type LessonStepVideoEntry,
+} from "../src/lib/avatar/lessonVideos";
+import lessonVideoData from "../src/lib/avatar/lessonVideoData.json";
 
 function main() {
   // 1. Verify all 11 required semantic avatar states are reachable from real classroom events
@@ -204,6 +212,79 @@ function main() {
   const faceMesh = gltfJson.meshes?.[faceNode.mesh];
   const morphCount = faceMesh?.primitives?.[0]?.targets?.length ?? 0;
   assert.equal(morphCount, 66, "Expected 66 ARKit + Oculus viseme blendshapes on Human_export");
+
+  // 6. Futuristic rig, living facial sprite atlas & hybrid video manifest checks
+  assert.equal(normalizeCurriculumToken("Shapes and Space"), "shapes-and-space");
+  assert.equal(normalizeCurriculumToken("Identifying Shapes"), "identifying-shapes");
+  assert.equal(normalizeSpeechForVideoMatch("  Hello   World! "), "hello world!");
+
+  const futuristicRef = path.join(process.cwd(), "public", "avatars", "mika-futuristic-ref.jpg");
+  const futuristicBg = path.join(process.cwd(), "public", "avatars", "mika-futuristic-bg.jpg");
+  const rigJsonPath = path.join(process.cwd(), "public", "avatars", "mika-futuristic-rig", "rig.json");
+  const atlasJsonPath = path.join(process.cwd(), "public", "avatars", "mika-futuristic-atlas", "atlas.json");
+  assert.ok(fs.existsSync(futuristicRef), "Missing public/avatars/mika-futuristic-ref.jpg");
+  assert.ok(fs.existsSync(futuristicBg), "Missing public/avatars/mika-futuristic-bg.jpg");
+  assert.ok(fs.existsSync(rigJsonPath), "Missing mika-futuristic-rig/rig.json");
+  assert.ok(fs.existsSync(atlasJsonPath), "Missing mika-futuristic-atlas/atlas.json");
+
+  const rigJson = JSON.parse(fs.readFileSync(rigJsonPath, "utf8")) as {
+    bgImageUrl: string;
+    layers: Record<string, { url: string }>;
+  };
+  assert.equal(rigJson.bgImageUrl, "/avatars/mika-futuristic-bg.jpg");
+  for (const layer of Object.values(rigJson.layers)) {
+    const layerFile = path.join(process.cwd(), "public", layer.url.replace(/^\/+/, ""));
+    assert.ok(fs.existsSync(layerFile), `Missing rig layer: ${layerFile}`);
+  }
+
+  const atlasJson = JSON.parse(fs.readFileSync(atlasJsonPath, "utf8")) as {
+    baseImageUrl: string;
+    sprites: Record<string, string>;
+  };
+  assert.equal(atlasJson.baseImageUrl, "/avatars/mika-futuristic-ref.jpg");
+  for (const spriteUrl of Object.values(atlasJson.sprites)) {
+    const spriteFile = path.join(process.cwd(), "public", spriteUrl.replace(/^\/+/, ""));
+    assert.ok(fs.existsSync(spriteFile), `Missing sprite patch: ${spriteFile}`);
+  }
+  assert.ok(creditsText.includes("Apache License 2.0"), "Expected Apache-2.0 credits in CREDITS.md");
+
+  const videoEntries =
+    (lessonVideoData as { entries?: LessonStepVideoEntry[] }).entries ?? [];
+  assert.ok(videoEntries.length >= 1, "Expected at least Step 0 registered in lessonVideoData.json");
+  for (const entry of videoEntries) {
+    assert.equal(entry.posterUrl, "/avatars/mika-futuristic-ref.jpg");
+    const mp4Path = path.join(process.cwd(), "public", entry.videoUrl.replace(/^\/+/, ""));
+    assert.ok(fs.existsSync(mp4Path), `Missing pre-rendered lesson MP4: ${mp4Path}`);
+    assert.ok(fs.statSync(mp4Path).size > 50_000, `Unexpectedly tiny MP4: ${mp4Path}`);
+    assert.ok(entry.lines.length >= 1, `Expected line cues on ${entry.id}`);
+  }
+
+  const firstEntry = videoEntries[0];
+  const matched = findLessonStepVideo({
+    classNumber: firstEntry.classNumber,
+    subject: "Mathematics",
+    chapter: "Shapes and Space",
+    topic: "Identifying Shapes",
+    stepIndex: firstEntry.stepIndex,
+    language: "English",
+    teacherSpeech: `  ${firstEntry.lines.map((l) => l.text).join("   ")} `,
+  });
+  assert.ok(matched && matched.id === firstEntry.id, "Expected display-name + whitespace-tolerant match");
+
+  const mismatchedSpeech = findLessonStepVideo({
+    classNumber: firstEntry.classNumber,
+    subject: "Mathematics",
+    chapter: "Shapes and Space",
+    topic: "Identifying Shapes",
+    stepIndex: firstEntry.stepIndex,
+    language: "English",
+    teacherSpeech: "Completely different dynamically generated AI response",
+  });
+  assert.equal(mismatchedSpeech, null, "Must never play pre-rendered video when speech text differs");
+
+  const midCue = resolveCueAtTime(firstEntry, 0.01);
+  assert.equal(midCue.lineIndex, 0);
+  assert.equal(midCue.wordIndex, 0);
 
   console.log("ALL AVATAR TEACHER BEHAVIOR & VISEME SYNC TESTS PASSED");
 }

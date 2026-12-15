@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "baseImageUrl": "/avatars/mika-futuristic-ref.jpg",
+  "imageWidth": 864,
+  "imageHeight": 1152,
+  "headBounds": {
+    "x": 350,
+    "y": 55,
+    "w": 182,
+    "h": 196,
+    "pivotX": 444,
+    "pivotY": 244
+  },
+  "mouthRoi": {
+    "x": 412,
+    "y": 192,
+    "w": 64,
+    "h": 40
+  },
+  "eyeRoi": {
+    "x": 405,
+    "y": 148,
+    "w": 74,
+    "h": 25
+  },
+  "neckCoreNormalized": {
+    "x": 0.5139,
+    "y": 0.2267
+  },
+  "sprites": {
+    "aa": "/avatars/mika-futuristic-atlas/mouth-aa.png",
+    "o": "/avatars/mika-futuristic-atlas/mouth-o.png",
+    "e": "/avatars/mika-futuristic-atlas/mouth-e.png",
+    "mid": "/avatars/mika-futuristic-atlas/mouth-mid.png",
+    "blink": "/avatars/mika-futuristic-atlas/eye-blink.png"
+  }
+}

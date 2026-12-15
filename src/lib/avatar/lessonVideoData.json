@@ -1,0 +1,1423 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "c1-identifying-shapes-en-step-0",
+      "classNumber": 1,
+      "subjectSlug": "mathematics",
+      "chapterSlug": "shapes-and-space",
+      "topicSlug": "identifying-shapes",
+      "stepIndex": 0,
+      "language": "English",
+      "videoUrl": "/videos/lessons/c1-identifying-shapes/en/step-0.mp4",
+      "posterUrl": "/avatars/mika-futuristic-ref.jpg",
+      "durationSec": 10.091,
+      "normalizedSpeech": "alright, shape detective number one! let's start with a shape that loves to roll and roll! it's perfectly round, with no corners at all. can you guess what it is? it's our friend, the circle!",
+      "lines": [
+        {
+          "lineIndex": 0,
+          "text": "Alright, shape detective number one!",
+          "startSec": 0.0,
+          "endSec": 2.029,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 0.0,
+              "endSec": 0.464
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 0.464,
+              "endSec": 0.812
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 0.812,
+              "endSec": 1.392
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 1.392,
+              "endSec": 1.797
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 1.797,
+              "endSec": 2.029
+            }
+          ]
+        },
+        {
+          "lineIndex": 1,
+          "text": "Let's start with a shape that loves to roll and roll!",
+          "startSec": 2.162,
+          "endSec": 4.516,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 2.162,
+              "endSec": 2.389
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 2.389,
+              "endSec": 2.66
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 2.66,
+              "endSec": 2.887
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 2.887,
+              "endSec": 2.977
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 2.977,
+              "endSec": 3.249
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 3.249,
+              "endSec": 3.475
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 3.475,
+              "endSec": 3.747
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 3.747,
+              "endSec": 3.883
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 3.883,
+              "endSec": 4.109
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 4.109,
+              "endSec": 4.29
+            },
+            {
+              "wordIndex": 10,
+              "startSec": 4.29,
+              "endSec": 4.516
+            }
+          ]
+        },
+        {
+          "lineIndex": 2,
+          "text": "It's perfectly round, with no corners at all.",
+          "startSec": 4.65,
+          "endSec": 6.943,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 4.65,
+              "endSec": 4.863
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 4.863,
+              "endSec": 5.396
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 5.396,
+              "endSec": 5.716
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 5.716,
+              "endSec": 5.983
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 5.983,
+              "endSec": 6.143
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 6.143,
+              "endSec": 6.569
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 6.569,
+              "endSec": 6.729
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 6.729,
+              "endSec": 6.943
+            }
+          ]
+        },
+        {
+          "lineIndex": 3,
+          "text": "Can you guess what it is?",
+          "startSec": 7.076,
+          "endSec": 8.436,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 7.076,
+              "endSec": 7.293
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 7.293,
+              "endSec": 7.511
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 7.511,
+              "endSec": 7.837
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 7.837,
+              "endSec": 8.109
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 8.109,
+              "endSec": 8.272
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 8.272,
+              "endSec": 8.436
+            }
+          ]
+        },
+        {
+          "lineIndex": 4,
+          "text": "It's our friend, the Circle!",
+          "startSec": 8.569,
+          "endSec": 10.091,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 8.569,
+              "endSec": 8.803
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 8.803,
+              "endSec": 9.037
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 9.037,
+              "endSec": 9.447
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 9.447,
+              "endSec": 9.681
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 9.681,
+              "endSec": 10.091
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c1-identifying-shapes-en-step-1",
+      "classNumber": 1,
+      "subjectSlug": "mathematics",
+      "chapterSlug": "shapes-and-space",
+      "topicSlug": "identifying-shapes",
+      "stepIndex": 1,
+      "language": "English",
+      "videoUrl": "/videos/lessons/c1-identifying-shapes/en/step-1.mp4",
+      "posterUrl": "/avatars/mika-futuristic-ref.jpg",
+      "durationSec": 11.803,
+      "normalizedSpeech": "next up, we have a shape that's very neat and tidy! it has four sides, and guess what? all four sides are exactly, perfectly, wonderfully the same length! it's called a square! think of a yummy chocolate square!",
+      "lines": [
+        {
+          "lineIndex": 0,
+          "text": "Next up, we have a shape that's very neat and tidy!",
+          "startSec": 0.0,
+          "endSec": 2.624,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 0.0,
+              "endSec": 0.268
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 0.268,
+              "endSec": 0.428
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 0.428,
+              "endSec": 0.589
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 0.589,
+              "endSec": 0.857
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 0.857,
+              "endSec": 0.964
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 0.964,
+              "endSec": 1.285
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 1.285,
+              "endSec": 1.607
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 1.607,
+              "endSec": 1.874
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 1.874,
+              "endSec": 2.142
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 2.142,
+              "endSec": 2.356
+            },
+            {
+              "wordIndex": 10,
+              "startSec": 2.356,
+              "endSec": 2.624
+            }
+          ]
+        },
+        {
+          "lineIndex": 1,
+          "text": "It has four sides, and guess what?",
+          "startSec": 2.764,
+          "endSec": 4.684,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 2.764,
+              "endSec": 2.939
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 2.939,
+              "endSec": 3.171
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 3.171,
+              "endSec": 3.462
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 3.462,
+              "endSec": 3.811
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 3.811,
+              "endSec": 4.044
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 4.044,
+              "endSec": 4.393
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 4.393,
+              "endSec": 4.684
+            }
+          ]
+        },
+        {
+          "lineIndex": 2,
+          "text": "All four sides are exactly, perfectly, wonderfully the same length!",
+          "startSec": 4.824,
+          "endSec": 8.493,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 4.824,
+              "endSec": 5.05
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 5.05,
+              "endSec": 5.332
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 5.332,
+              "endSec": 5.671
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 5.671,
+              "endSec": 5.897
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 5.897,
+              "endSec": 6.348
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 6.348,
+              "endSec": 6.913
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 6.913,
+              "endSec": 7.59
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 7.59,
+              "endSec": 7.816
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 7.816,
+              "endSec": 8.098
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 8.098,
+              "endSec": 8.493
+            }
+          ]
+        },
+        {
+          "lineIndex": 3,
+          "text": "It's called a Square!",
+          "startSec": 8.633,
+          "endSec": 9.892,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 8.633,
+              "endSec": 8.885
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 8.885,
+              "endSec": 9.326
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 9.326,
+              "endSec": 9.451
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 9.451,
+              "endSec": 9.892
+            }
+          ]
+        },
+        {
+          "lineIndex": 4,
+          "text": "Think of a yummy chocolate square!",
+          "startSec": 10.032,
+          "endSec": 11.803,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 10.032,
+              "endSec": 10.344
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 10.344,
+              "endSec": 10.501
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 10.501,
+              "endSec": 10.605
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 10.605,
+              "endSec": 10.917
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 10.917,
+              "endSec": 11.438
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 11.438,
+              "endSec": 11.803
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c1-identifying-shapes-en-step-2",
+      "classNumber": 1,
+      "subjectSlug": "mathematics",
+      "chapterSlug": "shapes-and-space",
+      "topicSlug": "identifying-shapes",
+      "stepIndex": 2,
+      "language": "English",
+      "videoUrl": "/videos/lessons/c1-identifying-shapes/en/step-2.mp4",
+      "posterUrl": "/avatars/mika-futuristic-ref.jpg",
+      "durationSec": 10.191,
+      "normalizedSpeech": "now, let's meet a shape with just three sides! count them: one, two, three! and it usually looks like a little mountain peak or a slice of your birthday cake! it's the super cool triangle!",
+      "lines": [
+        {
+          "lineIndex": 0,
+          "text": "Now, let's meet a shape with just three sides!",
+          "startSec": 0.0,
+          "endSec": 2.389,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 0.0,
+              "endSec": 0.217
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 0.217,
+              "endSec": 0.489
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 0.489,
+              "endSec": 0.76
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 0.76,
+              "endSec": 0.869
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 0.869,
+              "endSec": 1.195
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 1.195,
+              "endSec": 1.466
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 1.466,
+              "endSec": 1.738
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 1.738,
+              "endSec": 2.064
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 2.064,
+              "endSec": 2.389
+            }
+          ]
+        },
+        {
+          "lineIndex": 1,
+          "text": "Count them: one, two, three!",
+          "startSec": 2.529,
+          "endSec": 4.087,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 2.529,
+              "endSec": 2.903
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 2.903,
+              "endSec": 3.215
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 3.215,
+              "endSec": 3.464
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 3.464,
+              "endSec": 3.713
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 3.713,
+              "endSec": 4.087
+            }
+          ]
+        },
+        {
+          "lineIndex": 2,
+          "text": "And it usually looks like a little mountain peak or a slice of your birthday cake!",
+          "startSec": 4.227,
+          "endSec": 8.259,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 4.227,
+              "endSec": 4.423
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 4.423,
+              "endSec": 4.571
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 4.571,
+              "endSec": 4.964
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 4.964,
+              "endSec": 5.259
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 5.259,
+              "endSec": 5.505
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 5.505,
+              "endSec": 5.603
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 5.603,
+              "endSec": 5.948
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 5.948,
+              "endSec": 6.39
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 6.39,
+              "endSec": 6.636
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 6.636,
+              "endSec": 6.784
+            },
+            {
+              "wordIndex": 10,
+              "startSec": 6.784,
+              "endSec": 6.882
+            },
+            {
+              "wordIndex": 11,
+              "startSec": 6.882,
+              "endSec": 7.177
+            },
+            {
+              "wordIndex": 12,
+              "startSec": 7.177,
+              "endSec": 7.324
+            },
+            {
+              "wordIndex": 13,
+              "startSec": 7.324,
+              "endSec": 7.57
+            },
+            {
+              "wordIndex": 14,
+              "startSec": 7.57,
+              "endSec": 8.013
+            },
+            {
+              "wordIndex": 15,
+              "startSec": 8.013,
+              "endSec": 8.259
+            }
+          ]
+        },
+        {
+          "lineIndex": 3,
+          "text": "It's the super cool Triangle!",
+          "startSec": 8.399,
+          "endSec": 10.191,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 8.399,
+              "endSec": 8.655
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 8.655,
+              "endSec": 8.911
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 8.911,
+              "endSec": 9.295
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 9.295,
+              "endSec": 9.615
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 9.615,
+              "endSec": 10.191
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c1-identifying-shapes-en-step-3",
+      "classNumber": 1,
+      "subjectSlug": "mathematics",
+      "chapterSlug": "shapes-and-space",
+      "topicSlug": "identifying-shapes",
+      "stepIndex": 3,
+      "language": "English",
+      "videoUrl": "/videos/lessons/c1-identifying-shapes/en/step-3.mp4",
+      "posterUrl": "/avatars/mika-futuristic-ref.jpg",
+      "durationSec": 10.724,
+      "normalizedSpeech": "our next shape is a bit like a square's taller or wider cousin! it also has four sides, but two of its sides are long, and two are short. it's called a rectangle! think of your school book or a door!",
+      "lines": [
+        {
+          "lineIndex": 0,
+          "text": "Our next shape is a bit like a square's taller or wider cousin!",
+          "startSec": 0.0,
+          "endSec": 3.243,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 0.0,
+              "endSec": 0.209
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 0.209,
+              "endSec": 0.471
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 0.471,
+              "endSec": 0.785
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 0.785,
+              "endSec": 0.941
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 0.941,
+              "endSec": 1.046
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 1.046,
+              "endSec": 1.255
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 1.255,
+              "endSec": 1.517
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 1.517,
+              "endSec": 1.621
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 1.621,
+              "endSec": 2.04
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 2.04,
+              "endSec": 2.406
+            },
+            {
+              "wordIndex": 10,
+              "startSec": 2.406,
+              "endSec": 2.563
+            },
+            {
+              "wordIndex": 11,
+              "startSec": 2.563,
+              "endSec": 2.877
+            },
+            {
+              "wordIndex": 12,
+              "startSec": 2.877,
+              "endSec": 3.243
+            }
+          ]
+        },
+        {
+          "lineIndex": 1,
+          "text": "It also has four sides, but two of its sides are long, and two are short.",
+          "startSec": 3.383,
+          "endSec": 7.031,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 3.383,
+              "endSec": 3.537
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 3.537,
+              "endSec": 3.794
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 3.794,
+              "endSec": 3.999
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 3.999,
+              "endSec": 4.256
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 4.256,
+              "endSec": 4.564
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 4.564,
+              "endSec": 4.77
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 4.77,
+              "endSec": 4.975
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 4.975,
+              "endSec": 5.13
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 5.13,
+              "endSec": 5.335
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 5.335,
+              "endSec": 5.643
+            },
+            {
+              "wordIndex": 10,
+              "startSec": 5.643,
+              "endSec": 5.849
+            },
+            {
+              "wordIndex": 11,
+              "startSec": 5.849,
+              "endSec": 6.106
+            },
+            {
+              "wordIndex": 12,
+              "startSec": 6.106,
+              "endSec": 6.311
+            },
+            {
+              "wordIndex": 13,
+              "startSec": 6.311,
+              "endSec": 6.517
+            },
+            {
+              "wordIndex": 14,
+              "startSec": 6.517,
+              "endSec": 6.722
+            },
+            {
+              "wordIndex": 15,
+              "startSec": 6.722,
+              "endSec": 7.031
+            }
+          ]
+        },
+        {
+          "lineIndex": 2,
+          "text": "It's called a Rectangle!",
+          "startSec": 7.171,
+          "endSec": 8.643,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 7.171,
+              "endSec": 7.427
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 7.427,
+              "endSec": 7.875
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 7.875,
+              "endSec": 8.003
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 8.003,
+              "endSec": 8.643
+            }
+          ]
+        },
+        {
+          "lineIndex": 3,
+          "text": "Think of your school book or a door!",
+          "startSec": 8.783,
+          "endSec": 10.724,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 8.783,
+              "endSec": 9.106
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 9.106,
+              "endSec": 9.268
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 9.268,
+              "endSec": 9.538
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 9.538,
+              "endSec": 9.915
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 9.915,
+              "endSec": 10.185
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 10.185,
+              "endSec": 10.347
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 10.347,
+              "endSec": 10.454
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 10.454,
+              "endSec": 10.724
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c1-identifying-shapes-en-step-4",
+      "classNumber": 1,
+      "subjectSlug": "mathematics",
+      "chapterSlug": "shapes-and-space",
+      "topicSlug": "identifying-shapes",
+      "stepIndex": 4,
+      "language": "English",
+      "videoUrl": "/videos/lessons/c1-identifying-shapes/en/step-4.mp4",
+      "posterUrl": "/avatars/mika-futuristic-ref.jpg",
+      "durationSec": 11.995,
+      "normalizedSpeech": "let's meet another friendly shape! imagine a circle that someone gently stretched out, like when you pull a rubber band! it's not perfectly round, but still has no corners. this is an oval! like an egg!",
+      "lines": [
+        {
+          "lineIndex": 0,
+          "text": "Let's meet another friendly shape!",
+          "startSec": 0.0,
+          "endSec": 1.92,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 0.0,
+              "endSec": 0.291
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 0.291,
+              "endSec": 0.582
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 0.582,
+              "endSec": 1.047
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 1.047,
+              "endSec": 1.571
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 1.571,
+              "endSec": 1.92
+            }
+          ]
+        },
+        {
+          "lineIndex": 1,
+          "text": "Imagine a circle that someone gently stretched out, like when you pull a rubber band!",
+          "startSec": 2.06,
+          "endSec": 6.476,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 2.06,
+              "endSec": 2.481
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 2.481,
+              "endSec": 2.586
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 2.586,
+              "endSec": 2.954
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 2.954,
+              "endSec": 3.217
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 3.217,
+              "endSec": 3.637
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 3.637,
+              "endSec": 4.005
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 4.005,
+              "endSec": 4.531
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 4.531,
+              "endSec": 4.741
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 4.741,
+              "endSec": 5.004
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 5.004,
+              "endSec": 5.267
+            },
+            {
+              "wordIndex": 10,
+              "startSec": 5.267,
+              "endSec": 5.477
+            },
+            {
+              "wordIndex": 11,
+              "startSec": 5.477,
+              "endSec": 5.74
+            },
+            {
+              "wordIndex": 12,
+              "startSec": 5.74,
+              "endSec": 5.845
+            },
+            {
+              "wordIndex": 13,
+              "startSec": 5.845,
+              "endSec": 6.213
+            },
+            {
+              "wordIndex": 14,
+              "startSec": 6.213,
+              "endSec": 6.476
+            }
+          ]
+        },
+        {
+          "lineIndex": 2,
+          "text": "It's not perfectly round, but still has no corners.",
+          "startSec": 6.616,
+          "endSec": 9.325,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 6.616,
+              "endSec": 6.837
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 6.837,
+              "endSec": 7.058
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 7.058,
+              "endSec": 7.611
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 7.611,
+              "endSec": 7.943
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 7.943,
+              "endSec": 8.164
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 8.164,
+              "endSec": 8.496
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 8.496,
+              "endSec": 8.717
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 8.717,
+              "endSec": 8.883
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 8.883,
+              "endSec": 9.325
+            }
+          ]
+        },
+        {
+          "lineIndex": 3,
+          "text": "This is an Oval!",
+          "startSec": 9.465,
+          "endSec": 10.745,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 9.465,
+              "endSec": 9.865
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 9.865,
+              "endSec": 10.105
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 10.105,
+              "endSec": 10.345
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 10.345,
+              "endSec": 10.745
+            }
+          ]
+        },
+        {
+          "lineIndex": 4,
+          "text": "Like an egg!",
+          "startSec": 10.885,
+          "endSec": 11.995,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 10.885,
+              "endSec": 11.348
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 11.348,
+              "endSec": 11.625
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 11.625,
+              "endSec": 11.995
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c1-identifying-shapes-en-step-5",
+      "classNumber": 1,
+      "subjectSlug": "mathematics",
+      "chapterSlug": "shapes-and-space",
+      "topicSlug": "identifying-shapes",
+      "stepIndex": 5,
+      "language": "English",
+      "videoUrl": "/videos/lessons/c1-identifying-shapes/en/step-5.mp4",
+      "posterUrl": "/avatars/mika-futuristic-ref.jpg",
+      "durationSec": 10.541,
+      "normalizedSpeech": "okay, my little shape detective, let's put your amazing skills to the test! i'm going to draw a few shapes, and i want you to tell me what shape i'm pointing to. are you ready for a little challenge?",
+      "lines": [
+        {
+          "lineIndex": 0,
+          "text": "Okay, my little shape detective, let's put your amazing skills to the test!",
+          "startSec": 0.0,
+          "endSec": 4.267,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 0.0,
+              "endSec": 0.296
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 0.296,
+              "endSec": 0.474
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 0.474,
+              "endSec": 0.889
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 0.889,
+              "endSec": 1.244
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 1.244,
+              "endSec": 1.837
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 1.837,
+              "endSec": 2.133
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 2.133,
+              "endSec": 2.37
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 2.37,
+              "endSec": 2.667
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 2.667,
+              "endSec": 3.141
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 3.141,
+              "endSec": 3.556
+            },
+            {
+              "wordIndex": 10,
+              "startSec": 3.556,
+              "endSec": 3.733
+            },
+            {
+              "wordIndex": 11,
+              "startSec": 3.733,
+              "endSec": 3.97
+            },
+            {
+              "wordIndex": 12,
+              "startSec": 3.97,
+              "endSec": 4.267
+            }
+          ]
+        },
+        {
+          "lineIndex": 1,
+          "text": "I'm going to draw a few shapes, and I want you to tell me what shape I'm pointing to.",
+          "startSec": 4.407,
+          "endSec": 8.588,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 4.407,
+              "endSec": 4.56
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 4.56,
+              "endSec": 4.866
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 4.866,
+              "endSec": 5.019
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 5.019,
+              "endSec": 5.274
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 5.274,
+              "endSec": 5.376
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 5.376,
+              "endSec": 5.579
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 5.579,
+              "endSec": 5.936
+            },
+            {
+              "wordIndex": 7,
+              "startSec": 5.936,
+              "endSec": 6.14
+            },
+            {
+              "wordIndex": 8,
+              "startSec": 6.14,
+              "endSec": 6.242
+            },
+            {
+              "wordIndex": 9,
+              "startSec": 6.242,
+              "endSec": 6.497
+            },
+            {
+              "wordIndex": 10,
+              "startSec": 6.497,
+              "endSec": 6.701
+            },
+            {
+              "wordIndex": 11,
+              "startSec": 6.701,
+              "endSec": 6.854
+            },
+            {
+              "wordIndex": 12,
+              "startSec": 6.854,
+              "endSec": 7.109
+            },
+            {
+              "wordIndex": 13,
+              "startSec": 7.109,
+              "endSec": 7.262
+            },
+            {
+              "wordIndex": 14,
+              "startSec": 7.262,
+              "endSec": 7.517
+            },
+            {
+              "wordIndex": 15,
+              "startSec": 7.517,
+              "endSec": 7.823
+            },
+            {
+              "wordIndex": 16,
+              "startSec": 7.823,
+              "endSec": 7.976
+            },
+            {
+              "wordIndex": 17,
+              "startSec": 7.976,
+              "endSec": 8.435
+            },
+            {
+              "wordIndex": 18,
+              "startSec": 8.435,
+              "endSec": 8.588
+            }
+          ]
+        },
+        {
+          "lineIndex": 2,
+          "text": "Are you ready for a little challenge?",
+          "startSec": 8.728,
+          "endSec": 10.541,
+          "words": [
+            {
+              "wordIndex": 0,
+              "startSec": 8.728,
+              "endSec": 8.924
+            },
+            {
+              "wordIndex": 1,
+              "startSec": 8.924,
+              "endSec": 9.12
+            },
+            {
+              "wordIndex": 2,
+              "startSec": 9.12,
+              "endSec": 9.414
+            },
+            {
+              "wordIndex": 3,
+              "startSec": 9.414,
+              "endSec": 9.61
+            },
+            {
+              "wordIndex": 4,
+              "startSec": 9.61,
+              "endSec": 9.708
+            },
+            {
+              "wordIndex": 5,
+              "startSec": 9.708,
+              "endSec": 10.051
+            },
+            {
+              "wordIndex": 6,
+              "startSec": 10.051,
+              "endSec": 10.541
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
