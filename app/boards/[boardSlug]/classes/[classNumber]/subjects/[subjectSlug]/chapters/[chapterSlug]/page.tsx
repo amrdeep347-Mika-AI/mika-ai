@@ -151,6 +151,14 @@ export default function ChapterTopicsPage() {
   const classroomRef =
     useRef<HTMLDivElement | null>(null);
 
+  const stageGridRef =
+    useRef<HTMLDivElement | null>(null);
+
+  const rightBoardPaneRef =
+    useRef<HTMLDivElement | null>(null);
+
+  const [mikaColWidthPx, setMikaColWidthPx] = useState<number>(390);
+
   const speechRunRef =
     useRef(0);
 
@@ -1269,6 +1277,44 @@ export default function ChapterTopicsPage() {
   // ======================================================
   // CLEANUP SPEECH
   // ======================================================
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const updateStageSync = () => {
+      const gridEl = stageGridRef.current;
+      const rightEl = rightBoardPaneRef.current;
+      if (!gridEl || !rightEl) return;
+
+      const gridW = gridEl.clientWidth;
+      const boardH = rightEl.clientHeight;
+      if (gridW <= 0 || boardH <= 0) return;
+
+      // Keep Professor Mika's stage width proportional to live whiteboard height
+      // while guaranteeing at least 58% horizontal room for the board on desktop.
+      const heightDrivenWidth = Math.round(boardH * 0.62);
+      const maxAllowedWidth = Math.max(330, Math.round(gridW * 0.42));
+      const clamped = Math.max(
+        340,
+        Math.min(480, maxAllowedWidth, heightDrivenWidth)
+      );
+      setMikaColWidthPx((prev) => (Math.abs(prev - clamped) >= 4 ? clamped : prev));
+    };
+
+    const observer = new ResizeObserver(updateStageSync);
+    if (stageGridRef.current) observer.observe(stageGridRef.current);
+    if (rightBoardPaneRef.current) observer.observe(rightBoardPaneRef.current);
+    window.addEventListener("resize", updateStageSync);
+    const initTimer = window.setTimeout(updateStageSync, 0);
+
+    return () => {
+      window.clearTimeout(initTimer);
+      window.removeEventListener("resize", updateStageSync);
+      observer.disconnect();
+    };
+  }, [mikaVisible, lesson, classroomTab, showUnderstandingCheck, lessonComplete, currentStep]);
 
   useEffect(() => {
     return () => {
@@ -2855,8 +2901,8 @@ export default function ChapterTopicsPage() {
                   <div className="p-4">
 
                     {selectedTopic ? (
-                      <div className="grid items-center gap-5 lg:grid-cols-[310px_minmax(0,1fr)]">
-                        <div className="relative mx-auto aspect-[3/4] w-full max-w-[310px] overflow-hidden rounded-3xl border border-cyan-300/15 bg-[#07111f] shadow-[0_0_40px_rgba(34,211,238,0.1)] lg:mx-0">
+                      <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(340px,38%)_minmax(0,62%)]">
+                        <div className="relative mx-auto aspect-[3/4] w-full max-w-[360px] overflow-hidden rounded-3xl border border-cyan-300/15 bg-[#07111f] shadow-[0_0_40px_rgba(34,211,238,0.1)] lg:mx-0 lg:aspect-auto lg:h-full lg:min-h-[430px] lg:max-w-none">
                           <MikaClassroomLive
                             autoWalk={true}
                             lessonContext={{
@@ -3030,13 +3076,24 @@ export default function ChapterTopicsPage() {
 
                         <div>
 
-                          <div className="grid items-stretch gap-4 p-4 lg:grid-cols-[330px_minmax(0,1fr)]">
+                          <div
+                            ref={stageGridRef}
+                            style={
+                              {
+                                "--mika-stage-col": `${mikaColWidthPx}px`,
+                              } as React.CSSProperties
+                            }
+                            className="grid items-stretch gap-4 p-4 lg:grid-cols-[var(--mika-stage-col,390px)_minmax(0,1fr)]"
+                          >
 
                             {/* ==================================================
                                 LIVING MIKA CLASSROOM EDUCATOR STAGE
                             ================================================== */}
 
-                            <div className="relative mx-auto aspect-[3/4] w-full max-w-[330px] sm:max-w-[360px] lg:mx-0 lg:aspect-auto lg:h-[440px] lg:max-w-none overflow-hidden rounded-3xl border border-cyan-300/10 bg-[#0d1829] shadow-[inset_0_0_80px_rgba(34,211,238,0.04)]">
+                            <div
+                              data-testid="mika-avatar-stage"
+                              className="relative mx-auto aspect-[3/4] w-full max-w-[360px] sm:max-w-[400px] lg:sticky lg:top-4 lg:mx-0 lg:aspect-auto lg:h-full lg:min-h-[480px] lg:max-h-[820px] lg:max-w-none overflow-hidden rounded-3xl border border-cyan-300/10 bg-[#0d1829] shadow-[inset_0_0_80px_rgba(34,211,238,0.04)] transition-[width,height] duration-200 motion-reduce:transition-none"
+                            >
 
                               <div className="relative h-full w-full">
 
@@ -3093,7 +3150,7 @@ export default function ChapterTopicsPage() {
                                 RIGHT PANE: INTERACTIVE CANVAS / LABS / QUIZ / COMPLETE
                             ================================================== */}
 
-                            <div className="min-w-0">
+                            <div ref={rightBoardPaneRef} data-testid="right-board-pane" className="min-w-0">
 
                               {currentTeachingStep &&
                                 classroomTab === "concept" &&
