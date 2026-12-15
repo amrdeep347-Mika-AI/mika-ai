@@ -599,18 +599,27 @@ export function MikaClassroomLive({
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden rounded-3xl bg-[#07111f]"
+      className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-3xl bg-[#07111f]"
       data-avatar-mode="futuristic-live"
       data-avatar-ready={rigReady ? "true" : "false"}
       data-avatar-state={behavior.state}
       data-speaking={isSpeaking && !isPaused ? "true" : "false"}
     >
+      {/* Ambient full-height futuristic classroom backdrop prevents hard letterbox bars while keeping hands uncropped */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={rigMeta.bgImageUrl}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover object-center opacity-70 blur-[2px]"
+      />
+
       {/* Crisp static fallback while multi-layer assets hydrate */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={atlasMeta.baseImageUrl}
         alt="Mika AI Teacher in futuristic classroom"
-        className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300 ${
+        className={`relative z-10 h-full w-full object-contain object-center transition-opacity duration-300 ${
           rigReady ? "opacity-0" : "opacity-100"
         }`}
       />
@@ -620,7 +629,7 @@ export function MikaClassroomLive({
         width={rigMeta.imageWidth}
         height={rigMeta.imageHeight}
         aria-label="Mika AI futuristic interactive teacher"
-        className="relative z-10 h-full w-full object-cover object-top"
+        className="absolute inset-0 z-10 h-full w-full object-contain object-center [mask-image:linear-gradient(to_bottom,transparent_0%,black_6%,black_94%,transparent_100%)]"
       />
 
       <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />

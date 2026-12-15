@@ -92,6 +92,7 @@ export type BoardStrokePrimitive =
       align?: "start" | "middle" | "end";
       underline?: boolean;
       isAnswer?: boolean;
+      maxWidth?: number;
     }
   | {
       kind: "highlightBox";
@@ -103,6 +104,7 @@ export type BoardStrokePrimitive =
       stroke: string;
       fill?: string;
       label?: string;
+      targetTextId?: string;
     }
   | {
       kind: "fractionBar";

@@ -6,6 +6,7 @@ import {
   computeSpeechSyncProgress,
   evaluateSceneAtProgress,
   getPrimitiveTipPoint,
+  resolveHighlightBoxRect,
   sampleLine,
   samplePolyline,
 } from "../src/lib/whiteboard/geometryMath";
@@ -250,6 +251,35 @@ function main() {
       calcHl0.startAt >= calcLine0.endAt - 0.001,
       "Highlight box must run sequentially after equation line finishes writing"
     );
+  }
+
+  // 8. Verify centered algebraic highlights & long lines stay inside 800x440 SVG bounds
+  const centeredScene = compileStepToVisualScene({
+    subjectName: "Mathematics",
+    chapterName: "Patterns in Mathematics",
+    topicName: "1.1 What is Mathematics?",
+    stepIndex: 5,
+    language: "English",
+    step: makeStep({
+      title: "Embracing the Language of Universe",
+      boardInstruction: "Write: Mathematics = Language of the Universe",
+      boardContent:
+        "Universe + Rules = Mathematics\nEvery pattern in nature can be expressed clearly without overflowing the screen",
+    }),
+  });
+  const centeredHl = centeredScene.items.find((i) => i.id === "calc-op-hl-0");
+  assert.ok(centeredHl && centeredHl.primitive.kind === "highlightBox");
+  const centeredRect = resolveHighlightBoxRect(centeredHl.primitive, {
+    "calc-line-0": { x: 245, y: 145, width: 310, height: 22 },
+  });
+  assert.ok(
+    Math.abs((centeredRect.x + centeredRect.width / 2) - 400) <= 2,
+    `Highlight box must center around x=400, got ${centeredRect.x}..${centeredRect.x + centeredRect.width}`
+  );
+  for (const item of centeredScene.items) {
+    if (item.primitive.kind === "text") {
+      assert.ok(item.primitive.y <= 425, `Text y=${item.primitive.y} exceeded board height`);
+    }
   }
 
   console.log("ALL INTELLIGENT TEACHING BOARD TESTS PASSED");

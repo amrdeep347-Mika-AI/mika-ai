@@ -30,6 +30,7 @@ import {
   computeTickMarkLines,
   estimateTextBox,
   evaluateSceneAtProgress,
+  resolveHighlightBoxRect,
   sampleLine,
   samplePolyline,
   type MeasuredTextBox,
@@ -55,6 +56,7 @@ function ProgressiveSvgText({
   measuredBox?: MeasuredTextBox;
   onMeasure: (id: string, box: MeasuredTextBox) => void;
 }) {
+  const [measuredWidths, setMeasuredWidths] = useState<Record<string, number>>({});
   const textRef = useRef<SVGTextElement | null>(null);
 
   useLayoutEffect(() => {
@@ -62,14 +64,29 @@ function ProgressiveSvgText({
     if (!el || typeof el.getBBox !== "function") return;
     const raw = el.getBBox();
     if (!Number.isFinite(raw.width) || raw.width <= 0) return;
+
+    const rawW = Math.round(raw.width * 10) / 10;
+    const clampedW = p.maxWidth ? Math.min(rawW, p.maxWidth) : rawW;
+    setMeasuredWidths((prev) =>
+      prev[itemId] === rawW ? prev : { ...prev, [itemId]: rawW }
+    );
+
+    const alignX =
+      p.align === "middle"
+        ? p.x - clampedW / 2
+        : p.align === "end"
+          ? p.x - clampedW
+          : p.x;
     onMeasure(itemId, {
-      x: Math.round(raw.x * 10) / 10,
+      x: Math.round(Math.max(16, alignX) * 10) / 10,
       y: Math.round(raw.y * 10) / 10,
-      width: Math.round(raw.width * 10) / 10,
+      width: Math.round(clampedW * 10) / 10,
       height: Math.round(raw.height * 10) / 10,
     });
-  }, [itemId, p.text, p.fontSize, p.fontWeight, p.align, p.x, p.y, onMeasure]);
+  }, [itemId, p.text, p.fontSize, p.fontWeight, p.align, p.x, p.y, p.maxWidth, onMeasure]);
 
+  const rawWidth = measuredWidths[itemId];
+  const needsCompress = Boolean(p.maxWidth && rawWidth && rawWidth > p.maxWidth);
   const box = measuredBox ?? estimateTextBox(p);
   const t = clamp01(localProgress);
   const writeT = p.underline ? clamp01(t / 0.78) : t;
@@ -97,6 +114,8 @@ function ProgressiveSvgText({
         fontSize={p.fontSize ?? 18}
         fontWeight={p.fontWeight ?? 700}
         textAnchor={p.align ?? "start"}
+        textLength={needsCompress && p.maxWidth ? p.maxWidth : undefined}
+        lengthAdjust={needsCompress ? "spacingAndGlyphs" : undefined}
         clipPath={`url(#txt-clip-${safeId})`}
       >
         {p.text}
@@ -386,15 +405,16 @@ function renderProgressivePrimitive(
     }
 
     case "highlightBox": {
-      const perim = 2 * (p.width + p.height);
+      const rect = resolveHighlightBoxRect(p, measuredBoxes);
+      const perim = 2 * (rect.width + rect.height);
       const dashOffset = perim * (1 - t);
       return (
         <g key={item.id}>
           <rect
-            x={p.x}
-            y={p.y}
-            width={p.width}
-            height={p.height}
+            x={rect.x}
+            y={rect.y}
+            width={rect.width}
+            height={rect.height}
             rx={p.rx ?? 10}
             fill={t >= 0.55 ? p.fill ?? "rgba(34,211,238,0.1)" : "none"}
             stroke={p.stroke}
@@ -404,8 +424,8 @@ function renderProgressivePrimitive(
           />
           {p.label && t >= 0.6 && (
             <text
-              x={p.x + p.width / 2}
-              y={p.y - 8}
+              x={rect.x + rect.width / 2}
+              y={rect.y - 8}
               fill={p.stroke}
               fontSize={12}
               fontWeight={800}

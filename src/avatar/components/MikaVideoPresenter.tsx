@@ -227,12 +227,19 @@ export function MikaVideoPresenter({
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_50%_20%,rgba(34,211,238,0.16),rgba(7,12,26,0.96)_72%)]"
+      className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-3xl bg-[radial-gradient(circle_at_50%_20%,rgba(34,211,238,0.16),rgba(7,12,26,0.96)_72%)]"
       data-avatar-mode="photoreal-video"
       data-avatar-ready={videoReady ? "true" : "false"}
       data-avatar-state={isPaused ? "paused" : isPlayingVideo ? "speaking" : "idle"}
       data-speaking={isPlayingVideo && !isPaused ? "true" : "false"}
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={entry.posterUrl}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover object-center opacity-45 blur-md"
+      />
       <video
         ref={videoRef}
         key={entry.id}
@@ -241,7 +248,7 @@ export function MikaVideoPresenter({
         playsInline
         preload="auto"
         aria-label="Mika AI studio human teacher lesson video"
-        className="h-full w-full object-cover object-top"
+        className="relative z-10 h-full w-full object-contain object-center"
       />
 
       {/* Subtle studio vignette to blend presenter seamlessly with dark classroom card */}

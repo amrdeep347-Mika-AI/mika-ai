@@ -203,7 +203,8 @@ export function estimateTextBox(
 ): MeasuredTextBox {
   const fontSize = p.fontSize ?? 18;
   // Wide fallback estimate before DOM measurement settles
-  const approxWidth = Math.max(24, p.text.length * (fontSize * 0.56));
+  const rawWidth = Math.max(24, p.text.length * (fontSize * 0.56));
+  const approxWidth = p.maxWidth ? Math.min(rawWidth, p.maxWidth) : rawWidth;
   const x =
     p.align === "middle"
       ? p.x - approxWidth / 2
@@ -211,11 +212,31 @@ export function estimateTextBox(
         ? p.x - approxWidth
         : p.x;
   return {
-    x,
+    x: Math.max(16, x),
     y: p.y - fontSize * 0.85,
-    width: approxWidth,
+    width: Math.min(768, approxWidth),
     height: fontSize * 1.15,
   };
+}
+
+export function resolveHighlightBoxRect(
+  p: Extract<BoardStrokePrimitive, { kind: "highlightBox" }>,
+  measuredBoxes?: Record<string, MeasuredTextBox>
+): MeasuredTextBox {
+  const targetBox = p.targetTextId ? measuredBoxes?.[p.targetTextId] : undefined;
+  if (targetBox) {
+    const x = Math.max(18, targetBox.x - 14);
+    const width = Math.min(782 - x, Math.max(60, targetBox.width + 28));
+    return {
+      x,
+      y: Math.max(12, targetBox.y - 6),
+      width,
+      height: Math.max(p.height, targetBox.height + 12),
+    };
+  }
+  const x = Math.max(18, Math.min(760, p.x));
+  const width = Math.min(782 - x, Math.max(40, p.width));
+  return { x, y: p.y, width, height: p.height };
 }
 
 export function computeRightAngleCornerPoints(
@@ -453,13 +474,14 @@ export function getPrimitiveTipPoint(
       };
     }
     case "highlightBox": {
+      const rect = resolveHighlightBoxRect(p, measuredBoxes);
       // Exact clockwise perimeter match for SVG strokeDashoffset on <rect>
       const { tip } = samplePolyline(
         [
-          { x: p.x, y: p.y },
-          { x: p.x + p.width, y: p.y },
-          { x: p.x + p.width, y: p.y + p.height },
-          { x: p.x, y: p.y + p.height },
+          { x: rect.x, y: rect.y },
+          { x: rect.x + rect.width, y: rect.y },
+          { x: rect.x + rect.width, y: rect.y + rect.height },
+          { x: rect.x, y: rect.y + rect.height },
         ],
         true,
         t

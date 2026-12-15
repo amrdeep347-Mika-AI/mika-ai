@@ -94,7 +94,17 @@ function detectDiagramKind(
 
   // Geometry shapes (English + Hindi + Hinglish keywords)
   if (/\btriangle\b|\btriangular\b|त्रिभुज/.test(lower)) return "triangle";
-  if (/\bcircle\b|\bcircular\b|\bradius\b|\bdiameter\b|वृत्त|त्रिज्या/.test(lower)) return "circle";
+  if (
+    /\b(?:draw|make|identify|what is|about|find|area|perimeter|shape)\b.*\bcircle\b|\bcircular\b|\bradius\b|\bdiameter\b|\bcircumference\b|वृत्त|त्रिज्या/.test(
+      lower
+    ) ||
+    (/\bcircle\b/.test(lower) &&
+      !/\bcircle\s+(?:the|that|this|each|all|it|them|\+|-|\d|a\s+(?:number|digit|term|word|sentence|answer|denominator|numerator))\b/.test(
+        lower
+      ))
+  ) {
+    return "circle";
+  }
   if (/\bsquare\b|\bsquares\b|वर्ग/.test(lower)) return "square";
   if (/\brectangle\b|\brectangular\b|\brectangles\b|आयत/.test(lower)) return "rectangle";
   if (/\bpentagon\b|\bhexagon\b|\bpolygon\b|बहुभुज/.test(lower)) return "polygon";
@@ -164,6 +174,33 @@ function extractBoardExpressionLines(step: TeachingStep): string[] {
 
 function looksLikeCalculationLine(line: string): boolean {
   return /[=×÷+\-→]/.test(line) && /\d|[a-zA-Z]\s*=/.test(line);
+}
+
+function wrapBoardLines(lines: string[], maxChars: number): string[] {
+  const safeMax = Math.max(22, maxChars);
+  const out: string[] = [];
+  for (const raw of lines) {
+    const clean = raw.trim();
+    if (!clean) continue;
+    if (clean.length <= safeMax) {
+      out.push(clean);
+      continue;
+    }
+    const words = clean.split(/\s+/);
+    let current = "";
+    for (const w of words) {
+      if (!current) {
+        current = w;
+      } else if (current.length + 1 + w.length <= safeMax) {
+        current += ` ${w}`;
+      } else {
+        out.push(current);
+        current = w;
+      }
+    }
+    if (current) out.push(current);
+  }
+  return out;
 }
 
 function buildSquareItems(
@@ -839,8 +876,19 @@ function buildCalculationColumnItems(
   const span = Math.max(0.18, endTime - startTime);
 
   const hasResultLine = lines.length >= 2 && looksLikeCalculationLine(lines[lines.length - 1]);
-  const setupLines = hasResultLine ? lines.slice(0, -1) : lines;
+  const rawSetupLines = hasResultLine ? lines.slice(0, -1) : lines;
+  const maxLineChars = Math.max(24, Math.floor(width / 9.2));
+  const setupLines = wrapBoardLines(rawSetupLines, maxLineChars).slice(0, 7);
   const finalLine = hasResultLine ? lines[lines.length - 1] : null;
+
+  // Compute safe vertical spacing so lines never overflow bottom of 800x440 SVG
+  const headerY = Math.max(92, startY - 24);
+  const firstLineY = Math.max(headerY + 26, startY);
+  const maxBottomY = finalLine ? 364 : 412;
+  const lineStepY =
+    setupLines.length <= 1
+      ? 40
+      : Math.max(25, Math.min(40, Math.floor((maxBottomY - firstLineY) / Math.max(1, setupLines.length - 1))));
 
   // Section header
   items.push({
@@ -851,12 +899,13 @@ function buildCalculationColumnItems(
     primitive: {
       kind: "text",
       x: startX,
-      y: startY - 28,
+      y: headerY,
       text: labelText("solvingSteps", language),
       color: "#67e8f9",
       fontSize: 13,
       fontWeight: 800,
       align,
+      maxWidth: width,
     },
   });
 
@@ -864,13 +913,29 @@ function buildCalculationColumnItems(
   const perLine = setupBudget / Math.max(1, setupLines.length);
 
   setupLines.forEach((line, idx) => {
-    const lineY = startY + idx * 42;
+    const lineY = firstLineY + idx * lineStepY;
     const itemStart = startTime + span * 0.12 + idx * perLine;
     const itemEnd = Math.min(endTime, itemStart + perLine * 0.92);
     const isOperationLine = /[+\-×÷()]/.test(line);
     const writeEnd = isOperationLine
       ? itemStart + (itemEnd - itemStart) * 0.72
       : itemEnd;
+
+    const fontSize = Math.max(
+      11,
+      Math.min(
+        line.length > 34 ? 15 : 18,
+        Math.floor((width * 1.56) / Math.max(12, line.length))
+      )
+    );
+    const estBoxW = Math.min(
+      width + 20,
+      Math.max(180, Math.round(line.length * fontSize * 0.62) + 28)
+    );
+    const fallbackBoxX =
+      align === "middle"
+        ? Math.max(20, startX - estBoxW / 2)
+        : Math.max(20, startX - 10);
 
     items.push({
       id: `calc-line-${idx}`,
@@ -883,12 +948,10 @@ function buildCalculationColumnItems(
         y: lineY,
         text: line,
         color: idx === 0 ? "#f8fafc" : "#cbd5e1",
-        fontSize: Math.max(
-          11,
-          Math.min(line.length > 34 ? 15 : 18, Math.floor((width * 1.68) / Math.max(12, line.length)))
-        ),
+        fontSize,
         fontWeight: idx === 0 ? 800 : 700,
         align,
+        maxWidth: width,
       },
     });
 
@@ -902,28 +965,45 @@ function buildCalculationColumnItems(
           x: Math.max(0, (align === "middle" ? startX - width / 2 : startX) - 16),
           y: Math.max(0, lineY - 34),
           width: Math.min(800, width + 32),
-          height: 90,
+          height: 96,
         },
         primitive: {
           kind: "highlightBox",
-          x: (align === "middle" ? startX - width / 2 : startX) - 6,
-          y: lineY - 22,
-          width: Math.min(width + 12, 360),
-          height: 32,
+          x: fallbackBoxX,
+          y: lineY - 21,
+          width: Math.min(780 - fallbackBoxX, estBoxW),
+          height: 30,
           rx: 8,
           stroke: "#facc15",
           fill: "rgba(250, 204, 21, 0.08)",
+          targetTextId: `calc-line-${idx}`,
         },
       });
     }
   });
 
   if (finalLine) {
-    const ansY = startY + setupLines.length * 42 + 8;
+    const ansY = Math.min(410, firstLineY + Math.max(1, setupLines.length) * lineStepY + 12);
     const ansStart = Math.max(startTime + span * 0.74, endTime - span * 0.24);
-    const arrowY = ansY - 30;
+    const arrowY = ansY - 28;
     const arrowEnd = Math.min(endTime, ansStart + (endTime - ansStart) * 0.16);
     const textEnd = Math.min(endTime, ansStart + (endTime - ansStart) * 0.76);
+
+    const ansFontSize = Math.max(
+      12,
+      Math.min(
+        finalLine.length > 32 ? 16 : 20,
+        Math.floor((width * 1.56) / Math.max(12, finalLine.length))
+      )
+    );
+    const ansBoxW = Math.min(
+      width + 20,
+      Math.max(190, Math.round(finalLine.length * ansFontSize * 0.64) + 32)
+    );
+    const ansBoxX =
+      align === "middle"
+        ? Math.max(20, startX - ansBoxW / 2)
+        : Math.max(20, startX - 10);
 
     items.push({
       id: "calc-answer-arrow",
@@ -934,7 +1014,7 @@ function buildCalculationColumnItems(
         x1: align === "middle" ? startX : startX + 20,
         y1: arrowY,
         x2: align === "middle" ? startX : startX + 20,
-        y2: arrowY + 18,
+        y2: arrowY + 16,
         stroke: "#34d399",
         strokeWidth: 2.5,
       },
@@ -951,14 +1031,12 @@ function buildCalculationColumnItems(
         y: ansY,
         text: finalLine,
         color: "#6ee7b7",
-        fontSize: Math.max(
-          12,
-          Math.min(finalLine.length > 32 ? 16 : 20, Math.floor((width * 1.68) / Math.max(12, finalLine.length)))
-        ),
+        fontSize: ansFontSize,
         fontWeight: 900,
         align,
         underline: true,
         isAnswer: true,
+        maxWidth: width,
       },
     });
 
@@ -969,13 +1047,14 @@ function buildCalculationColumnItems(
       caption: `${labelText("answer", language)}: ${finalLine}`,
       primitive: {
         kind: "highlightBox",
-        x: (align === "middle" ? startX - width / 2 : startX) - 6,
-        y: ansY - 24,
-        width: Math.min(width + 12, 360),
-        height: 36,
+        x: ansBoxX,
+        y: ansY - 23,
+        width: Math.min(780 - ansBoxX, ansBoxW),
+        height: 34,
         rx: 9,
         stroke: "#34d399",
         fill: "rgba(52, 211, 153, 0.14)",
+        targetTextId: "calc-answer-line",
       },
     });
   }
@@ -1642,39 +1721,63 @@ export function compileStepToVisualScene(
       : subjectName?.toLowerCase().includes("geo")
         ? "geography"
         : "general";
-    items.push({
-      id: "concept-root",
-      startAt: 0.06,
-      endAt: 0.28,
-      caption: step.title,
-      primitive: {
-        kind: "highlightBox",
-        x: 200,
-        y: 66,
-        width: 400,
-        height: 46,
-        rx: 14,
-        stroke: "#22d3ee",
-        fill: "rgba(34, 211, 238, 0.12)",
-        label: step.title,
+    items.push(
+      {
+        id: "concept-root",
+        startAt: 0.06,
+        endAt: 0.22,
+        caption: step.title,
+        primitive: {
+          kind: "highlightBox",
+          x: 150,
+          y: 80,
+          width: 500,
+          height: 44,
+          rx: 12,
+          stroke: "#22d3ee",
+          fill: "rgba(34, 211, 238, 0.12)",
+          targetTextId: "concept-root-text",
+        },
       },
-    });
-    const bodyLines = exprLines.slice(0, 4);
-    bodyLines.forEach((line, idx) => {
-      const y = 165 + idx * 62;
-      const start = 0.28 + idx * 0.16;
-      const end = Math.min(0.96, start + 0.16);
+      {
+        id: "concept-root-text",
+        startAt: 0.12,
+        endAt: 0.3,
+        caption: step.title,
+        primitive: {
+          kind: "text",
+          x: 400,
+          y: 108,
+          text: step.title,
+          color: "#67e8f9",
+          fontSize: 16,
+          fontWeight: 800,
+          align: "middle",
+          maxWidth: 460,
+        },
+      }
+    );
+    const wrappedBody = wrapBoardLines(exprLines, 58).slice(0, 5);
+    const bodyStepY =
+      wrappedBody.length <= 1
+        ? 54
+        : Math.max(36, Math.min(54, Math.floor((410 - 178) / Math.max(1, wrappedBody.length - 1))));
+
+    wrappedBody.forEach((line, idx) => {
+      const y = 178 + idx * bodyStepY;
+      const start = 0.3 + idx * (0.64 / Math.max(1, wrappedBody.length));
+      const end = Math.min(0.96, start + 0.64 / Math.max(1, wrappedBody.length));
       items.push(
         {
           id: `concept-arrow-${idx}`,
           startAt: start,
-          endAt: start + 0.05,
+          endAt: start + 0.04,
           primitive: {
             kind: "arrow",
             x1: 400,
-            y1: idx === 0 ? 114 : y - 22,
+            y1: idx === 0 ? 126 : y - bodyStepY + 8,
             x2: 400,
-            y2: y - 14,
+            y2: y - 16,
             stroke: "#38bdf8",
             strokeWidth: 2.5,
           },
@@ -1690,9 +1793,10 @@ export function compileStepToVisualScene(
             y,
             text: line,
             color: idx === 0 ? "#f8fafc" : "#bae6fd",
-            fontSize: line.length > 42 ? 15 : 18,
+            fontSize: line.length > 44 ? 14 : 17,
             fontWeight: 700,
             align: "middle",
+            maxWidth: 700,
           },
         }
       );
