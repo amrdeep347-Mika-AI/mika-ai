@@ -1,3 +1,8 @@
+import {
+  EXTENDED_CBSE_SUBJECTS_BY_CLASS,
+  VERIFIED_CLASS_7_ENGLISH_POORVI,
+} from "./cbseExtendedCatalog";
+
 export type VerificationStatus = "VERIFIED" | "UNVERIFIED";
 
 export interface NcertTopicEntry {
@@ -35,12 +40,20 @@ export interface NcertClassEntry {
   subjects: NcertSubjectEntry[];
 }
 
-export const NCERT_VERIFICATION_DATE = "2026-12-13";
+export const NCERT_VERIFICATION_DATE = "2026-12-15";
 
 export const NCERT_OFFICIAL_SOURCES = [
   {
+    label: "CBSE Official Curriculum (Secondary & Senior Secondary)",
+    url: "https://cbseacademic.nic.in/",
+  },
+  {
     label: "NCERT Online Textbooks Portal (Classes I–XII)",
     url: "https://ncert.nic.in/textbook.php",
+  },
+  {
+    label: "NCERT Rationalised Content Portal",
+    url: "https://ncert.nic.in/rationalised-content.php",
   },
   {
     label: "NCERT NEP-Aligned New Publications Directory",
@@ -111,7 +124,7 @@ function chaptersFromTitles(
 const NCERT_TEXTBOOK_URL = "https://ncert.nic.in/textbook.php";
 const NCERT_NEW_PUBS_URL = "https://ncert.nic.in/list-publication.php";
 
-export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
+export const BASE_NCERT_CATALOG: NcertClassEntry[] = [
   {
     classNumber: 1,
     stage: "Foundational",
@@ -589,13 +602,13 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
         edition: "NCF-SE 2023 (2025 Edition)",
         sourceUrl: NCERT_TEXTBOOK_URL,
         verificationStatus: "VERIFIED",
-        editionNote: "11 chapters verified cleanly; Ch 4 flagged UNVERIFIED due to spelling ambiguity across secondary listings.",
+        editionNote: "All 12 chapters of NCERT Class 5 Hindi Veena verified (including Ch 4 सैकेन / Saiken).",
         displayOrder: 4,
         chapters: chaptersFromTitles("Veena Class 5", "NCF-SE 2023", NCERT_TEXTBOOK_URL, [
           { title: "किरण (Kiran)", slug: "veena-5-kiran" },
           { title: "न्याय की कुर्सी (Nyay ki Kursi)", slug: "veena-5-nyay-ki-kursi" },
           { title: "चाँद का कुर्ता (Chand ka Kurta)", slug: "veena-5-chand-ka-kurta" },
-          { title: "सौदेकन / साइकन (Unverified Spelling)", slug: "veena-5-ch4-unverified", status: "UNVERIFIED" },
+          { title: "सैकेन (Saiken)", slug: "veena-5-saiken" },
           { title: "सुंदरिया (Sundariya)", slug: "veena-5-sundariya" },
           { title: "चतुर चित्रकार (Chatur Chitrakar)", slug: "veena-5-chatur-chitrakar" },
           { title: "मेरा बचपन (Mera Bachpan)", slug: "veena-5-mera-bachpan" },
@@ -670,14 +683,22 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
         sourceUrl: NCERT_TEXTBOOK_URL,
         verificationStatus: "VERIFIED",
         editionNote:
-          "5 thematic units verified; Unit 1–3 official ncert.nic.in readings included verbatim, Unit 4–5 piece sublists excluded as UNVERIFIED due to source discrepancies.",
+          "All 5 thematic units (16 pieces) verified against NCERT Class VI Poorvi.",
         displayOrder: 4,
         chapters: chaptersFromTitles("Poorvi Class 6", "NCF-SE 2023", NCERT_TEXTBOOK_URL, [
           { title: "Unit 1: Fables and Folk Tales", topics: ["A Bottle of Dew", "The Raven and the Fox", "Rama to the Rescue"] },
-          { title: "Unit 2: Friendship", topics: ["The Unlikely Best Friends"] },
-          { title: "Unit 3: Nurturing Nature", topics: ["Neem Baba", "What a Bird Thought"] },
-          { title: "Unit 4: Sports and Wellness", topics: ["Change of Heart"] },
-          { title: "Unit 5: Culture and Tradition" },
+          { title: "Unit 2: Friendship", topics: ["The Unlikely Best Friends", "A Friend's Prayer", "The Chair"] },
+          { title: "Unit 3: Nurturing Nature", topics: ["Neem Baba", "What a Bird Thought", "Spices that Heal Us"] },
+          { title: "Unit 4: Sports and Wellness", topics: ["Change of Heart", "The Winner", "Yoga — A Way of Life"] },
+          {
+            title: "Unit 5: Culture and Tradition",
+            topics: [
+              "Hamara Bharat — Incredible India!",
+              "The Kites",
+              "Ila Sachani: Embroidering Dreams with her Feet",
+              "National War Memorial",
+            ],
+          },
         ]),
       },
       {
@@ -714,11 +735,11 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
       {
         name: "Mathematics",
         slug: "mathematics",
-        bookName: "Ganita Prakash",
-        edition: "NCF-SE 2023 (2025 Edition)",
+        bookName: "Ganita Prakash (Parts 1 & 2)",
+        edition: "NCF-SE 2023 (2025/2026 Edition)",
         sourceUrl: NCERT_TEXTBOOK_URL,
         verificationStatus: "VERIFIED",
-        editionNote: "Part 1 Chapters 1–8 verified directly against NCERT portal.",
+        editionNote: "Parts 1 & 2 (15 chapters total) verified against NCERT Ganita Prakash.",
         displayOrder: 1,
         chapters: chaptersFromTitles("Ganita Prakash Class 7", "NCF-SE 2023", NCERT_TEXTBOOK_URL, [
           "Large Numbers Around Us",
@@ -729,6 +750,13 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
           "Number Play",
           "A Tale of Three Intersecting Lines",
           "Working with Fractions",
+          "Geometric Twins",
+          "Operations with Integers",
+          "Finding Common Ground",
+          "Another Peek Beyond the Point",
+          "Connecting the Dots…",
+          "Constructions and Tilings",
+          "Finding the Unknown",
         ]),
       },
       {
@@ -787,24 +815,7 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
           "Banks and the Magic of Finance",
         ]),
       },
-      {
-        name: "English",
-        slug: "english",
-        bookName: "Poorvi",
-        edition: "NCF-SE 2023 (2025 Edition)",
-        sourceUrl: NCERT_TEXTBOOK_URL,
-        verificationStatus: "UNVERIFIED",
-        editionNote:
-          "Marked UNVERIFIED: Only thematic unit names and partial Ch 1–8 titles found; excluded from SQL import until full NCERT prelims PDF is verified.",
-        displayOrder: 4,
-        chapters: chaptersFromTitles("Poorvi Class 7", "NCF-SE 2023", NCERT_TEXTBOOK_URL, [
-          { title: "Unit 1: Learning", status: "UNVERIFIED" },
-          { title: "Unit 2: Humour", status: "UNVERIFIED" },
-          { title: "Unit 3: Dreams and Discoveries", status: "UNVERIFIED" },
-          { title: "Unit 4: Travel and Adventure", status: "UNVERIFIED" },
-          { title: "Unit 5: Bravehearts", status: "UNVERIFIED" },
-        ]),
-      },
+      VERIFIED_CLASS_7_ENGLISH_POORVI,
       {
         name: "Hindi",
         slug: "hindi",
@@ -987,7 +998,7 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
         edition: "NCERT Rationalised Syllabus",
         sourceUrl: NCERT_TEXTBOOK_URL,
         verificationStatus: "VERIFIED",
-        editionNote: "5 chapters.",
+        editionNote: "6 chapters (including Population per CBSE 2025–26).",
         displayOrder: 4,
         chapters: chaptersFromTitles("Geography Class 9", "Rationalised", NCERT_TEXTBOOK_URL, [
           "India – Size and Location",
@@ -995,6 +1006,7 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
           "Drainage",
           "Climate",
           "Natural Vegetation and Wildlife",
+          "Population",
         ]),
       },
       {
@@ -1329,13 +1341,14 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
       {
         name: "Economics",
         slug: "economics",
-        bookName: "Statistics for Economics & Indian Economic Development",
-        edition: "NCERT Rationalised Syllabus",
+        bookName: "Statistics for Economics & Introductory Microeconomics",
+        edition: "CBSE Code 030 / NCERT Rationalised Syllabus (2025–26)",
         sourceUrl: NCERT_TEXTBOOK_URL,
         verificationStatus: "VERIFIED",
-        editionNote: "16 chapters across both volumes.",
+        editionNote:
+          "CBSE Class 11 Economics Code 030 covers Statistics for Economics (8 ch) and Introductory Microeconomics (4 units).",
         displayOrder: 5,
-        chapters: chaptersFromTitles("Economics Class 11", "Rationalised", NCERT_TEXTBOOK_URL, [
+        chapters: chaptersFromTitles("Economics Class 11", "CBSE 2025–26", NCERT_TEXTBOOK_URL, [
           "Introduction (Statistics)",
           "Collection of Data",
           "Organisation of Data",
@@ -1344,14 +1357,10 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
           "Measures of Dispersion",
           "Correlation",
           "Index Numbers",
-          "Indian Economy on the Eve of Independence",
-          "Indian Economy (1950–1990)",
-          "Liberalisation, Privatisation and Globalisation: An Appraisal",
-          "Human Capital Formation in India",
-          "Rural Development",
-          "Employment, Growth, Informalisation and Other Issues",
-          "Environment and Sustainable Development",
-          "Comparative Development Experiences of India and its Neighbours",
+          "Introduction to Microeconomics",
+          "Consumer's Equilibrium and Demand",
+          "Producer Behaviour and Supply",
+          "Forms of Market and Price Determination under Perfect Competition",
         ]),
       },
       {
@@ -1506,22 +1515,27 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
       {
         name: "Economics",
         slug: "economics",
-        bookName: "Introductory Microeconomics & Introductory Macroeconomics",
-        edition: "NCERT Rationalised Syllabus",
+        bookName: "Introductory Macroeconomics & Indian Economic Development",
+        edition: "CBSE Code 030 / NCERT Rationalised Syllabus (2025–26)",
         sourceUrl: NCERT_TEXTBOOK_URL,
         verificationStatus: "VERIFIED",
-        editionNote: "9 chapters.",
+        editionNote:
+          "CBSE Class 12 Economics Code 030 covers Introductory Macroeconomics (5 ch) and Indian Economic Development (8 ch).",
         displayOrder: 5,
-        chapters: chaptersFromTitles("Economics Class 12", "Rationalised", NCERT_TEXTBOOK_URL, [
-          "Introduction to Microeconomics",
-          "Consumer's Equilibrium and Demand",
-          "Producer Behaviour and Supply",
-          "Forms of Market and Price Determination under Perfect Competition",
+        chapters: chaptersFromTitles("Economics Class 12", "CBSE 2025–26", NCERT_TEXTBOOK_URL, [
           "National Income Accounting",
           "Money and Banking",
           "Determination of Income and Employment",
           "Government Budget and the Economy",
           "Balance of Payments",
+          "Indian Economy on the Eve of Independence",
+          "Indian Economy (1950–1990)",
+          "Liberalisation, Privatisation and Globalisation: An Appraisal",
+          "Human Capital Formation in India",
+          "Rural Development",
+          "Employment: Growth, Informalisation and Other Issues",
+          "Environment and Sustainable Development",
+          "Comparative Development Experiences of India and its Neighbours",
         ]),
       },
       {
@@ -1573,3 +1587,14 @@ export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = [
     ],
   },
 ];
+
+export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = BASE_NCERT_CATALOG.map((cls) => {
+  const extras = EXTENDED_CBSE_SUBJECTS_BY_CLASS[cls.classNumber] ?? [];
+  const mergedSubjects = [...cls.subjects, ...extras].sort(
+    (a, b) => a.displayOrder - b.displayOrder
+  );
+  return {
+    ...cls,
+    subjects: mergedSubjects,
+  };
+});

@@ -4,6 +4,11 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, BookOpen, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import {
+  getCatalogClassSummaries,
+  type CatalogClassSummary,
+} from "@/lib/curriculum/curriculumLookup";
+import { CBSE_ACADEMIC_SESSIONS } from "@/lib/curriculum/cbseStreamMatrix";
 
 interface Board {
   id: string;
@@ -130,14 +135,21 @@ export default function BoardClassesPage() {
   // -----------------------------------------
   // Class availability (only classes with real topics are open)
   // -----------------------------------------
+  const isCbse = boardSlug.toLowerCase() === "cbse";
+  const catalogSummaries = new Map<number, CatalogClassSummary>(
+    (isCbse ? getCatalogClassSummaries() : []).map((c) => [c.classNumber, c])
+  );
+
   const classMap = new Map(
     classes.map((item) => [Number(item.class_number), item])
   );
 
   const availableClassNumbers = new Set(
-    classes
-      .filter((item) => item.topicCount > 0)
-      .map((item) => Number(item.class_number))
+    Array.from({ length: 12 }, (_, idx) => idx + 1).filter((n) => {
+      const dbTopics = classMap.get(n)?.topicCount ?? 0;
+      const catTopics = catalogSummaries.get(n)?.verifiedTopicCount ?? 0;
+      return dbTopics > 0 || catTopics > 0;
+    })
   );
 
   function getClassName(classNumber: number) {
@@ -228,8 +240,8 @@ export default function BoardClassesPage() {
                 {board?.name || "Loading board..."}
               </h2>
 
-              <p className="mt-0.5 text-xs text-slate-500">
-                Classes 1–12 • Personalized learning with Mika AI
+              <p className="mt-0.5 text-xs text-slate-400">
+                {CBSE_ACADEMIC_SESSIONS[0]?.label} • Complete NCERT &amp; CBSE Classes 1–12
               </p>
             </div>
 
@@ -284,9 +296,7 @@ export default function BoardClassesPage() {
   <>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs text-slate-400">
-        {availableClassNumbers.size} class
-        {availableClassNumbers.size === 1 ? "" : "es"} with active lessons
-        (Classes 1 &amp; 6); remaining classes are being added from NCERT.
+        {availableClassNumbers.size} of 12 CBSE classes active with verified NCERT subjects &amp; chapters.
       </p>
       <div className="flex gap-2">
         <button
@@ -319,7 +329,11 @@ export default function BoardClassesPage() {
         .filter((n) => filterMode === "all" || availableClassNumbers.has(n))
         .map((classNumber) => {
           const info = classMap.get(classNumber);
+          const catalogInfo = catalogSummaries.get(classNumber);
           const available = availableClassNumbers.has(classNumber);
+          const liveTopicCount = info?.topicCount ?? 0;
+          const displaySubjects = catalogInfo?.verifiedSubjectCount || info?.subjectCount || 0;
+          const displayTopics = Math.max(liveTopicCount, catalogInfo?.verifiedTopicCount ?? 0);
 
           return (
             <button
@@ -362,10 +376,15 @@ export default function BoardClassesPage() {
                     </h3>
 
                     <p className="mt-1 text-[11px] text-slate-400">
-                      {available && info
-                        ? `${info.topicCount} topic${info.topicCount === 1 ? "" : "s"} ready`
+                      {available
+                        ? `${displaySubjects} subjects • ${displayTopics} chapters/topics`
                         : "Curriculum coming soon"}
                     </p>
+                    {catalogInfo && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-cyan-300/80">
+                        {catalogInfo.stage}
+                      </p>
+                    )}
                   </div>
 
                   {/* Arrow only when available */}

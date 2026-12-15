@@ -43,6 +43,11 @@ import {
 
 import { supabase } from "@/lib/supabase";
 import {
+  findCatalogChapter,
+  findCatalogSubject,
+  getClassroomCurriculumContext,
+} from "@/lib/curriculum/curriculumLookup";
+import {
   compareNaturalTopicOrder,
   LessonLanguage,
   normalizeLessonLanguage,
@@ -456,11 +461,16 @@ export default function ChapterTopicsPage() {
       }
 
       // ==================================================
-      // 3. FIND SUBJECT
+      // 3. FIND SUBJECT (WITH VERIFIED CBSE CATALOG FALLBACK)
       // ==================================================
 
+      const catalogSubject =
+        boardSlug.toLowerCase() === "cbse"
+          ? findCatalogSubject(parsedClassNumber, subjectSlug)
+          : null;
+
       const {
-        data: loadedSubject,
+        data: loadedSubjectDb,
         error: subjectError,
       } = await supabase
         .from("subjects")
@@ -479,11 +489,21 @@ export default function ChapterTopicsPage() {
           "is_active",
           true
         )
-        .single();
+        .maybeSingle();
 
       if (subjectError) {
         throw subjectError;
       }
+
+      const loadedSubject: Subject | null =
+        loadedSubjectDb ??
+        (catalogSubject && catalogSubject.verificationStatus === "VERIFIED"
+          ? {
+              id: `catalog-${parsedClassNumber}-${catalogSubject.slug}`,
+              name: catalogSubject.name,
+              slug: catalogSubject.slug,
+            }
+          : null);
 
       if (!loadedSubject) {
         throw new Error(
@@ -492,37 +512,57 @@ export default function ChapterTopicsPage() {
       }
 
       // ==================================================
-      // 4. FIND CHAPTER
+      // 4. FIND CHAPTER (WITH VERIFIED CBSE CATALOG FALLBACK)
       // ==================================================
 
+      const catalogChapter =
+        boardSlug.toLowerCase() === "cbse"
+          ? findCatalogChapter(parsedClassNumber, subjectSlug, chapterSlug)
+          : null;
+
       const {
-        data: loadedChapter,
+        data: loadedChapterDb,
         error: chapterError,
-      } = await supabase
-        .from("chapters")
-        .select(
-          `
-            id,
-            subject_id,
-            chapter_number,
-            name,
-            slug,
-            description
-          `
-        )
-        .eq(
-          "subject_id",
-          loadedSubject.id
-        )
-        .eq(
-          "slug",
-          chapterSlug
-        )
-        .single();
+      } = loadedSubjectDb
+        ? await supabase
+            .from("chapters")
+            .select(
+              `
+                id,
+                subject_id,
+                chapter_number,
+                name,
+                slug,
+                description
+              `
+            )
+            .eq(
+              "subject_id",
+              loadedSubjectDb.id
+            )
+            .eq(
+              "slug",
+              chapterSlug
+            )
+            .maybeSingle()
+        : { data: null, error: null };
 
       if (chapterError) {
         throw chapterError;
       }
+
+      const loadedChapter: Chapter | null =
+        loadedChapterDb ??
+        (catalogChapter && catalogChapter.verificationStatus === "VERIFIED"
+          ? {
+              id: `catalog-${parsedClassNumber}-${loadedSubject.slug}-${catalogChapter.slug}`,
+              subject_id: loadedSubject.id,
+              chapter_number: catalogChapter.chapterNumber,
+              name: catalogChapter.name,
+              slug: catalogChapter.slug,
+              description: catalogChapter.description,
+            }
+          : null);
 
       if (!loadedChapter) {
         throw new Error(
@@ -531,39 +571,56 @@ export default function ChapterTopicsPage() {
       }
 
       // ==================================================
-      // 5. FIND TOPICS
+      // 5. FIND TOPICS (WITH VERIFIED CBSE CATALOG FALLBACK)
       // ==================================================
 
       const {
-        data: topicData,
+        data: topicDataDb,
         error: topicError,
-      } = await supabase
-        .from("topics")
-        .select(
-          `
-            id,
-            chapter_id,
-            name,
-            slug,
-            created_at
-          `
-        )
-        .eq(
-          "chapter_id",
-          loadedChapter.id
-        )
-        .order(
-          "created_at",
-          {
-            ascending: true,
-          }
-        );
+      } = loadedChapterDb
+        ? await supabase
+            .from("topics")
+            .select(
+              `
+                id,
+                chapter_id,
+                name,
+                slug,
+                created_at
+              `
+            )
+            .eq(
+              "chapter_id",
+              loadedChapterDb.id
+            )
+            .order(
+              "created_at",
+              {
+                ascending: true,
+              }
+            )
+        : { data: [], error: null };
 
       if (topicError) {
         throw topicError;
       }
 
-      const loadedTopics = (topicData ?? []).slice().sort((a, b) =>
+      const rawTopics: Topic[] =
+        (topicDataDb && topicDataDb.length > 0
+          ? topicDataDb
+          : catalogChapter && catalogChapter.verificationStatus === "VERIFIED"
+            ? catalogChapter.topics
+                .filter((t) => t.verificationStatus === "VERIFIED")
+                .map((t) => ({
+                  id: `catalog-${parsedClassNumber}-${loadedSubject.slug}-${catalogChapter.slug}-${t.slug}`,
+                  chapter_id: loadedChapter.id,
+                  name: t.name,
+                  slug: t.slug,
+                  created_at: null,
+                }))
+            : []) as Topic[];
+
+      const loadedTopics = rawTopics.slice().sort((a, b) =>
         compareNaturalTopicOrder(a.name ?? "", b.name ?? "")
       );
 
@@ -675,6 +732,16 @@ export default function ChapterTopicsPage() {
         selectedTopicId,
       ]
     );
+
+  const curriculumContext = useMemo(() => {
+    if (!classData || !subjectData || !chapter) return null;
+    return getClassroomCurriculumContext({
+      classNumber: classData.class_number,
+      subject: subjectData.name,
+      chapter: chapter.name,
+      topic: selectedTopic?.name || chapter.name,
+    });
+  }, [classData, subjectData, chapter, selectedTopic]);
 
   // ======================================================
   // RESET CLASSROOM
@@ -2370,6 +2437,39 @@ export default function ChapterTopicsPage() {
               {chapter.description && (
                 <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-400">
                   {chapter.description}
+                </p>
+              )}
+
+              {curriculumContext && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-2.5 py-0.5 font-semibold text-cyan-200">
+                    {curriculumContext.bookName}
+                  </span>
+                  {curriculumContext.subjectCode && (
+                    <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-slate-300">
+                      CBSE Code {curriculumContext.subjectCode}
+                    </span>
+                  )}
+                  <span className="rounded-full border border-indigo-400/25 bg-indigo-400/10 px-2.5 py-0.5 text-indigo-200">
+                    {curriculumContext.stage} • {curriculumContext.objectives.difficulty}
+                  </span>
+                  {curriculumContext.objectives.bilingualTerms.slice(0, 3).map((term) => (
+                    <span
+                      key={term.en}
+                      className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-slate-300"
+                    >
+                      {term.en} • <span className="text-cyan-200/90">{term.hi}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {curriculumContext && (
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+                  <span className="font-semibold text-cyan-300">Objective:</span>{" "}
+                  {language === "Hindi"
+                    ? curriculumContext.objectives.objectiveHi
+                    : curriculumContext.objectives.objectiveEn}
                 </p>
               )}
 

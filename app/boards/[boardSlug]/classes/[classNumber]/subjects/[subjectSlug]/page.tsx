@@ -1,9 +1,11 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, Search, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, ExternalLink, Search, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { CBSE_ACADEMIC_SESSIONS } from "@/lib/curriculum/cbseStreamMatrix";
+import { findCatalogSubject } from "@/lib/curriculum/curriculumLookup";
 
 interface Board {
   id: string;
@@ -101,6 +103,11 @@ export default function SubjectChaptersPage() {
           throw new Error(`Class ${classNumber} was not found.`);
         }
 
+        const catalogSubject =
+          boardSlug.toLowerCase() === "cbse"
+            ? findCatalogSubject(parsedClass, subjectSlug)
+            : null;
+
         const { data: subjectData, error: subjectError } = await supabase
           .from("subjects")
           .select("id, name, slug")
@@ -112,25 +119,56 @@ export default function SubjectChaptersPage() {
         if (subjectError) {
           throw new Error("Unable to load subject.");
         }
-        if (!subjectData) {
-          throw new Error("Subject not found.");
+
+        let resolvedSubject: Subject | null = subjectData;
+        let resolvedChapters: Chapter[] = [];
+
+        if (subjectData) {
+          const { data: chapterData, error: chapterError } = await supabase
+            .from("chapters")
+            .select("id, subject_id, chapter_number, name, slug, description")
+            .eq("subject_id", subjectData.id)
+            .order("chapter_number", { ascending: true });
+
+          if (chapterError) {
+            throw new Error("Unable to load chapters.");
+          }
+          resolvedChapters = chapterData ?? [];
         }
 
-        const { data: chapterData, error: chapterError } = await supabase
-          .from("chapters")
-          .select("id, subject_id, chapter_number, name, slug, description")
-          .eq("subject_id", subjectData.id)
-          .order("chapter_number", { ascending: true });
+        if (
+          resolvedChapters.length === 0 &&
+          catalogSubject &&
+          catalogSubject.verificationStatus === "VERIFIED"
+        ) {
+          if (!resolvedSubject) {
+            resolvedSubject = {
+              id: `catalog-${parsedClass}-${catalogSubject.slug}`,
+              name: catalogSubject.name,
+              slug: catalogSubject.slug,
+            };
+          }
+          resolvedChapters = catalogSubject.chapters
+            .filter((ch) => ch.verificationStatus === "VERIFIED")
+            .map((ch) => ({
+              id: `catalog-${parsedClass}-${catalogSubject.slug}-${ch.slug}`,
+              subject_id: resolvedSubject?.id ?? null,
+              chapter_number: ch.chapterNumber,
+              name: ch.name,
+              slug: ch.slug,
+              description: ch.description,
+            }));
+        }
 
-        if (chapterError) {
-          throw new Error("Unable to load chapters.");
+        if (!resolvedSubject) {
+          throw new Error("Subject not found.");
         }
 
         if (!active) return;
         setBoard(boardData);
         setClassRecord(classData);
-        setSubject(subjectData);
-        setChapters(chapterData ?? []);
+        setSubject(resolvedSubject);
+        setChapters(resolvedChapters);
       } catch (err) {
         if (!active) return;
         console.error("Failed to load chapters:", err);
@@ -199,6 +237,36 @@ export default function SubjectChaptersPage() {
               interactive classroom.
             </p>
           </div>
+
+          {(() => {
+            const cat =
+              boardSlug.toLowerCase() === "cbse"
+                ? findCatalogSubject(Number(classNumber), subjectSlug)
+                : null;
+            if (!cat) return null;
+            return (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-400/20 bg-[#0d1a34]/90 px-4 py-3 text-xs backdrop-blur-xl">
+                <div className="space-y-0.5">
+                  <p className="font-bold text-white">
+                    Textbook: <span className="text-cyan-300">{cat.bookName}</span>{" "}
+                    <span className="text-slate-400">({cat.edition})</span>
+                  </p>
+                  <p className="text-slate-400">
+                    {cat.meta.nameHi} • {CBSE_ACADEMIC_SESSIONS[0]?.code}
+                    {cat.meta.subjectCode ? ` • CBSE Code ${cat.meta.subjectCode}` : ""}
+                  </p>
+                </div>
+                <a
+                  href={cat.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/25 bg-cyan-400/10 px-3 py-1.5 font-semibold text-cyan-200 transition hover:bg-cyan-400/20"
+                >
+                  Official NCERT/CBSE Source <ExternalLink size={12} />
+                </a>
+              </div>
+            );
+          })()}
         </div>
 
         {loading && (

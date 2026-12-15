@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  CBSE_ACADEMIC_SESSIONS,
+  getSubjectMetadata,
+} from "../src/lib/curriculum/cbseStreamMatrix";
+import { buildTopicLearningObjective } from "../src/lib/curriculum/learningObjectives";
+import {
   NCERT_OFFICIAL_SOURCES,
   NCERT_VERIFICATION_DATE,
   VERIFIED_NCERT_CATALOG,
@@ -239,21 +244,258 @@ COMMIT;
 `;
 }
 
+function sqlArrayText(items: string[]): string {
+  if (items.length === 0) return "ARRAY[]::text[]";
+  return `ARRAY[${items.map((x) => sqlStr(x)).join(", ")}]::text[]`;
+}
+
+function sqlJsonb(value: unknown): string {
+  return `${sqlStr(JSON.stringify(value))}::jsonb`;
+}
+
+function buildExtended20261217Sql(stats: CatalogStats): string {
+  const lines: string[] = [
+    "-- ============================================================================",
+    "-- MIKA AI — COMPLETE CBSE CLASSES 1–12 HIERARCHY, TEXTBOOKS & OBJECTIVES IMPORT",
+    `-- Verification Date: ${NCERT_VERIFICATION_DATE}`,
+    `-- Verified Scope: ${VERIFIED_NCERT_CATALOG.length} classes, ${stats.verifiedSubjects} subjects, ${stats.verifiedChapters} chapters, ${stats.verifiedTopics} topics`,
+    `-- Excluded UNVERIFIED Entries: ${stats.unverifiedSubjects} subject(s), ${stats.unverifiedChapters} chapter(s), ${stats.unverifiedTopics} topic(s)`,
+    "-- Prerequisite: Apply supabase/migrations/20261217_cbse_curriculum_hierarchy_and_objectives.sql first.",
+    "-- SAFE & IDEMPOTENT: Never deletes or overwrites pre-existing rows; tracks net-new IDs in _curriculum_seed_20261217_log.",
+    "-- ============================================================================",
+    "",
+    "BEGIN;",
+    "",
+    "CREATE TABLE IF NOT EXISTS public._curriculum_seed_20261217_log (",
+    "  entity_type text NOT NULL,",
+    "  entity_id uuid NOT NULL,",
+    "  imported_at timestamptz NOT NULL DEFAULT now(),",
+    "  PRIMARY KEY (entity_type, entity_id)",
+    ");",
+    "ALTER TABLE public._curriculum_seed_20261217_log ENABLE ROW LEVEL SECURITY;",
+    "REVOKE ALL ON public._curriculum_seed_20261217_log FROM PUBLIC, anon, authenticated;",
+    "",
+    "DO $$",
+    "DECLARE",
+    "  v_board_id uuid;",
+    "  v_default_session_id uuid;",
+    "  v_session_id uuid;",
+    "  v_class_id uuid;",
+    "  v_subject_id uuid;",
+    "  v_textbook_id uuid;",
+    "  v_chapter_id uuid;",
+    "  v_topic_id uuid;",
+    "  v_obj_id uuid;",
+    "BEGIN",
+    "  SELECT id INTO v_board_id FROM public.boards WHERE slug = 'cbse' LIMIT 1;",
+    "  IF v_board_id IS NULL THEN",
+    "    RAISE EXCEPTION 'CBSE board row not found in public.boards';",
+    "  END IF;",
+    "",
+  ];
+
+  for (const sess of CBSE_ACADEMIC_SESSIONS) {
+    lines.push(
+      `  INSERT INTO public.academic_sessions (board_id, code, label, is_active, is_default)`
+    );
+    lines.push(
+      `  VALUES (v_board_id, ${sqlStr(sess.code)}, ${sqlStr(sess.label)}, true, ${sess.isDefault ? "true" : "false"})`
+    );
+    lines.push(`  ON CONFLICT (board_id, code) DO NOTHING`);
+    lines.push(`  RETURNING id INTO v_session_id;`);
+    lines.push(`  IF v_session_id IS NOT NULL THEN`);
+    lines.push(
+      `    INSERT INTO public._curriculum_seed_20261217_log (entity_type, entity_id) VALUES ('academic_session', v_session_id) ON CONFLICT DO NOTHING;`
+    );
+    lines.push(`  ELSE`);
+    lines.push(
+      `    SELECT id INTO v_session_id FROM public.academic_sessions WHERE board_id = v_board_id AND code = ${sqlStr(sess.code)} LIMIT 1;`
+    );
+    lines.push(`  END IF;`);
+    if (sess.isDefault) {
+      lines.push(`  v_default_session_id := v_session_id;`);
+    }
+    lines.push("");
+  }
+
+  for (const cls of VERIFIED_NCERT_CATALOG) {
+    const verifiedSubjs = cls.subjects.filter((s) => s.verificationStatus === "VERIFIED");
+    if (verifiedSubjs.length === 0) continue;
+
+    lines.push(`  -- ====================== CLASS ${cls.classNumber} (${cls.stage}) ======================`);
+    lines.push(
+      `  SELECT id INTO v_class_id FROM public.classes WHERE board_id = v_board_id AND class_number = ${cls.classNumber} LIMIT 1;`
+    );
+    lines.push(`  IF v_class_id IS NULL THEN`);
+    lines.push(
+      `    INSERT INTO public.classes (board_id, class_number, name, slug) VALUES (v_board_id, ${cls.classNumber}, 'Class ${cls.classNumber}', 'class-${cls.classNumber}') RETURNING id INTO v_class_id;`
+    );
+    lines.push(
+      `    INSERT INTO public._curriculum_seed_20261217_log (entity_type, entity_id) VALUES ('class', v_class_id) ON CONFLICT DO NOTHING;`
+    );
+    lines.push(`  END IF;`);
+
+    for (const subj of verifiedSubjs) {
+      const meta = getSubjectMetadata(subj.slug, subj.name, cls.classNumber);
+      const langLabel =
+        subj.slug.includes("hindi") ? "Hindi" : subj.slug.includes("sanskrit") ? "Sanskrit" : "English";
+
+      lines.push(`  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active, subject_code, name_hi, streams, session_code, source_url, is_verified, category)`);
+      lines.push(
+        `  VALUES (v_class_id, ${sqlStr(subj.name)}, ${sqlStr(subj.slug)}, ${sqlStr(subj.bookName)}, ${sqlStr(subj.editionNote)}, ${subj.displayOrder}, true, ${meta.subjectCode ? sqlStr(meta.subjectCode) : "NULL"}, ${sqlStr(meta.nameHi)}, ${sqlArrayText(meta.streams)}, '2025-26', ${sqlStr(subj.sourceUrl)}, true, ${sqlStr(meta.category)})`
+      );
+      lines.push(`  ON CONFLICT (class_id, slug) DO NOTHING`);
+      lines.push(`  RETURNING id INTO v_subject_id;`);
+      lines.push(`  IF v_subject_id IS NOT NULL THEN`);
+      lines.push(
+        `    INSERT INTO public._curriculum_seed_20261217_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;`
+      );
+      lines.push(`  ELSE`);
+      lines.push(
+        `    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = ${sqlStr(subj.slug)} LIMIT 1;`
+      );
+      lines.push(`  END IF;`);
+
+      lines.push(`  INSERT INTO public.textbooks (subject_id, session_id, title, edition, language, source_url, is_verified, is_active)`);
+      lines.push(
+        `  VALUES (v_subject_id, v_default_session_id, ${sqlStr(subj.bookName)}, ${sqlStr(subj.edition)}, ${sqlStr(langLabel)}, ${sqlStr(subj.sourceUrl)}, true, true)`
+      );
+      lines.push(`  ON CONFLICT (subject_id, title, edition) DO NOTHING`);
+      lines.push(`  RETURNING id INTO v_textbook_id;`);
+      lines.push(`  IF v_textbook_id IS NOT NULL THEN`);
+      lines.push(
+        `    INSERT INTO public._curriculum_seed_20261217_log (entity_type, entity_id) VALUES ('textbook', v_textbook_id) ON CONFLICT DO NOTHING;`
+      );
+      lines.push(`  ELSE`);
+      lines.push(
+        `    SELECT id INTO v_textbook_id FROM public.textbooks WHERE subject_id = v_subject_id AND title = ${sqlStr(subj.bookName)} AND edition = ${sqlStr(subj.edition)} LIMIT 1;`
+      );
+      lines.push(`  END IF;`);
+
+      for (const ch of subj.chapters.filter((c) => c.verificationStatus === "VERIFIED")) {
+        lines.push(`  INSERT INTO public.chapters (subject_id, textbook_id, chapter_number, name, slug, description, source_url, is_verified)`);
+        lines.push(
+          `  VALUES (v_subject_id, v_textbook_id, ${ch.chapterNumber}, ${sqlStr(ch.name)}, ${sqlStr(ch.slug)}, ${sqlStr(ch.description)}, ${sqlStr(ch.sourceUrl)}, true)`
+        );
+        lines.push(`  ON CONFLICT (subject_id, slug) DO NOTHING`);
+        lines.push(`  RETURNING id INTO v_chapter_id;`);
+        lines.push(`  IF v_chapter_id IS NOT NULL THEN`);
+        lines.push(
+          `    INSERT INTO public._curriculum_seed_20261217_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;`
+        );
+        lines.push(`  ELSE`);
+        lines.push(
+          `    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = ${sqlStr(ch.slug)} LIMIT 1;`
+        );
+        lines.push(`  END IF;`);
+
+        const verifiedTopics = ch.topics.filter((t) => t.verificationStatus === "VERIFIED");
+        for (let tIdx = 0; tIdx < verifiedTopics.length; tIdx += 1) {
+          const top = verifiedTopics[tIdx];
+          const obj = buildTopicLearningObjective({
+            classNumber: cls.classNumber,
+            subjectName: subj.name,
+            subjectSlug: subj.slug,
+            bookName: subj.bookName,
+            chapterName: ch.name,
+            topicName: top.name,
+          });
+
+          lines.push(`  INSERT INTO public.topics (chapter_id, name, slug, topic_order, difficulty, is_verified)`);
+          lines.push(
+            `  VALUES (v_chapter_id, ${sqlStr(top.name)}, ${sqlStr(top.slug)}, ${tIdx + 1}, ${sqlStr(obj.difficulty)}, true)`
+          );
+          lines.push(`  ON CONFLICT (chapter_id, slug) DO NOTHING`);
+          lines.push(`  RETURNING id INTO v_topic_id;`);
+          lines.push(`  IF v_topic_id IS NOT NULL THEN`);
+          lines.push(
+            `    INSERT INTO public._curriculum_seed_20261217_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;`
+          );
+          lines.push(`  ELSE`);
+          lines.push(
+            `    SELECT id INTO v_topic_id FROM public.topics WHERE chapter_id = v_chapter_id AND slug = ${sqlStr(top.slug)} LIMIT 1;`
+          );
+          lines.push(`  END IF;`);
+
+          lines.push(`  INSERT INTO public.learning_objectives (topic_id, chapter_id, objective_en, objective_hi, key_concepts, definitions, prerequisites, bilingual_terms, difficulty, academic_session, source_url, is_verified)`);
+          lines.push(
+            `  VALUES (v_topic_id, v_chapter_id, ${sqlStr(obj.objectiveEn)}, ${sqlStr(obj.objectiveHi)}, ${sqlJsonb(obj.keyConcepts)}, ${sqlJsonb(obj.definitions)}, ${sqlJsonb(obj.prerequisites)}, ${sqlJsonb(obj.bilingualTerms)}, ${sqlStr(obj.difficulty)}, '2025-26', ${sqlStr(ch.sourceUrl)}, true)`
+          );
+          lines.push(`  ON CONFLICT (topic_id, academic_session) DO NOTHING`);
+          lines.push(`  RETURNING id INTO v_obj_id;`);
+          lines.push(`  IF v_obj_id IS NOT NULL THEN`);
+          lines.push(
+            `    INSERT INTO public._curriculum_seed_20261217_log (entity_type, entity_id) VALUES ('learning_objective', v_obj_id) ON CONFLICT DO NOTHING;`
+          );
+          lines.push(`  END IF;`);
+        }
+      }
+      lines.push("");
+    }
+  }
+
+  lines.push("END $$;");
+  lines.push("");
+  lines.push("COMMIT;");
+  lines.push("");
+  return lines.join("\n");
+}
+
+function buildExtended20261217RollbackSql(): string {
+  return `-- ============================================================================
+-- MIKA AI — COMPLETE CBSE CLASSES 1–12 HIERARCHY IMPORT ROLLBACK
+-- Deletes ONLY rows logged in _curriculum_seed_20261217_log.
+-- ============================================================================
+
+BEGIN;
+
+DO $$
+BEGIN
+  IF to_regclass('public._curriculum_seed_20261217_log') IS NOT NULL THEN
+    DELETE FROM public.learning_objectives
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261217_log WHERE entity_type = 'learning_objective');
+
+    DELETE FROM public.topics
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261217_log WHERE entity_type = 'topic');
+
+    DELETE FROM public.chapters
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261217_log WHERE entity_type = 'chapter');
+
+    DELETE FROM public.textbooks
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261217_log WHERE entity_type = 'textbook');
+
+    DELETE FROM public.subjects
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261217_log WHERE entity_type = 'subject');
+
+    DELETE FROM public.classes
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261217_log WHERE entity_type = 'class');
+
+    DELETE FROM public.academic_sessions
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261217_log WHERE entity_type = 'academic_session');
+  END IF;
+END $$;
+
+DROP TABLE IF EXISTS public._curriculum_seed_20261217_log;
+
+COMMIT;
+`;
+}
+
 function buildReport(stats: CatalogStats): string {
   // Known existing production DB counts (inspected read-only):
-  //   classes = 12, subjects = 15 (9 share (class_id, slug) with VERIFIED entries; C1 legacy mathematics & C1 NEP Joyful Math are cleanly separated), chapters = 12, topics = 74
+  //   classes = 12, subjects = 15 (10 share (class_id, slug) with VERIFIED entries: C1 Eng/Hin, C2 Math/Eng/Hin, C6 Sci/SSc/Eng/Hin/Sanskrit; C1 legacy mathematics & C1 NEP Joyful Math are cleanly separated), chapters = 12, topics = 74
   const prodExistingSubjects = 15;
-  const prodOverlappingSubjects = 9; // C1(Eng,Hin), C2(Math,Eng,Hin), C6(Sci,SSc,Eng,Hin)
+  const prodOverlappingSubjects = 10; // C1(Eng,Hin), C2(Math,Eng,Hin), C6(Sci,SSc,Eng,Hin,Sanskrit)
   const projectedProdSubjects = prodExistingSubjects + (stats.verifiedSubjects - prodOverlappingSubjects);
   const projectedProdChapters = 12 + stats.verifiedChapters;
   const projectedProdTopics = 74 + stats.verifiedTopics;
 
   const out: string[] = [
-    "# Mika AI — Verified NCERT Classes 1–12 Curriculum Coverage Report",
+    "# Mika AI — Verified NCERT / CBSE Classes 1–12 Curriculum Coverage Report",
     "",
     `**Verification Date:** ${NCERT_VERIFICATION_DATE}  `,
-    `**Authoritative Verified SQL Seed Counts:** **${stats.verifiedSubjects} subjects**, **${stats.verifiedChapters} chapters**, **${stats.verifiedTopics} topics** across **${VERIFIED_NCERT_CATALOG.length} classes**.  `,
-    `**Excluded UNVERIFIED Entries:** **${stats.unverifiedSubjects} subject(s)**, **${stats.unverifiedChapters} chapter(s)**, **${stats.unverifiedTopics} topic(s)** (strictly omitted from SQL seed until verified against NCERT prelims PDFs).`,
+    `**Authoritative Verified SQL Seed Counts:** **${stats.verifiedSubjects} subjects**, **${stats.verifiedChapters} chapters**, **${stats.verifiedTopics} topics**, and **${stats.verifiedTopics} structured learning objectives** across **${VERIFIED_NCERT_CATALOG.length} classes**.  `,
+    `**Excluded UNVERIFIED Entries:** **${stats.unverifiedSubjects} subject(s)**, **${stats.unverifiedChapters} chapter(s)**, **${stats.unverifiedTopics} topic(s)** (strictly omitted from SQL seed until verified against official syllabus PDFs).`,
     "",
     "## Count Reconciliation (Catalog vs. Minimal PGlite Test vs. Realistic Production Snapshot)",
     "| Environment | Pre-Seed Baseline | Seed Net New Inserts | Post-Seed Total | Why Totals Differ |",
@@ -335,6 +577,16 @@ function main() {
   fs.writeFileSync(
     path.join(seedDir, "20261216_ncert_classes_1_to_12_curriculum.rollback.sql"),
     buildRollbackSql(),
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(seedDir, "20261217_cbse_complete_classes_1_to_12_import.sql"),
+    buildExtended20261217Sql(stats),
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(seedDir, "20261217_cbse_complete_classes_1_to_12_import.rollback.sql"),
+    buildExtended20261217RollbackSql(),
     "utf8"
   );
   fs.writeFileSync(

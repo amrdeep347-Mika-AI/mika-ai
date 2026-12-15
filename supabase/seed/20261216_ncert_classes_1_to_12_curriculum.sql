@@ -1,10 +1,12 @@
 -- ============================================================================
 -- MIKA AI — VERIFIED NCERT CLASSES 1–12 CURRICULUM IMPORT (APPROVAL-GATED)
--- Verification Date: 2026-12-13
--- SQL Seed Scope (VERIFIED entries only): 12 classes, 57 subjects, 677 chapters, 698 topics
--- Excluded UNVERIFIED entries: 1 subject(s), 6 chapter(s), 6 topic(s)
+-- Verification Date: 2026-12-15
+-- SQL Seed Scope (VERIFIED entries only): 12 classes, 90 subjects, 1114 chapters, 1143 topics
+-- Excluded UNVERIFIED entries: 1 subject(s), 1 chapter(s), 1 topic(s)
 -- Sources:
+--   * CBSE Official Curriculum (Secondary & Senior Secondary): https://cbseacademic.nic.in/
 --   * NCERT Online Textbooks Portal (Classes I–XII): https://ncert.nic.in/textbook.php
+--   * NCERT Rationalised Content Portal: https://ncert.nic.in/rationalised-content.php
 --   * NCERT NEP-Aligned New Publications Directory: https://ncert.nic.in/list-publication.php
 --   * CIET / NCERT Official Digital Resources: https://ciet.ncert.gov.in/
 --
@@ -3959,7 +3961,7 @@ BEGIN
 
   -- Class 5 Subject: Hindi (Veena (वीणा)) [VERIFIED]
   INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
-  VALUES (v_class_id, 'Hindi', 'hindi', 'Veena (वीणा)', '11 chapters verified cleanly; Ch 4 flagged UNVERIFIED due to spelling ambiguity across secondary listings.', 4, true)
+  VALUES (v_class_id, 'Hindi', 'hindi', 'Veena (वीणा)', 'All 12 chapters of NCERT Class 5 Hindi Veena verified (including Ch 4 सैकेन / Saiken).', 4, true)
   ON CONFLICT (class_id, slug) DO NOTHING
   RETURNING id INTO v_subject_id;
   IF v_subject_id IS NOT NULL THEN
@@ -4010,6 +4012,22 @@ BEGIN
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
   VALUES (v_chapter_id, 'चाँद का कुर्ता (Chand ka Kurta)', 'veena-5-chand-ka-kurta')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'सैकेन (Saiken)', 'veena-5-saiken', 'Veena Class 5 (NCF-SE 2023) — Chapter 4')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'veena-5-saiken' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सैकेन (Saiken)', 'veena-5-saiken')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -4591,7 +4609,7 @@ BEGIN
 
   -- Class 6 Subject: English (Poorvi) [VERIFIED]
   INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
-  VALUES (v_class_id, 'English', 'english', 'Poorvi', '5 thematic units verified; Unit 1–3 official ncert.nic.in readings included verbatim, Unit 4–5 piece sublists excluded as UNVERIFIED due to source discrepancies.', 4, true)
+  VALUES (v_class_id, 'English', 'english', 'Poorvi', 'All 5 thematic units (16 pieces) verified against NCERT Class VI Poorvi.', 4, true)
   ON CONFLICT (class_id, slug) DO NOTHING
   RETURNING id INTO v_subject_id;
   IF v_subject_id IS NOT NULL THEN
@@ -4639,7 +4657,21 @@ BEGIN
     SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'unit-2-friendship-2' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'The Unlikely Best Friends', 'unit-2-friendship-2')
+  VALUES (v_chapter_id, 'The Unlikely Best Friends', 'the-unlikely-best-friends-1')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'A Friend''s Prayer', 'a-friend-s-prayer-2')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The Chair', 'the-chair-3')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -4668,6 +4700,13 @@ BEGIN
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Spices that Heal Us', 'spices-that-heal-us-3')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
   VALUES (v_subject_id, 4, 'Unit 4: Sports and Wellness', 'unit-4-sports-and-wellness-4', 'Poorvi Class 6 (NCF-SE 2023) — Chapter 4')
   ON CONFLICT (subject_id, slug) DO NOTHING
@@ -4678,7 +4717,21 @@ BEGIN
     SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'unit-4-sports-and-wellness-4' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Change of Heart', 'unit-4-sports-and-wellness-4')
+  VALUES (v_chapter_id, 'Change of Heart', 'change-of-heart-1')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The Winner', 'the-winner-2')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Yoga — A Way of Life', 'yoga-a-way-of-life-3')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -4694,7 +4747,28 @@ BEGIN
     SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'unit-5-culture-and-tradition-5' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Unit 5: Culture and Tradition', 'unit-5-culture-and-tradition-5')
+  VALUES (v_chapter_id, 'Hamara Bharat — Incredible India!', 'hamara-bharat-incredible-india-1')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The Kites', 'the-kites-2')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Ila Sachani: Embroidering Dreams with her Feet', 'ila-sachani-embroidering-dreams-with-her-feet-3')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'National War Memorial', 'national-war-memorial-4')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -4920,6 +4994,273 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
 
+  -- Class 6 Subject: Sanskrit (Deepakam (दीपकम् — भाग 1)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Sanskrit', 'sanskrit', 'Deepakam (दीपकम् — भाग 1)', 'All 16 chapters of NCERT Class 6 Sanskrit Deepakam Part 1 verified.', 6, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'sanskrit' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'वयं वर्णमालां पठामः (Vayam Varnamalam Pathamah)', 'deepakam-6-ch1', 'Deepakam Class 6 — Chapter 1: वयं वर्णमालां पठामः (Vayam Varnamalam Pathamah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch1' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'वयं वर्णमालां पठामः (Vayam Varnamalam Pathamah)', 'deepakam-6-ch1')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'संयुक्त-व्यञ्जनानि (Samyukta-Vyanjanani)', 'deepakam-6-ch2', 'Deepakam Class 6 — Chapter 2: संयुक्त-व्यञ्जनानि (Samyukta-Vyanjanani)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch2' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'संयुक्त-व्यञ्जनानि (Samyukta-Vyanjanani)', 'deepakam-6-ch2')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'एषः कः? एषा का? एतत् किम्? (Eshah Kah?)', 'deepakam-6-ch3', 'Deepakam Class 6 — Chapter 3: एषः कः? एषा का? एतत् किम्? (Eshah Kah?)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch3' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'एषः कः? एषा का? एतत् किम्? (Eshah Kah?)', 'deepakam-6-ch3')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'अहं च त्वं च (Aham Cha Tvam Cha)', 'deepakam-6-ch4', 'Deepakam Class 6 — Chapter 4: अहं च त्वं च (Aham Cha Tvam Cha)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch4' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अहं च त्वं च (Aham Cha Tvam Cha)', 'deepakam-6-ch4')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'सङ्ख्यागणना ननु सरला (Sankhyaganana Nanu Sarala)', 'deepakam-6-ch5', 'Deepakam Class 6 — Chapter 5: सङ्ख्यागणना ननु सरला (Sankhyaganana Nanu Sarala)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch5' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सङ्ख्यागणना ननु सरला (Sankhyaganana Nanu Sarala)', 'deepakam-6-ch5')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'अहं प्रातः उत्तिष्ठामि (Aham Pratah Uttishthami)', 'deepakam-6-ch6', 'Deepakam Class 6 — Chapter 6: अहं प्रातः उत्तिष्ठामि (Aham Pratah Uttishthami)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch6' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अहं प्रातः उत्तिष्ठामि (Aham Pratah Uttishthami)', 'deepakam-6-ch6')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'शूराः वयं धीराः वयम् (Shurah Vayam Dhirah Vayam)', 'deepakam-6-ch7', 'Deepakam Class 6 — Chapter 7: शूराः वयं धीराः वयम् (Shurah Vayam Dhirah Vayam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch7' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'शूराः वयं धीराः वयम् (Shurah Vayam Dhirah Vayam)', 'deepakam-6-ch7')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'सः एव महान् चित्रकारः (Sah Eva Mahan Chitrakarah)', 'deepakam-6-ch8', 'Deepakam Class 6 — Chapter 8: सः एव महान् चित्रकारः (Sah Eva Mahan Chitrakarah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch8' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सः एव महान् चित्रकारः (Sah Eva Mahan Chitrakarah)', 'deepakam-6-ch8')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'अतिथिदेवो भव (Atithidevo Bhava)', 'deepakam-6-ch9', 'Deepakam Class 6 — Chapter 9: अतिथिदेवो भव (Atithidevo Bhava)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch9' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अतिथिदेवो भव (Atithidevo Bhava)', 'deepakam-6-ch9')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'बुद्धिः सर्वार्थसाधिका (Buddhih Sarvarthasadhika)', 'deepakam-6-ch10', 'Deepakam Class 6 — Chapter 10: बुद्धिः सर्वार्थसाधिका (Buddhih Sarvarthasadhika)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch10' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'बुद्धिः सर्वार्थसाधिका (Buddhih Sarvarthasadhika)', 'deepakam-6-ch10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'यः जानाति सः पण्डितः (Yah Janati Sah Panditah)', 'deepakam-6-ch11', 'Deepakam Class 6 — Chapter 11: यः जानाति सः पण्डितः (Yah Janati Sah Panditah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch11' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'यः जानाति सः पण्डितः (Yah Janati Sah Panditah)', 'deepakam-6-ch11')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'त्वम् आपणं गच्छ (Tvam Apanam Gaccha)', 'deepakam-6-ch12', 'Deepakam Class 6 — Chapter 12: त्वम् आपणं गच्छ (Tvam Apanam Gaccha)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch12' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'त्वम् आपणं गच्छ (Tvam Apanam Gaccha)', 'deepakam-6-ch12')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'पृथिव्यां त्रीणि रत्नानि (Prithivyam Trini Ratnani)', 'deepakam-6-ch13', 'Deepakam Class 6 — Chapter 13: पृथिव्यां त्रीणि रत्नानि (Prithivyam Trini Ratnani)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch13' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'पृथिव्यां त्रीणि रत्नानि (Prithivyam Trini Ratnani)', 'deepakam-6-ch13')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'आलस्यं हि मनुष्याणां शरीरस्थः महान् रिपुः (Alasyam Hi Manushyanam)', 'deepakam-6-ch14', 'Deepakam Class 6 — Chapter 14: आलस्यं हि मनुष्याणां शरीरस्थः महान् रिपुः (Alasyam Hi Manushyanam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch14' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'आलस्यं हि मनुष्याणां शरीरस्थः महान् रिपुः (Alasyam Hi Manushyanam)', 'deepakam-6-ch14')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'माधवस्य प्रियम् अङ्गकम् (Madhavasya Priyam Angakam)', 'deepakam-6-ch15', 'Deepakam Class 6 — Chapter 15: माधवस्य प्रियम् अङ्गकम् (Madhavasya Priyam Angakam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch15' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'माधवस्य प्रियम् अङ्गकम् (Madhavasya Priyam Angakam)', 'deepakam-6-ch15')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'वृक्षाः सत्पुरुषाः (Vrikshah Satpurushah)', 'deepakam-6-ch16', 'Deepakam Class 6 — Chapter 16: वृक्षाः सत्पुरुषाः (Vrikshah Satpurushah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-6-ch16' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'वृक्षाः सत्पुरुषाः (Vrikshah Satpurushah)', 'deepakam-6-ch16')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
   -- ====================== CLASS 7 (Middle) ======================
   SELECT id INTO v_class_id FROM public.classes WHERE board_id = v_board_id AND class_number = 7 LIMIT 1;
   IF v_class_id IS NULL THEN
@@ -4927,9 +5268,9 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('class', v_class_id) ON CONFLICT DO NOTHING;
   END IF;
 
-  -- Class 7 Subject: Mathematics (Ganita Prakash) [VERIFIED]
+  -- Class 7 Subject: Mathematics (Ganita Prakash (Parts 1 & 2)) [VERIFIED]
   INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
-  VALUES (v_class_id, 'Mathematics', 'mathematics', 'Ganita Prakash', 'Part 1 Chapters 1–8 verified directly against NCERT portal.', 1, true)
+  VALUES (v_class_id, 'Mathematics', 'mathematics', 'Ganita Prakash (Parts 1 & 2)', 'Parts 1 & 2 (15 chapters total) verified against NCERT Ganita Prakash.', 1, true)
   ON CONFLICT (class_id, slug) DO NOTHING
   RETURNING id INTO v_subject_id;
   IF v_subject_id IS NOT NULL THEN
@@ -5060,6 +5401,118 @@ BEGIN
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
   VALUES (v_chapter_id, 'Working with Fractions', 'working-with-fractions-8')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Geometric Twins', 'geometric-twins-9', 'Ganita Prakash Class 7 (NCF-SE 2023) — Chapter 9')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'geometric-twins-9' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Geometric Twins', 'geometric-twins-9')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Operations with Integers', 'operations-with-integers-10', 'Ganita Prakash Class 7 (NCF-SE 2023) — Chapter 10')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'operations-with-integers-10' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Operations with Integers', 'operations-with-integers-10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Finding Common Ground', 'finding-common-ground-11', 'Ganita Prakash Class 7 (NCF-SE 2023) — Chapter 11')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'finding-common-ground-11' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Finding Common Ground', 'finding-common-ground-11')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Another Peek Beyond the Point', 'another-peek-beyond-the-point-12', 'Ganita Prakash Class 7 (NCF-SE 2023) — Chapter 12')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'another-peek-beyond-the-point-12' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Another Peek Beyond the Point', 'another-peek-beyond-the-point-12')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Connecting the Dots…', 'connecting-the-dots-13', 'Ganita Prakash Class 7 (NCF-SE 2023) — Chapter 13')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'connecting-the-dots-13' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Connecting the Dots…', 'connecting-the-dots-13')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Constructions and Tilings', 'constructions-and-tilings-14', 'Ganita Prakash Class 7 (NCF-SE 2023) — Chapter 14')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'constructions-and-tilings-14' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Constructions and Tilings', 'constructions-and-tilings-14')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'Finding the Unknown', 'finding-the-unknown-15', 'Ganita Prakash Class 7 (NCF-SE 2023) — Chapter 15')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'finding-the-unknown-15' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Finding the Unknown', 'finding-the-unknown-15')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -5600,6 +6053,241 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
 
+  -- Class 7 Subject: English (Poorvi) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'English', 'english', 'Poorvi', 'All 5 thematic units (14 prose & poetry selections) verified against ncert.nic.in Class VII Poorvi.', 4, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'english' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Unit 1: The Day the River Spoke', 'ch-1-unit-1-the-day-the-river-spoke', 'Poorvi Class 7 — Chapter 1: Unit 1: The Day the River Spoke')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-unit-1-the-day-the-river-spoke' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 1: The Day the River Spoke', 'ch-1-unit-1-the-day-the-river-spoke')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Unit 1: Try Again', 'ch-2-unit-1-try-again', 'Poorvi Class 7 — Chapter 2: Unit 1: Try Again')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-unit-1-try-again' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 1: Try Again', 'ch-2-unit-1-try-again')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Unit 1: Three Days to See', 'ch-3-unit-1-three-days-to-see', 'Poorvi Class 7 — Chapter 3: Unit 1: Three Days to See')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-unit-1-three-days-to-see' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 1: Three Days to See', 'ch-3-unit-1-three-days-to-see')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Unit 2: Animals, Birds, and Dr. Dolittle', 'ch-4-unit-2-animals-birds-and-dr-dolittle', 'Poorvi Class 7 — Chapter 4: Unit 2: Animals, Birds, and Dr. Dolittle')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-unit-2-animals-birds-and-dr-dolittle' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 2: Animals, Birds, and Dr. Dolittle', 'ch-4-unit-2-animals-birds-and-dr-dolittle')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Unit 2: A Funny Man', 'ch-5-unit-2-a-funny-man', 'Poorvi Class 7 — Chapter 5: Unit 2: A Funny Man')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-unit-2-a-funny-man' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 2: A Funny Man', 'ch-5-unit-2-a-funny-man')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Unit 2: Say the Right Thing', 'ch-6-unit-2-say-the-right-thing', 'Poorvi Class 7 — Chapter 6: Unit 2: Say the Right Thing')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-unit-2-say-the-right-thing' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 2: Say the Right Thing', 'ch-6-unit-2-say-the-right-thing')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Unit 3: My Brother''s Great Invention', 'ch-7-unit-3-my-brother-s-great-invention', 'Poorvi Class 7 — Chapter 7: Unit 3: My Brother''s Great Invention')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-unit-3-my-brother-s-great-invention' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 3: My Brother''s Great Invention', 'ch-7-unit-3-my-brother-s-great-invention')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Unit 3: Paper Boats', 'ch-8-unit-3-paper-boats', 'Poorvi Class 7 — Chapter 8: Unit 3: Paper Boats')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-unit-3-paper-boats' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 3: Paper Boats', 'ch-8-unit-3-paper-boats')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Unit 3: North, South, East, West', 'ch-9-unit-3-north-south-east-west', 'Poorvi Class 7 — Chapter 9: Unit 3: North, South, East, West')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-unit-3-north-south-east-west' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 3: North, South, East, West', 'ch-9-unit-3-north-south-east-west')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Unit 4: The Tunnel', 'ch-10-unit-4-the-tunnel', 'Poorvi Class 7 — Chapter 10: Unit 4: The Tunnel')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-unit-4-the-tunnel' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 4: The Tunnel', 'ch-10-unit-4-the-tunnel')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Unit 4: Travel', 'ch-11-unit-4-travel', 'Poorvi Class 7 — Chapter 11: Unit 4: Travel')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-unit-4-travel' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 4: Travel', 'ch-11-unit-4-travel')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Unit 4: Conquering the Summit', 'ch-12-unit-4-conquering-the-summit', 'Poorvi Class 7 — Chapter 12: Unit 4: Conquering the Summit')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-unit-4-conquering-the-summit' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 4: Conquering the Summit', 'ch-12-unit-4-conquering-the-summit')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Unit 5: A Homage to Our Brave Soldiers', 'ch-13-unit-5-a-homage-to-our-brave-soldiers', 'Poorvi Class 7 — Chapter 13: Unit 5: A Homage to Our Brave Soldiers')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-unit-5-a-homage-to-our-brave-soldiers' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 5: A Homage to Our Brave Soldiers', 'ch-13-unit-5-a-homage-to-our-brave-soldiers')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Unit 5: My Dear Soldiers', 'ch-14-unit-5-my-dear-soldiers', 'Poorvi Class 7 — Chapter 14: Unit 5: My Dear Soldiers')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-unit-5-my-dear-soldiers' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Unit 5: My Dear Soldiers', 'ch-14-unit-5-my-dear-soldiers')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
   -- Class 7 Subject: Hindi (Malhar (मल्हार)) [VERIFIED]
   INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
   VALUES (v_class_id, 'Hindi', 'hindi', 'Malhar (मल्हार)', '10 chapters verified.', 5, true)
@@ -5765,6 +6453,209 @@ BEGIN
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
   VALUES (v_chapter_id, 'मीरा के पद', 'malhar-7-meera-ke-pad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 7 Subject: Sanskrit (Deepakam (दीपकम् — भाग 2)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Sanskrit', 'sanskrit', 'Deepakam (दीपकम् — भाग 2)', 'All 12 chapters of NCERT Class 7 Sanskrit Deepakam Part 2 verified.', 6, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'sanskrit' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'वन्दे भारतमातरम् (Vande Bharatamataram)', 'deepakam-7-ch1', 'Deepakam Class 7 — Chapter 1: वन्दे भारतमातरम् (Vande Bharatamataram)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch1' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'वन्दे भारतमातरम् (Vande Bharatamataram)', 'deepakam-7-ch1')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'नित्यं पिबामः सुभाषितरसम् (Subhashitarasam)', 'deepakam-7-ch2', 'Deepakam Class 7 — Chapter 2: नित्यं पिबामः सुभाषितरसम् (Subhashitarasam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch2' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'नित्यं पिबामः सुभाषितरसम् (Subhashitarasam)', 'deepakam-7-ch2')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'मित्राय नमः (Mitraya Namah)', 'deepakam-7-ch3', 'Deepakam Class 7 — Chapter 3: मित्राय नमः (Mitraya Namah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch3' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मित्राय नमः (Mitraya Namah)', 'deepakam-7-ch3')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'न लभ्यते चेत् आम्लं द्राक्षाफलम् (Amlam Drakshaphalam)', 'deepakam-7-ch4', 'Deepakam Class 7 — Chapter 4: न लभ्यते चेत् आम्लं द्राक्षाफलम् (Amlam Drakshaphalam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch4' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'न लभ्यते चेत् आम्लं द्राक्षाफलम् (Amlam Drakshaphalam)', 'deepakam-7-ch4')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'सेवा हि परमो धर्मः (Seva Hi Paramo Dharmah)', 'deepakam-7-ch5', 'Deepakam Class 7 — Chapter 5: सेवा हि परमो धर्मः (Seva Hi Paramo Dharmah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch5' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सेवा हि परमो धर्मः (Seva Hi Paramo Dharmah)', 'deepakam-7-ch5')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'क्रीडाम वयं श्लोकान्त्याक्षरीम् (Shlokantyaksharim)', 'deepakam-7-ch6', 'Deepakam Class 7 — Chapter 6: क्रीडाम वयं श्लोकान्त्याक्षरीम् (Shlokantyaksharim)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch6' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'क्रीडाम वयं श्लोकान्त्याक्षरीम् (Shlokantyaksharim)', 'deepakam-7-ch6')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'ईशावास्यम् इदं सर्वम् (Ishavasyam Idam Sarvam)', 'deepakam-7-ch7', 'Deepakam Class 7 — Chapter 7: ईशावास्यम् इदं सर्वम् (Ishavasyam Idam Sarvam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch7' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'ईशावास्यम् इदं सर्वम् (Ishavasyam Idam Sarvam)', 'deepakam-7-ch7')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'हितं मनोहारि च दुर्लभं वचः (Hitam Manohari Vachah)', 'deepakam-7-ch8', 'Deepakam Class 7 — Chapter 8: हितं मनोहारि च दुर्लभं वचः (Hitam Manohari Vachah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch8' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'हितं मनोहारि च दुर्लभं वचः (Hitam Manohari Vachah)', 'deepakam-7-ch8')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'अन्नाद् भवन्ति भूतानि (Annad Bhavanti Bhutani)', 'deepakam-7-ch9', 'Deepakam Class 7 — Chapter 9: अन्नाद् भवन्ति भूतानि (Annad Bhavanti Bhutani)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch9' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अन्नाद् भवन्ति भूतानि (Annad Bhavanti Bhutani)', 'deepakam-7-ch9')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'दशमः कः? (Dashamah Kah?)', 'deepakam-7-ch10', 'Deepakam Class 7 — Chapter 10: दशमः कः? (Dashamah Kah?)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch10' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'दशमः कः? (Dashamah Kah?)', 'deepakam-7-ch10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'द्वीपेषु रम्यः द्वीपोऽण्डमानः (Dvipeshu Ramyah Andamanah)', 'deepakam-7-ch11', 'Deepakam Class 7 — Chapter 11: द्वीपेषु रम्यः द्वीपोऽण्डमानः (Dvipeshu Ramyah Andamanah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch11' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'द्वीपेषु रम्यः द्वीपोऽण्डमानः (Dvipeshu Ramyah Andamanah)', 'deepakam-7-ch11')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'वीराङ्गना पन्नाधाया (Virangana Pannadhaya)', 'deepakam-7-ch12', 'Deepakam Class 7 — Chapter 12: वीराङ्गना पन्नाधाया (Virangana Pannadhaya)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-7-ch12' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'वीराङ्गना पन्नाधाया (Virangana Pannadhaya)', 'deepakam-7-ch12')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -6483,6 +7374,647 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
 
+  -- Class 8 Subject: English (Poorvi) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'English', 'english', 'Poorvi', 'All 5 thematic units (15 chapters) verified against NCERT Class VIII Poorvi.', 4, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'english' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'The Wit that Won Hearts', 'ch-1-the-wit-that-won-hearts', 'Poorvi Class 8 — Chapter 1: The Wit that Won Hearts')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-the-wit-that-won-hearts' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The Wit that Won Hearts', 'ch-1-the-wit-that-won-hearts')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'A Concrete Example', 'ch-2-a-concrete-example', 'Poorvi Class 8 — Chapter 2: A Concrete Example')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-a-concrete-example' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'A Concrete Example', 'ch-2-a-concrete-example')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Wisdom Paves the Way', 'ch-3-wisdom-paves-the-way', 'Poorvi Class 8 — Chapter 3: Wisdom Paves the Way')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-wisdom-paves-the-way' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Wisdom Paves the Way', 'ch-3-wisdom-paves-the-way')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'A Tale of Valour: Major Somnath Sharma and the Battle of Badgam', 'ch-4-a-tale-of-valour-major-somnath-sharma-and-the-battle-of-badgam', 'Poorvi Class 8 — Chapter 4: A Tale of Valour: Major Somnath Sharma and the Battle of Badgam')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-a-tale-of-valour-major-somnath-sharma-and-the-battle-of-badgam' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'A Tale of Valour: Major Somnath Sharma and the Battle of Badgam', 'ch-4-a-tale-of-valour-major-somnath-sharma-and-the-battle-of-badgam')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Somebody''s Mother', 'ch-5-somebody-s-mother', 'Poorvi Class 8 — Chapter 5: Somebody''s Mother')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-somebody-s-mother' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Somebody''s Mother', 'ch-5-somebody-s-mother')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Verghese Kurien — I Too Had a Dream', 'ch-6-verghese-kurien-i-too-had-a-dream', 'Poorvi Class 8 — Chapter 6: Verghese Kurien — I Too Had a Dream')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-verghese-kurien-i-too-had-a-dream' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Verghese Kurien — I Too Had a Dream', 'ch-6-verghese-kurien-i-too-had-a-dream')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'The Case of the Fifth Word', 'ch-7-the-case-of-the-fifth-word', 'Poorvi Class 8 — Chapter 7: The Case of the Fifth Word')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-the-case-of-the-fifth-word' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The Case of the Fifth Word', 'ch-7-the-case-of-the-fifth-word')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'The Magic Brush of Dreams', 'ch-8-the-magic-brush-of-dreams', 'Poorvi Class 8 — Chapter 8: The Magic Brush of Dreams')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-the-magic-brush-of-dreams' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The Magic Brush of Dreams', 'ch-8-the-magic-brush-of-dreams')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Spectacular Wonders', 'ch-9-spectacular-wonders', 'Poorvi Class 8 — Chapter 9: Spectacular Wonders')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-spectacular-wonders' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Spectacular Wonders', 'ch-9-spectacular-wonders')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'The Cherry Tree', 'ch-10-the-cherry-tree', 'Poorvi Class 8 — Chapter 10: The Cherry Tree')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-the-cherry-tree' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The Cherry Tree', 'ch-10-the-cherry-tree')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Harvest Hymn', 'ch-11-harvest-hymn', 'Poorvi Class 8 — Chapter 11: Harvest Hymn')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-harvest-hymn' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Harvest Hymn', 'ch-11-harvest-hymn')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Waiting for the Rain', 'ch-12-waiting-for-the-rain', 'Poorvi Class 8 — Chapter 12: Waiting for the Rain')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-waiting-for-the-rain' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Waiting for the Rain', 'ch-12-waiting-for-the-rain')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Feathered Friend', 'ch-13-feathered-friend', 'Poorvi Class 8 — Chapter 13: Feathered Friend')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-feathered-friend' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Feathered Friend', 'ch-13-feathered-friend')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Magnifying Glass', 'ch-14-magnifying-glass', 'Poorvi Class 8 — Chapter 14: Magnifying Glass')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-magnifying-glass' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Magnifying Glass', 'ch-14-magnifying-glass')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'Bibha Chowdhuri: The Beam of Light that Lit the Path for Women in Indian Science', 'ch-15-bibha-chowdhuri-the-beam-of-light-that-lit-the-path-for-women-in-indian-science', 'Poorvi Class 8 — Chapter 15: Bibha Chowdhuri: The Beam of Light that Lit the Path for Women in Indian Science')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-15-bibha-chowdhuri-the-beam-of-light-that-lit-the-path-for-women-in-indian-science' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Bibha Chowdhuri: The Beam of Light that Lit the Path for Women in Indian Science', 'ch-15-bibha-chowdhuri-the-beam-of-light-that-lit-the-path-for-women-in-indian-science')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 8 Subject: Hindi (Malhar (मल्हार)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Hindi', 'hindi', 'Malhar (मल्हार)', 'All 10 chapters of NCERT Class 8 Hindi Malhar verified.', 5, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'hindi' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'स्वदेश (Swadesh)', 'malhar-8-swadesh', 'Malhar Class 8 — Chapter 1: स्वदेश (Swadesh)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-swadesh' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'स्वदेश (Swadesh)', 'malhar-8-swadesh')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'दो गौरैयाँ (Do Gauraiyan)', 'malhar-8-do-gauraiyan', 'Malhar Class 8 — Chapter 2: दो गौरैयाँ (Do Gauraiyan)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-do-gauraiyan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'दो गौरैयाँ (Do Gauraiyan)', 'malhar-8-do-gauraiyan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'एक आशीर्वाद (Ek Ashirwad)', 'malhar-8-ek-ashirwad', 'Malhar Class 8 — Chapter 3: एक आशीर्वाद (Ek Ashirwad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-ek-ashirwad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'एक आशीर्वाद (Ek Ashirwad)', 'malhar-8-ek-ashirwad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'हरिद्वार (Haridwar)', 'malhar-8-haridwar', 'Malhar Class 8 — Chapter 4: हरिद्वार (Haridwar)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-haridwar' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'हरिद्वार (Haridwar)', 'malhar-8-haridwar')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'कबीर के दोहे (Kabir ke Dohe)', 'malhar-8-kabir-ke-dohe', 'Malhar Class 8 — Chapter 5: कबीर के दोहे (Kabir ke Dohe)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-kabir-ke-dohe' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कबीर के दोहे (Kabir ke Dohe)', 'malhar-8-kabir-ke-dohe')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'एक टोकरी भर मिट्टी (Ek Tokri Bhar Mitti)', 'malhar-8-ek-tokri-bhar-mitti', 'Malhar Class 8 — Chapter 6: एक टोकरी भर मिट्टी (Ek Tokri Bhar Mitti)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-ek-tokri-bhar-mitti' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'एक टोकरी भर मिट्टी (Ek Tokri Bhar Mitti)', 'malhar-8-ek-tokri-bhar-mitti')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'मात बाँधो (Mat Bandho)', 'malhar-8-mat-bandho', 'Malhar Class 8 — Chapter 7: मात बाँधो (Mat Bandho)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-mat-bandho' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मात बाँधो (Mat Bandho)', 'malhar-8-mat-bandho')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'नए मेहमान (Naye Mehman)', 'malhar-8-naye-mehman', 'Malhar Class 8 — Chapter 8: नए मेहमान (Naye Mehman)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-naye-mehman' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'नए मेहमान (Naye Mehman)', 'malhar-8-naye-mehman')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'आदमी का अनपढ़ (Aadmi ka Anpadh)', 'malhar-8-aadmi-ka-anpadh', 'Malhar Class 8 — Chapter 9: आदमी का अनपढ़ (Aadmi ka Anpadh)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-aadmi-ka-anpadh' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'आदमी का अनपढ़ (Aadmi ka Anpadh)', 'malhar-8-aadmi-ka-anpadh')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'तरुण के स्वप्न (Tarun ke Swapna)', 'malhar-8-tarun-ke-swapna', 'Malhar Class 8 — Chapter 10: तरुण के स्वप्न (Tarun ke Swapna)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'malhar-8-tarun-ke-swapna' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'तरुण के स्वप्न (Tarun ke Swapna)', 'malhar-8-tarun-ke-swapna')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 8 Subject: Sanskrit (Deepakam (दीपकम् — कक्षा 8)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Sanskrit', 'sanskrit', 'Deepakam (दीपकम् — कक्षा 8)', 'Chapters 1–13 verified directly; Ch 14–16 appendix sections excluded as UNVERIFIED.', 6, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'sanskrit' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'संगच्छध्वं संवदध्वम् (Sangacchadhvam Samvadadhvam)', 'deepakam-8-ch1', 'Deepakam Class 8 — Chapter 1: संगच्छध्वं संवदध्वम् (Sangacchadhvam Samvadadhvam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch1' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'संगच्छध्वं संवदध्वम् (Sangacchadhvam Samvadadhvam)', 'deepakam-8-ch1')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'अल्पानामपि वस्तूनां संहतिः कार्यसाधिका', 'deepakam-8-ch2', 'Deepakam Class 8 — Chapter 2: अल्पानामपि वस्तूनां संहतिः कार्यसाधिका')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch2' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अल्पानामपि वस्तूनां संहतिः कार्यसाधिका', 'deepakam-8-ch2')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'सुभाषितरसं पीत्वा जीवनं सफलं कुरु', 'deepakam-8-ch3', 'Deepakam Class 8 — Chapter 3: सुभाषितरसं पीत्वा जीवनं सफलं कुरु')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch3' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सुभाषितरसं पीत्वा जीवनं सफलं कुरु', 'deepakam-8-ch3')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'प्रणम्यो देशभक्तोऽयं गोपबन्धुर्महामनाः', 'deepakam-8-ch4', 'Deepakam Class 8 — Chapter 4: प्रणम्यो देशभक्तोऽयं गोपबन्धुर्महामनाः')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch4' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'प्रणम्यो देशभक्तोऽयं गोपबन्धुर्महामनाः', 'deepakam-8-ch4')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'गीता सुगीता कर्तव्या', 'deepakam-8-ch5', 'Deepakam Class 8 — Chapter 5: गीता सुगीता कर्तव्या')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch5' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'गीता सुगीता कर्तव्या', 'deepakam-8-ch5')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'डिजिभारतम् युगपरिवर्तनम्', 'deepakam-8-ch6', 'Deepakam Class 8 — Chapter 6: डिजिभारतम् युगपरिवर्तनम्')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch6' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'डिजिभारतम् युगपरिवर्तनम्', 'deepakam-8-ch6')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'मञ्जुलमञ्जूषा सुन्दरसुरभाषा', 'deepakam-8-ch7', 'Deepakam Class 8 — Chapter 7: मञ्जुलमञ्जूषा सुन्दरसुरभाषा')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch7' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मञ्जुलमञ्जूषा सुन्दरसुरभाषा', 'deepakam-8-ch7')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'पश्यत कोणमैशान्यं भारतस्य मनोहरम्', 'deepakam-8-ch8', 'Deepakam Class 8 — Chapter 8: पश्यत कोणमैशान्यं भारतस्य मनोहरम्')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch8' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'पश्यत कोणमैशान्यं भारतस्य मनोहरम्', 'deepakam-8-ch8')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'कोऽरुक्? कोऽरुक्? कोऽरुक्?', 'deepakam-8-ch9', 'Deepakam Class 8 — Chapter 9: कोऽरुक्? कोऽरुक्? कोऽरुक्?')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch9' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कोऽरुक्? कोऽरुक्? कोऽरुक्?', 'deepakam-8-ch9')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'सन्निमित्ते वरं त्यागः (क-भागः)', 'deepakam-8-ch10', 'Deepakam Class 8 — Chapter 10: सन्निमित्ते वरं त्यागः (क-भागः)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch10' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सन्निमित्ते वरं त्यागः (क-भागः)', 'deepakam-8-ch10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'सन्निमित्ते वरं त्यागः (ख-भागः)', 'deepakam-8-ch11', 'Deepakam Class 8 — Chapter 11: सन्निमित्ते वरं त्यागः (ख-भागः)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch11' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सन्निमित्ते वरं त्यागः (ख-भागः)', 'deepakam-8-ch11')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'सम्यग्वर्णप्रयोगेण ब्रह्मलोके महीयते', 'deepakam-8-ch12', 'Deepakam Class 8 — Chapter 12: सम्यग्वर्णप्रयोगेण ब्रह्मलोके महीयते')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch12' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सम्यग्वर्णप्रयोगेण ब्रह्मलोके महीयते', 'deepakam-8-ch12')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'वर्णोच्चारण-शिक्षा १', 'deepakam-8-ch13', 'Deepakam Class 8 — Chapter 13: वर्णोच्चारण-शिक्षा १')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'deepakam-8-ch13' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'वर्णोच्चारण-शिक्षा १', 'deepakam-8-ch13')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
   -- ====================== CLASS 9 (Secondary) ======================
   SELECT id INTO v_class_id FROM public.classes WHERE board_id = v_board_id AND class_number = 9 LIMIT 1;
   IF v_class_id IS NULL THEN
@@ -6957,7 +8489,7 @@ BEGIN
 
   -- Class 9 Subject: Social Science — Geography (Contemporary India – I (Rationalised)) [VERIFIED]
   INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
-  VALUES (v_class_id, 'Social Science — Geography', 'geography', 'Contemporary India – I (Rationalised)', '5 chapters.', 4, true)
+  VALUES (v_class_id, 'Social Science — Geography', 'geography', 'Contemporary India – I (Rationalised)', '6 chapters (including Population per CBSE 2025–26).', 4, true)
   ON CONFLICT (class_id, slug) DO NOTHING
   RETURNING id INTO v_subject_id;
   IF v_subject_id IS NOT NULL THEN
@@ -7040,6 +8572,22 @@ BEGIN
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
   VALUES (v_chapter_id, 'Natural Vegetation and Wildlife', 'natural-vegetation-and-wildlife-5')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Population', 'population-6', 'Geography Class 9 (Rationalised) — Chapter 6')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'population-6' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Population', 'population-6')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -7545,6 +9093,711 @@ BEGIN
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
   VALUES (v_chapter_id, 'The Beggar (Moments)', 'the-beggar-moments-17')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 9 Subject: Hindi Course A (Kshitij Part 1 & Kritika Part 1 (क्षितिज व कृतिका भाग-1)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Hindi Course A', 'hindi-course-a', 'Kshitij Part 1 & Kritika Part 1 (क्षितिज व कृतिका भाग-1)', 'CBSE Code 002: Rationalised active prose, poetry (Kshitij-1) and Kritika-1 chapters.', 8, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'hindi-course-a' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'दो बैलों की कथा (Do Bailon ki Katha)', 'hin9a-do-bailon-ki-katha', 'Hindi Course A Class 9 — Chapter 1: दो बैलों की कथा (Do Bailon ki Katha)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-do-bailon-ki-katha' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'दो बैलों की कथा (Do Bailon ki Katha)', 'hin9a-do-bailon-ki-katha')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'ल्हासा की ओर (Lhasa ki Or)', 'hin9a-lhasa-ki-or', 'Hindi Course A Class 9 — Chapter 2: ल्हासा की ओर (Lhasa ki Or)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-lhasa-ki-or' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'ल्हासा की ओर (Lhasa ki Or)', 'hin9a-lhasa-ki-or')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'उपभोक्तावाद की संस्कृति (Upbhoktavad ki Sanskriti)', 'hin9a-upbhoktavad', 'Hindi Course A Class 9 — Chapter 3: उपभोक्तावाद की संस्कृति (Upbhoktavad ki Sanskriti)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-upbhoktavad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'उपभोक्तावाद की संस्कृति (Upbhoktavad ki Sanskriti)', 'hin9a-upbhoktavad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'साँवले सपनों की याद (Sanwale Sapnon ki Yaad)', 'hin9a-sanwale-sapnon-ki-yaad', 'Hindi Course A Class 9 — Chapter 4: साँवले सपनों की याद (Sanwale Sapnon ki Yaad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-sanwale-sapnon-ki-yaad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'साँवले सपनों की याद (Sanwale Sapnon ki Yaad)', 'hin9a-sanwale-sapnon-ki-yaad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'प्रेमचंद के फटे जूते (Premchand ke Phate Joote)', 'hin9a-premchand-phate-joote', 'Hindi Course A Class 9 — Chapter 5: प्रेमचंद के फटे जूते (Premchand ke Phate Joote)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-premchand-phate-joote' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'प्रेमचंद के फटे जूते (Premchand ke Phate Joote)', 'hin9a-premchand-phate-joote')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'मेरे बचपन के दिन (Mere Bachpan ke Din)', 'hin9a-mere-bachpan-ke-din', 'Hindi Course A Class 9 — Chapter 6: मेरे बचपन के दिन (Mere Bachpan ke Din)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-mere-bachpan-ke-din' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मेरे बचपन के दिन (Mere Bachpan ke Din)', 'hin9a-mere-bachpan-ke-din')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'साखियाँ एवं सबद — कबीर (Sakhiyan evam Sabad)', 'hin9a-kabir-sakhiyan', 'Hindi Course A Class 9 — Chapter 7: साखियाँ एवं सबद — कबीर (Sakhiyan evam Sabad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-kabir-sakhiyan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'साखियाँ एवं सबद — कबीर (Sakhiyan evam Sabad)', 'hin9a-kabir-sakhiyan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'वाख — ललद्यद (Vaakh — Laldyad)', 'hin9a-vaakh', 'Hindi Course A Class 9 — Chapter 8: वाख — ललद्यद (Vaakh — Laldyad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-vaakh' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'वाख — ललद्यद (Vaakh — Laldyad)', 'hin9a-vaakh')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'सवैये — रसखान (Savaiye — Raskhan)', 'hin9a-savaiye', 'Hindi Course A Class 9 — Chapter 9: सवैये — रसखान (Savaiye — Raskhan)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-savaiye' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सवैये — रसखान (Savaiye — Raskhan)', 'hin9a-savaiye')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'कैदी और कोकिला (Kaidi aur Kokila)', 'hin9a-kaidi-aur-kokila', 'Hindi Course A Class 9 — Chapter 10: कैदी और कोकिला (Kaidi aur Kokila)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-kaidi-aur-kokila' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कैदी और कोकिला (Kaidi aur Kokila)', 'hin9a-kaidi-aur-kokila')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'ग्राम श्री (Gram Shree)', 'hin9a-gram-shree', 'Hindi Course A Class 9 — Chapter 11: ग्राम श्री (Gram Shree)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-gram-shree' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'ग्राम श्री (Gram Shree)', 'hin9a-gram-shree')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'मेघ आए (Megh Aaye)', 'hin9a-megh-aaye', 'Hindi Course A Class 9 — Chapter 12: मेघ आए (Megh Aaye)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-megh-aaye' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मेघ आए (Megh Aaye)', 'hin9a-megh-aaye')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'बच्चे काम पर जा रहे हैं (Bacche Kaam Par Ja Rahe Hain)', 'hin9a-bacche-kaam-par', 'Hindi Course A Class 9 — Chapter 13: बच्चे काम पर जा रहे हैं (Bacche Kaam Par Ja Rahe Hain)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-bacche-kaam-par' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'बच्चे काम पर जा रहे हैं (Bacche Kaam Par Ja Rahe Hain)', 'hin9a-bacche-kaam-par')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'इस जल प्रलय में — कृतिका (Is Jal Pralay Mein)', 'hin9a-is-jal-pralay-mein', 'Hindi Course A Class 9 — Chapter 14: इस जल प्रलय में — कृतिका (Is Jal Pralay Mein)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-is-jal-pralay-mein' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'इस जल प्रलय में — कृतिका (Is Jal Pralay Mein)', 'hin9a-is-jal-pralay-mein')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'मेरे संग की औरतें — कृतिका (Mere Sang ki Auraten)', 'hin9a-mere-sang-ki-auraten', 'Hindi Course A Class 9 — Chapter 15: मेरे संग की औरतें — कृतिका (Mere Sang ki Auraten)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-mere-sang-ki-auraten' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मेरे संग की औरतें — कृतिका (Mere Sang ki Auraten)', 'hin9a-mere-sang-ki-auraten')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'रीढ़ की हड्डी — कृतिका (Reedh ki Haddi)', 'hin9a-reedh-ki-haddi', 'Hindi Course A Class 9 — Chapter 16: रीढ़ की हड्डी — कृतिका (Reedh ki Haddi)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9a-reedh-ki-haddi' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'रीढ़ की हड्डी — कृतिका (Reedh ki Haddi)', 'hin9a-reedh-ki-haddi')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 9 Subject: Hindi Course B (Sparsh Part 1 & Sanchayan Part 1 (स्पर्श व संचयन भाग-1)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Hindi Course B', 'hindi-course-b', 'Sparsh Part 1 & Sanchayan Part 1 (स्पर्श व संचयन भाग-1)', 'CBSE Code 085: Active rationalised Sparsh-1 & Sanchayan-1 chapters.', 9, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'hindi-course-b' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'दुःख का अधिकार (Dukh ka Adhikar)', 'hin9b-dukh-ka-adhikar', 'Hindi Course B Class 9 — Chapter 1: दुःख का अधिकार (Dukh ka Adhikar)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-dukh-ka-adhikar' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'दुःख का अधिकार (Dukh ka Adhikar)', 'hin9b-dukh-ka-adhikar')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'एवरेस्ट: मेरी शिखर यात्रा (Everest: Meri Shikhar Yatra)', 'hin9b-everest', 'Hindi Course B Class 9 — Chapter 2: एवरेस्ट: मेरी शिखर यात्रा (Everest: Meri Shikhar Yatra)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-everest' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'एवरेस्ट: मेरी शिखर यात्रा (Everest: Meri Shikhar Yatra)', 'hin9b-everest')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'तुम कब जाओगे, अतिथि (Tum Kab Jaoge Atithi)', 'hin9b-atithi', 'Hindi Course B Class 9 — Chapter 3: तुम कब जाओगे, अतिथि (Tum Kab Jaoge Atithi)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-atithi' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'तुम कब जाओगे, अतिथि (Tum Kab Jaoge Atithi)', 'hin9b-atithi')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'वैज्ञानिक चेतना के वाहक: चंद्रशेखर वेंकट रमन', 'hin9b-cv-raman', 'Hindi Course B Class 9 — Chapter 4: वैज्ञानिक चेतना के वाहक: चंद्रशेखर वेंकट रमन')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-cv-raman' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'वैज्ञानिक चेतना के वाहक: चंद्रशेखर वेंकट रमन', 'hin9b-cv-raman')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'शुक्रतारे के समान (Shukratare ke Samaan)', 'hin9b-shukratara', 'Hindi Course B Class 9 — Chapter 5: शुक्रतारे के समान (Shukratare ke Samaan)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-shukratara' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'शुक्रतारे के समान (Shukratare ke Samaan)', 'hin9b-shukratara')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'रैदास के पद (Raidas ke Pad)', 'hin9b-raidas-pad', 'Hindi Course B Class 9 — Chapter 6: रैदास के पद (Raidas ke Pad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-raidas-pad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'रैदास के पद (Raidas ke Pad)', 'hin9b-raidas-pad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'रहीम के दोहे (Rahim ke Dohe)', 'hin9b-rahim-dohe', 'Hindi Course B Class 9 — Chapter 7: रहीम के दोहे (Rahim ke Dohe)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-rahim-dohe' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'रहीम के दोहे (Rahim ke Dohe)', 'hin9b-rahim-dohe')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'गीत-अगीत (Geet-Ageet)', 'hin9b-geet-ageet', 'Hindi Course B Class 9 — Chapter 8: गीत-अगीत (Geet-Ageet)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-geet-ageet' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'गीत-अगीत (Geet-Ageet)', 'hin9b-geet-ageet')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'अग्नि पथ (Agni Path)', 'hin9b-agni-path', 'Hindi Course B Class 9 — Chapter 9: अग्नि पथ (Agni Path)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-agni-path' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अग्नि पथ (Agni Path)', 'hin9b-agni-path')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'नए इलाके में / खुशबू रचते हैं हाथ', 'hin9b-naye-ilake-mein', 'Hindi Course B Class 9 — Chapter 10: नए इलाके में / खुशबू रचते हैं हाथ')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-naye-ilake-mein' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'नए इलाके में / खुशबू रचते हैं हाथ', 'hin9b-naye-ilake-mein')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'गिल्लू — संचयन (Gillu)', 'hin9b-gillu', 'Hindi Course B Class 9 — Chapter 11: गिल्लू — संचयन (Gillu)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-gillu' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'गिल्लू — संचयन (Gillu)', 'hin9b-gillu')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'स्मृति — संचयन (Smriti)', 'hin9b-smriti', 'Hindi Course B Class 9 — Chapter 12: स्मृति — संचयन (Smriti)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-smriti' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'स्मृति — संचयन (Smriti)', 'hin9b-smriti')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'कल्लू कुम्हार की उनाकोटी — संचयन (Kallu Kumhar ki Unakoti)', 'hin9b-unakoti', 'Hindi Course B Class 9 — Chapter 13: कल्लू कुम्हार की उनाकोटी — संचयन (Kallu Kumhar ki Unakoti)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-unakoti' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कल्लू कुम्हार की उनाकोटी — संचयन (Kallu Kumhar ki Unakoti)', 'hin9b-unakoti')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'मेरा छोटा-सा निजी पुस्तकालय — संचयन (Niji Pustakalaya)', 'hin9b-niji-pustakalaya', 'Hindi Course B Class 9 — Chapter 14: मेरा छोटा-सा निजी पुस्तकालय — संचयन (Niji Pustakalaya)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin9b-niji-pustakalaya' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मेरा छोटा-सा निजी पुस्तकालय — संचयन (Niji Pustakalaya)', 'hin9b-niji-pustakalaya')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 9 Subject: Sanskrit (Shemushi Prathamo Bhag (शेमुषी प्रथम भागः)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Sanskrit', 'sanskrit', 'Shemushi Prathamo Bhag (शेमुषी प्रथम भागः)', 'CBSE Code 122: NCERT Class 9 Sanskrit Shemushi Part 1.', 10, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'sanskrit' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'भारतीवसन्तगीतिः (Bharativasantagitih)', 'shemushi-9-ch1', 'Shemushi Class 9 — Chapter 1: भारतीवसन्तगीतिः (Bharativasantagitih)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch1' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'भारतीवसन्तगीतिः (Bharativasantagitih)', 'shemushi-9-ch1')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'स्वर्णकाकः (Svarnakakah)', 'shemushi-9-ch2', 'Shemushi Class 9 — Chapter 2: स्वर्णकाकः (Svarnakakah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch2' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'स्वर्णकाकः (Svarnakakah)', 'shemushi-9-ch2')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'गोदोहनम् (Godohanam)', 'shemushi-9-ch3', 'Shemushi Class 9 — Chapter 3: गोदोहनम् (Godohanam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch3' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'गोदोहनम् (Godohanam)', 'shemushi-9-ch3')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'कल्पतरुः (Kalpataruh)', 'shemushi-9-ch4', 'Shemushi Class 9 — Chapter 4: कल्पतरुः (Kalpataruh)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch4' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कल्पतरुः (Kalpataruh)', 'shemushi-9-ch4')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'सूक्तिमौक्तिकम् (Suktimauktikam)', 'shemushi-9-ch5', 'Shemushi Class 9 — Chapter 5: सूक्तिमौक्तिकम् (Suktimauktikam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch5' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सूक्तिमौक्तिकम् (Suktimauktikam)', 'shemushi-9-ch5')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'भ्रान्तो बालः (Bhranto Balah)', 'shemushi-9-ch6', 'Shemushi Class 9 — Chapter 6: भ्रान्तो बालः (Bhranto Balah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch6' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'भ्रान्तो बालः (Bhranto Balah)', 'shemushi-9-ch6')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'प्रत्यभिज्ञानम् (Pratyabhijnanam)', 'shemushi-9-ch7', 'Shemushi Class 9 — Chapter 7: प्रत्यभिज्ञानम् (Pratyabhijnanam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch7' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'प्रत्यभिज्ञानम् (Pratyabhijnanam)', 'shemushi-9-ch7')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'लौहतुला (Lauhatula)', 'shemushi-9-ch8', 'Shemushi Class 9 — Chapter 8: लौहतुला (Lauhatula)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch8' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'लौहतुला (Lauhatula)', 'shemushi-9-ch8')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'सिकतासेतुः (Sikatasetuh)', 'shemushi-9-ch9', 'Shemushi Class 9 — Chapter 9: सिकतासेतुः (Sikatasetuh)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch9' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सिकतासेतुः (Sikatasetuh)', 'shemushi-9-ch9')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'जटायोः शौर्यम् (Jatayoh Shauryam)', 'shemushi-9-ch10', 'Shemushi Class 9 — Chapter 10: जटायोः शौर्यम् (Jatayoh Shauryam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch10' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'जटायोः शौर्यम् (Jatayoh Shauryam)', 'shemushi-9-ch10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'पर्यावरणम् (Paryavaranam)', 'shemushi-9-ch11', 'Shemushi Class 9 — Chapter 11: पर्यावरणम् (Paryavaranam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch11' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'पर्यावरणम् (Paryavaranam)', 'shemushi-9-ch11')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'वाङ्मनःप्राणस्वरूपम् (Vanmanahpranasvarupam)', 'shemushi-9-ch12', 'Shemushi Class 9 — Chapter 12: वाङ्मनःप्राणस्वरूपम् (Vanmanahpranasvarupam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-9-ch12' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'वाङ्मनःप्राणस्वरूपम् (Vanmanahpranasvarupam)', 'shemushi-9-ch12')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -8777,6 +11030,711 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
 
+  -- Class 10 Subject: Hindi Course A (Kshitij Part 2 & Kritika Part 2 (क्षितिज व कृतिका भाग-2)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Hindi Course A', 'hindi-course-a', 'Kshitij Part 2 & Kritika Part 2 (क्षितिज व कृतिका भाग-2)', 'CBSE Code 002: Excludes dropped chapters (Ch 3 Dev, Ch 7 Chhaya Mat Chhoona, etc.).', 8, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'hindi-course-a' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'सूरदास के पद (Surdas ke Pad)', 'hin10a-surdas-pad', 'Hindi Course A Class 10 — Chapter 1: सूरदास के पद (Surdas ke Pad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-surdas-pad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सूरदास के पद (Surdas ke Pad)', 'hin10a-surdas-pad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'राम-लक्ष्मण-परशुराम संवाद (Tulsidas)', 'hin10a-ram-lakshman-parashuram', 'Hindi Course A Class 10 — Chapter 2: राम-लक्ष्मण-परशुराम संवाद (Tulsidas)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-ram-lakshman-parashuram' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'राम-लक्ष्मण-परशुराम संवाद (Tulsidas)', 'hin10a-ram-lakshman-parashuram')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'आत्मकथ्य — जयशंकर प्रसाद (Aatmakathya)', 'hin10a-aatmakathya', 'Hindi Course A Class 10 — Chapter 3: आत्मकथ्य — जयशंकर प्रसाद (Aatmakathya)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-aatmakathya' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'आत्मकथ्य — जयशंकर प्रसाद (Aatmakathya)', 'hin10a-aatmakathya')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'उत्साह और अट नहीं रही है — निराला (Utsah)', 'hin10a-utsah', 'Hindi Course A Class 10 — Chapter 4: उत्साह और अट नहीं रही है — निराला (Utsah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-utsah' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'उत्साह और अट नहीं रही है — निराला (Utsah)', 'hin10a-utsah')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'यह दंतुरित मुसकान और फसल — नागार्जुन', 'hin10a-danturit-muskan', 'Hindi Course A Class 10 — Chapter 5: यह दंतुरित मुसकान और फसल — नागार्जुन')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-danturit-muskan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'यह दंतुरित मुसकान और फसल — नागार्जुन', 'hin10a-danturit-muskan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'संगतकार — मंगलेश डबराल (Sangatkar)', 'hin10a-sangatkar', 'Hindi Course A Class 10 — Chapter 6: संगतकार — मंगलेश डबराल (Sangatkar)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-sangatkar' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'संगतकार — मंगलेश डबराल (Sangatkar)', 'hin10a-sangatkar')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'नेताजी का चश्मा (Netaji ka Chashma)', 'hin10a-netaji-ka-chashma', 'Hindi Course A Class 10 — Chapter 7: नेताजी का चश्मा (Netaji ka Chashma)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-netaji-ka-chashma' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'नेताजी का चश्मा (Netaji ka Chashma)', 'hin10a-netaji-ka-chashma')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'बालगोबिन भगत (Balgobin Bhagat)', 'hin10a-balgobin-bhagat', 'Hindi Course A Class 10 — Chapter 8: बालगोबिन भगत (Balgobin Bhagat)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-balgobin-bhagat' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'बालगोबिन भगत (Balgobin Bhagat)', 'hin10a-balgobin-bhagat')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'लखनवी अंदाज़ (Lakhnavi Andaaz)', 'hin10a-lakhnavi-andaaz', 'Hindi Course A Class 10 — Chapter 9: लखनवी अंदाज़ (Lakhnavi Andaaz)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-lakhnavi-andaaz' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'लखनवी अंदाज़ (Lakhnavi Andaaz)', 'hin10a-lakhnavi-andaaz')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'एक कहानी यह भी (Ek Kahani Yeh Bhi)', 'hin10a-ek-kahani-yeh-bhi', 'Hindi Course A Class 10 — Chapter 10: एक कहानी यह भी (Ek Kahani Yeh Bhi)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-ek-kahani-yeh-bhi' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'एक कहानी यह भी (Ek Kahani Yeh Bhi)', 'hin10a-ek-kahani-yeh-bhi')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'नौबतखाने में इबादत (Naubatkhane Mein Ibadat)', 'hin10a-naubatkhane', 'Hindi Course A Class 10 — Chapter 11: नौबतखाने में इबादत (Naubatkhane Mein Ibadat)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-naubatkhane' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'नौबतखाने में इबादत (Naubatkhane Mein Ibadat)', 'hin10a-naubatkhane')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'संस्कृति (Sanskriti)', 'hin10a-sanskriti', 'Hindi Course A Class 10 — Chapter 12: संस्कृति (Sanskriti)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-sanskriti' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'संस्कृति (Sanskriti)', 'hin10a-sanskriti')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'माता का आँचल — कृतिका (Mata ka Aanchal)', 'hin10a-mata-ka-aanchal', 'Hindi Course A Class 10 — Chapter 13: माता का आँचल — कृतिका (Mata ka Aanchal)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-mata-ka-aanchal' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'माता का आँचल — कृतिका (Mata ka Aanchal)', 'hin10a-mata-ka-aanchal')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'साना-साना हाथ जोड़ि — कृतिका (Sana Sana Hath Jodi)', 'hin10a-sana-sana', 'Hindi Course A Class 10 — Chapter 14: साना-साना हाथ जोड़ि — कृतिका (Sana Sana Hath Jodi)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-sana-sana' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'साना-साना हाथ जोड़ि — कृतिका (Sana Sana Hath Jodi)', 'hin10a-sana-sana')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'मैं क्यों लिखता हूँ? — कृतिका (Main Kyon Likhta Hoon)', 'hin10a-main-kyon-likhta', 'Hindi Course A Class 10 — Chapter 15: मैं क्यों लिखता हूँ? — कृतिका (Main Kyon Likhta Hoon)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10a-main-kyon-likhta' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मैं क्यों लिखता हूँ? — कृतिका (Main Kyon Likhta Hoon)', 'hin10a-main-kyon-likhta')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 10 Subject: Hindi Course B (Sparsh Part 2 & Sanchayan Part 2 (स्पर्श व संचयन भाग-2)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Hindi Course B', 'hindi-course-b', 'Sparsh Part 2 & Sanchayan Part 2 (स्पर्श व संचयन भाग-2)', 'CBSE Code 085: Active rationalised Sparsh-2 & Sanchayan-2 chapters.', 9, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'hindi-course-b' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'बड़े भाई साहब (Bade Bhai Sahab)', 'hin10b-bade-bhai-sahab', 'Hindi Course B Class 10 — Chapter 1: बड़े भाई साहब (Bade Bhai Sahab)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-bade-bhai-sahab' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'बड़े भाई साहब (Bade Bhai Sahab)', 'hin10b-bade-bhai-sahab')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'डायरी का एक पन्ना (Diary ka Ek Panna)', 'hin10b-diary-ka-ek-panna', 'Hindi Course B Class 10 — Chapter 2: डायरी का एक पन्ना (Diary ka Ek Panna)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-diary-ka-ek-panna' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'डायरी का एक पन्ना (Diary ka Ek Panna)', 'hin10b-diary-ka-ek-panna')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'तताँरा-वामीरो कथा (Tantara-Vamiro Katha)', 'hin10b-tantara-vamiro', 'Hindi Course B Class 10 — Chapter 3: तताँरा-वामीरो कथा (Tantara-Vamiro Katha)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-tantara-vamiro' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'तताँरा-वामीरो कथा (Tantara-Vamiro Katha)', 'hin10b-tantara-vamiro')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'तीसरी कसम के शिल्पकार शैलेंद्र (Shailendra)', 'hin10b-shailendra', 'Hindi Course B Class 10 — Chapter 4: तीसरी कसम के शिल्पकार शैलेंद्र (Shailendra)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-shailendra' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'तीसरी कसम के शिल्पकार शैलेंद्र (Shailendra)', 'hin10b-shailendra')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'अब कहाँ दूसरे के दुख से दुखी होने वाले', 'hin10b-ab-kahan', 'Hindi Course B Class 10 — Chapter 5: अब कहाँ दूसरे के दुख से दुखी होने वाले')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-ab-kahan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अब कहाँ दूसरे के दुख से दुखी होने वाले', 'hin10b-ab-kahan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'पतझर में टूटी पत्तियाँ (Patjhar Mein Tooti Pattiyan)', 'hin10b-patjhar', 'Hindi Course B Class 10 — Chapter 6: पतझर में टूटी पत्तियाँ (Patjhar Mein Tooti Pattiyan)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-patjhar' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'पतझर में टूटी पत्तियाँ (Patjhar Mein Tooti Pattiyan)', 'hin10b-patjhar')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'कारतूस (Kartoos)', 'hin10b-kartoos', 'Hindi Course B Class 10 — Chapter 7: कारतूस (Kartoos)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-kartoos' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कारतूस (Kartoos)', 'hin10b-kartoos')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'कबीर की साखी (Kabir ki Sakhi)', 'hin10b-kabir-sakhi', 'Hindi Course B Class 10 — Chapter 8: कबीर की साखी (Kabir ki Sakhi)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-kabir-sakhi' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कबीर की साखी (Kabir ki Sakhi)', 'hin10b-kabir-sakhi')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'मीरा के पद (Meera ke Pad)', 'hin10b-meera-pad', 'Hindi Course B Class 10 — Chapter 9: मीरा के पद (Meera ke Pad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-meera-pad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मीरा के पद (Meera ke Pad)', 'hin10b-meera-pad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'मनुष्यता (Manushyata)', 'hin10b-manushyata', 'Hindi Course B Class 10 — Chapter 10: मनुष्यता (Manushyata)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-manushyata' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मनुष्यता (Manushyata)', 'hin10b-manushyata')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'पर्वत प्रदेश में पावस (Parvat Pradesh Mein Pavas)', 'hin10b-parvat-pradesh', 'Hindi Course B Class 10 — Chapter 11: पर्वत प्रदेश में पावस (Parvat Pradesh Mein Pavas)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-parvat-pradesh' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'पर्वत प्रदेश में पावस (Parvat Pradesh Mein Pavas)', 'hin10b-parvat-pradesh')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'तोप (Top)', 'hin10b-top', 'Hindi Course B Class 10 — Chapter 12: तोप (Top)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-top' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'तोप (Top)', 'hin10b-top')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'कर चले हम फ़िदा (Kar Chale Hum Fida)', 'hin10b-kar-chale-hum-fida', 'Hindi Course B Class 10 — Chapter 13: कर चले हम फ़िदा (Kar Chale Hum Fida)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-kar-chale-hum-fida' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कर चले हम फ़िदा (Kar Chale Hum Fida)', 'hin10b-kar-chale-hum-fida')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'आत्मत्राण (Aatmatran)', 'hin10b-aatmatran', 'Hindi Course B Class 10 — Chapter 14: आत्मत्राण (Aatmatran)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-aatmatran' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'आत्मत्राण (Aatmatran)', 'hin10b-aatmatran')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'हरिहर काका — संचयन (Harihar Kaka)', 'hin10b-harihar-kaka', 'Hindi Course B Class 10 — Chapter 15: हरिहर काका — संचयन (Harihar Kaka)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-harihar-kaka' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'हरिहर काका — संचयन (Harihar Kaka)', 'hin10b-harihar-kaka')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'सपनों के-से दिन — संचयन (Sapnon ke Se Din)', 'hin10b-sapnon-ke-se-din', 'Hindi Course B Class 10 — Chapter 16: सपनों के-से दिन — संचयन (Sapnon ke Se Din)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-sapnon-ke-se-din' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सपनों के-से दिन — संचयन (Sapnon ke Se Din)', 'hin10b-sapnon-ke-se-din')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 17, 'टोपी शुक्ला — संचयन (Topi Shukla)', 'hin10b-topi-shukla', 'Hindi Course B Class 10 — Chapter 17: टोपी शुक्ला — संचयन (Topi Shukla)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin10b-topi-shukla' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'टोपी शुक्ला — संचयन (Topi Shukla)', 'hin10b-topi-shukla')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 10 Subject: Sanskrit (Shemushi Dvitiyo Bhag (शेमुषी द्वितीय भागः)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Sanskrit', 'sanskrit', 'Shemushi Dvitiyo Bhag (शेमुषी द्वितीय भागः)', 'CBSE Code 122: Active rationalised NCERT Class 10 Sanskrit Shemushi Part 2.', 10, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'sanskrit' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'शुचिपर्यावरणम् (Shuchiparyavaranam)', 'shemushi-10-ch1', 'Shemushi Class 10 — Chapter 1: शुचिपर्यावरणम् (Shuchiparyavaranam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch1' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'शुचिपर्यावरणम् (Shuchiparyavaranam)', 'shemushi-10-ch1')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'बुद्धिर्बलवती सदा (Buddhirbalavati Sada)', 'shemushi-10-ch2', 'Shemushi Class 10 — Chapter 2: बुद्धिर्बलवती सदा (Buddhirbalavati Sada)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch2' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'बुद्धिर्बलवती सदा (Buddhirbalavati Sada)', 'shemushi-10-ch2')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'शिशुलालनम् (Shishulalanam)', 'shemushi-10-ch3', 'Shemushi Class 10 — Chapter 3: शिशुलालनम् (Shishulalanam)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch3' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'शिशुलालनम् (Shishulalanam)', 'shemushi-10-ch3')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'जननी तुल्यवत्सला (Janani Tulyavatsala)', 'shemushi-10-ch4', 'Shemushi Class 10 — Chapter 4: जननी तुल्यवत्सला (Janani Tulyavatsala)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch4' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'जननी तुल्यवत्सला (Janani Tulyavatsala)', 'shemushi-10-ch4')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'सुभाषितानि (Subhashitani)', 'shemushi-10-ch5', 'Shemushi Class 10 — Chapter 5: सुभाषितानि (Subhashitani)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch5' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सुभाषितानि (Subhashitani)', 'shemushi-10-ch5')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'सौहार्दं प्रकृतेः शोभा (Sauhardam Prakriteh Shobha)', 'shemushi-10-ch6', 'Shemushi Class 10 — Chapter 6: सौहार्दं प्रकृतेः शोभा (Sauhardam Prakriteh Shobha)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch6' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सौहार्दं प्रकृतेः शोभा (Sauhardam Prakriteh Shobha)', 'shemushi-10-ch6')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'विचित्रः साक्षी (Vichitrah Sakshi)', 'shemushi-10-ch7', 'Shemushi Class 10 — Chapter 7: विचित्रः साक्षी (Vichitrah Sakshi)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch7' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'विचित्रः साक्षी (Vichitrah Sakshi)', 'shemushi-10-ch7')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'सूक्तयः (Suktayah)', 'shemushi-10-ch8', 'Shemushi Class 10 — Chapter 8: सूक्तयः (Suktayah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch8' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सूक्तयः (Suktayah)', 'shemushi-10-ch8')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'भूकम्पविभीषिका (Bhukampavibhishika)', 'shemushi-10-ch9', 'Shemushi Class 10 — Chapter 9: भूकम्पविभीषिका (Bhukampavibhishika)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch9' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'भूकम्पविभीषिका (Bhukampavibhishika)', 'shemushi-10-ch9')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'अन्योक्तयः (Anyoktayah)', 'shemushi-10-ch10', 'Shemushi Class 10 — Chapter 10: अन्योक्तयः (Anyoktayah)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'shemushi-10-ch10' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अन्योक्तयः (Anyoktayah)', 'shemushi-10-ch10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
   -- ====================== CLASS 11 (Senior Secondary) ======================
   SELECT id INTO v_class_id FROM public.classes WHERE board_id = v_board_id AND class_number = 11 LIMIT 1;
   IF v_class_id IS NULL THEN
@@ -9724,9 +12682,9 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
 
-  -- Class 11 Subject: Economics (Statistics for Economics & Indian Economic Development) [VERIFIED]
+  -- Class 11 Subject: Economics (Statistics for Economics & Introductory Microeconomics) [VERIFIED]
   INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
-  VALUES (v_class_id, 'Economics', 'economics', 'Statistics for Economics & Indian Economic Development', '16 chapters across both volumes.', 5, true)
+  VALUES (v_class_id, 'Economics', 'economics', 'Statistics for Economics & Introductory Microeconomics', 'CBSE Class 11 Economics Code 030 covers Statistics for Economics (8 ch) and Introductory Microeconomics (4 units).', 5, true)
   ON CONFLICT (class_id, slug) DO NOTHING
   RETURNING id INTO v_subject_id;
   IF v_subject_id IS NOT NULL THEN
@@ -9735,7 +12693,7 @@ BEGIN
     SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'economics' LIMIT 1;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 1, 'Introduction (Statistics)', 'introduction-statistics-1', 'Economics Class 11 (Rationalised) — Chapter 1')
+  VALUES (v_subject_id, 1, 'Introduction (Statistics)', 'introduction-statistics-1', 'Economics Class 11 (CBSE 2025–26) — Chapter 1')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
@@ -9751,7 +12709,7 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 2, 'Collection of Data', 'collection-of-data-2', 'Economics Class 11 (Rationalised) — Chapter 2')
+  VALUES (v_subject_id, 2, 'Collection of Data', 'collection-of-data-2', 'Economics Class 11 (CBSE 2025–26) — Chapter 2')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
@@ -9767,7 +12725,7 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 3, 'Organisation of Data', 'organisation-of-data-3', 'Economics Class 11 (Rationalised) — Chapter 3')
+  VALUES (v_subject_id, 3, 'Organisation of Data', 'organisation-of-data-3', 'Economics Class 11 (CBSE 2025–26) — Chapter 3')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
@@ -9783,7 +12741,7 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 4, 'Presentation of Data', 'presentation-of-data-4', 'Economics Class 11 (Rationalised) — Chapter 4')
+  VALUES (v_subject_id, 4, 'Presentation of Data', 'presentation-of-data-4', 'Economics Class 11 (CBSE 2025–26) — Chapter 4')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
@@ -9799,7 +12757,7 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 5, 'Measures of Central Tendency', 'measures-of-central-tendency-5', 'Economics Class 11 (Rationalised) — Chapter 5')
+  VALUES (v_subject_id, 5, 'Measures of Central Tendency', 'measures-of-central-tendency-5', 'Economics Class 11 (CBSE 2025–26) — Chapter 5')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
@@ -9815,7 +12773,7 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 6, 'Measures of Dispersion', 'measures-of-dispersion-6', 'Economics Class 11 (Rationalised) — Chapter 6')
+  VALUES (v_subject_id, 6, 'Measures of Dispersion', 'measures-of-dispersion-6', 'Economics Class 11 (CBSE 2025–26) — Chapter 6')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
@@ -9831,7 +12789,7 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 7, 'Correlation', 'correlation-7', 'Economics Class 11 (Rationalised) — Chapter 7')
+  VALUES (v_subject_id, 7, 'Correlation', 'correlation-7', 'Economics Class 11 (CBSE 2025–26) — Chapter 7')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
@@ -9847,7 +12805,7 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 8, 'Index Numbers', 'index-numbers-8', 'Economics Class 11 (Rationalised) — Chapter 8')
+  VALUES (v_subject_id, 8, 'Index Numbers', 'index-numbers-8', 'Economics Class 11 (CBSE 2025–26) — Chapter 8')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
@@ -9863,128 +12821,64 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 9, 'Indian Economy on the Eve of Independence', 'indian-economy-on-the-eve-of-independence-9', 'Economics Class 11 (Rationalised) — Chapter 9')
+  VALUES (v_subject_id, 9, 'Introduction to Microeconomics', 'introduction-to-microeconomics-9', 'Economics Class 11 (CBSE 2025–26) — Chapter 9')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'indian-economy-on-the-eve-of-independence-9' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'introduction-to-microeconomics-9' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Indian Economy on the Eve of Independence', 'indian-economy-on-the-eve-of-independence-9')
+  VALUES (v_chapter_id, 'Introduction to Microeconomics', 'introduction-to-microeconomics-9')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 10, 'Indian Economy (1950–1990)', 'indian-economy-1950-1990-10', 'Economics Class 11 (Rationalised) — Chapter 10')
+  VALUES (v_subject_id, 10, 'Consumer''s Equilibrium and Demand', 'consumer-s-equilibrium-and-demand-10', 'Economics Class 11 (CBSE 2025–26) — Chapter 10')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'indian-economy-1950-1990-10' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'consumer-s-equilibrium-and-demand-10' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Indian Economy (1950–1990)', 'indian-economy-1950-1990-10')
+  VALUES (v_chapter_id, 'Consumer''s Equilibrium and Demand', 'consumer-s-equilibrium-and-demand-10')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 11, 'Liberalisation, Privatisation and Globalisation: An Appraisal', 'liberalisation-privatisation-and-globalisation-an-appraisal-11', 'Economics Class 11 (Rationalised) — Chapter 11')
+  VALUES (v_subject_id, 11, 'Producer Behaviour and Supply', 'producer-behaviour-and-supply-11', 'Economics Class 11 (CBSE 2025–26) — Chapter 11')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'liberalisation-privatisation-and-globalisation-an-appraisal-11' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'producer-behaviour-and-supply-11' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Liberalisation, Privatisation and Globalisation: An Appraisal', 'liberalisation-privatisation-and-globalisation-an-appraisal-11')
+  VALUES (v_chapter_id, 'Producer Behaviour and Supply', 'producer-behaviour-and-supply-11')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 12, 'Human Capital Formation in India', 'human-capital-formation-in-india-12', 'Economics Class 11 (Rationalised) — Chapter 12')
+  VALUES (v_subject_id, 12, 'Forms of Market and Price Determination under Perfect Competition', 'forms-of-market-and-price-determination-under-perfect-competition-12', 'Economics Class 11 (CBSE 2025–26) — Chapter 12')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'human-capital-formation-in-india-12' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'forms-of-market-and-price-determination-under-perfect-competition-12' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Human Capital Formation in India', 'human-capital-formation-in-india-12')
-  ON CONFLICT (chapter_id, slug) DO NOTHING
-  RETURNING id INTO v_topic_id;
-  IF v_topic_id IS NOT NULL THEN
-    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
-  END IF;
-  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 13, 'Rural Development', 'rural-development-13', 'Economics Class 11 (Rationalised) — Chapter 13')
-  ON CONFLICT (subject_id, slug) DO NOTHING
-  RETURNING id INTO v_chapter_id;
-  IF v_chapter_id IS NOT NULL THEN
-    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
-  ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'rural-development-13' LIMIT 1;
-  END IF;
-  INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Rural Development', 'rural-development-13')
-  ON CONFLICT (chapter_id, slug) DO NOTHING
-  RETURNING id INTO v_topic_id;
-  IF v_topic_id IS NOT NULL THEN
-    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
-  END IF;
-  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 14, 'Employment, Growth, Informalisation and Other Issues', 'employment-growth-informalisation-and-other-issues-14', 'Economics Class 11 (Rationalised) — Chapter 14')
-  ON CONFLICT (subject_id, slug) DO NOTHING
-  RETURNING id INTO v_chapter_id;
-  IF v_chapter_id IS NOT NULL THEN
-    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
-  ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'employment-growth-informalisation-and-other-issues-14' LIMIT 1;
-  END IF;
-  INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Employment, Growth, Informalisation and Other Issues', 'employment-growth-informalisation-and-other-issues-14')
-  ON CONFLICT (chapter_id, slug) DO NOTHING
-  RETURNING id INTO v_topic_id;
-  IF v_topic_id IS NOT NULL THEN
-    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
-  END IF;
-  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 15, 'Environment and Sustainable Development', 'environment-and-sustainable-development-15', 'Economics Class 11 (Rationalised) — Chapter 15')
-  ON CONFLICT (subject_id, slug) DO NOTHING
-  RETURNING id INTO v_chapter_id;
-  IF v_chapter_id IS NOT NULL THEN
-    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
-  ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'environment-and-sustainable-development-15' LIMIT 1;
-  END IF;
-  INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Environment and Sustainable Development', 'environment-and-sustainable-development-15')
-  ON CONFLICT (chapter_id, slug) DO NOTHING
-  RETURNING id INTO v_topic_id;
-  IF v_topic_id IS NOT NULL THEN
-    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
-  END IF;
-  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 16, 'Comparative Development Experiences of India and its Neighbours', 'comparative-development-experiences-of-india-and-its-neighbours-16', 'Economics Class 11 (Rationalised) — Chapter 16')
-  ON CONFLICT (subject_id, slug) DO NOTHING
-  RETURNING id INTO v_chapter_id;
-  IF v_chapter_id IS NOT NULL THEN
-    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
-  ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'comparative-development-experiences-of-india-and-its-neighbours-16' LIMIT 1;
-  END IF;
-  INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Comparative Development Experiences of India and its Neighbours', 'comparative-development-experiences-of-india-and-its-neighbours-16')
+  VALUES (v_chapter_id, 'Forms of Market and Price Determination under Perfect Competition', 'forms-of-market-and-price-determination-under-perfect-competition-12')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -10343,6 +13237,2100 @@ BEGIN
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
   VALUES (v_chapter_id, 'Accounts from Incomplete Records', 'accounts-from-incomplete-records-10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: English Core (Hornbill & Snapshots (Rationalised)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'English Core', 'english-core', 'Hornbill & Snapshots (Rationalised)', 'CBSE Code 301: Active rationalised chapters across Hornbill (10) & Snapshots (5).', 8, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'english-core' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Hornbill: The Portrait of a Lady', 'ch-1-hornbill-the-portrait-of-a-lady', 'English Core Class 11 — Chapter 1: Hornbill: The Portrait of a Lady')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-hornbill-the-portrait-of-a-lady' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: The Portrait of a Lady', 'ch-1-hornbill-the-portrait-of-a-lady')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Hornbill: A Photograph', 'ch-2-hornbill-a-photograph', 'English Core Class 11 — Chapter 2: Hornbill: A Photograph')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-hornbill-a-photograph' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: A Photograph', 'ch-2-hornbill-a-photograph')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Hornbill: We''re Not Afraid to Die... if We Can All Be Together', 'ch-3-hornbill-we-re-not-afraid-to-die-if-we-can-all-be-together', 'English Core Class 11 — Chapter 3: Hornbill: We''re Not Afraid to Die... if We Can All Be Together')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-hornbill-we-re-not-afraid-to-die-if-we-can-all-be-together' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: We''re Not Afraid to Die... if We Can All Be Together', 'ch-3-hornbill-we-re-not-afraid-to-die-if-we-can-all-be-together')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Hornbill: Discovering Tut: the Saga Continues', 'ch-4-hornbill-discovering-tut-the-saga-continues', 'English Core Class 11 — Chapter 4: Hornbill: Discovering Tut: the Saga Continues')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-hornbill-discovering-tut-the-saga-continues' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: Discovering Tut: the Saga Continues', 'ch-4-hornbill-discovering-tut-the-saga-continues')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Hornbill: The Laburnum Top', 'ch-5-hornbill-the-laburnum-top', 'English Core Class 11 — Chapter 5: Hornbill: The Laburnum Top')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-hornbill-the-laburnum-top' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: The Laburnum Top', 'ch-5-hornbill-the-laburnum-top')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Hornbill: The Voice of the Rain', 'ch-6-hornbill-the-voice-of-the-rain', 'English Core Class 11 — Chapter 6: Hornbill: The Voice of the Rain')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-hornbill-the-voice-of-the-rain' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: The Voice of the Rain', 'ch-6-hornbill-the-voice-of-the-rain')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Hornbill: Childhood', 'ch-7-hornbill-childhood', 'English Core Class 11 — Chapter 7: Hornbill: Childhood')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-hornbill-childhood' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: Childhood', 'ch-7-hornbill-childhood')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Hornbill: The Adventure', 'ch-8-hornbill-the-adventure', 'English Core Class 11 — Chapter 8: Hornbill: The Adventure')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-hornbill-the-adventure' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: The Adventure', 'ch-8-hornbill-the-adventure')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Hornbill: Silk Road', 'ch-9-hornbill-silk-road', 'English Core Class 11 — Chapter 9: Hornbill: Silk Road')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-hornbill-silk-road' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: Silk Road', 'ch-9-hornbill-silk-road')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Hornbill: Father to Son', 'ch-10-hornbill-father-to-son', 'English Core Class 11 — Chapter 10: Hornbill: Father to Son')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-hornbill-father-to-son' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Hornbill: Father to Son', 'ch-10-hornbill-father-to-son')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Snapshots: The Summer of the Beautiful White Horse', 'ch-11-snapshots-the-summer-of-the-beautiful-white-horse', 'English Core Class 11 — Chapter 11: Snapshots: The Summer of the Beautiful White Horse')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-snapshots-the-summer-of-the-beautiful-white-horse' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Snapshots: The Summer of the Beautiful White Horse', 'ch-11-snapshots-the-summer-of-the-beautiful-white-horse')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Snapshots: The Address', 'ch-12-snapshots-the-address', 'English Core Class 11 — Chapter 12: Snapshots: The Address')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-snapshots-the-address' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Snapshots: The Address', 'ch-12-snapshots-the-address')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Snapshots: Mother''s Day', 'ch-13-snapshots-mother-s-day', 'English Core Class 11 — Chapter 13: Snapshots: Mother''s Day')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-snapshots-mother-s-day' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Snapshots: Mother''s Day', 'ch-13-snapshots-mother-s-day')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Snapshots: Birth', 'ch-14-snapshots-birth', 'English Core Class 11 — Chapter 14: Snapshots: Birth')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-snapshots-birth' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Snapshots: Birth', 'ch-14-snapshots-birth')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'Snapshots: The Tale of Melon City', 'ch-15-snapshots-the-tale-of-melon-city', 'English Core Class 11 — Chapter 15: Snapshots: The Tale of Melon City')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-15-snapshots-the-tale-of-melon-city' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Snapshots: The Tale of Melon City', 'ch-15-snapshots-the-tale-of-melon-city')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: Hindi Core (Aroh Part 1 & Vitan Part 1 (आरोह व वितान भाग-1)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Hindi Core', 'hindi-core', 'Aroh Part 1 & Vitan Part 1 (आरोह व वितान भाग-1)', 'CBSE Code 302: Active rationalised Aroh-1 & Vitan-1 chapters (excludes dropped selections).', 9, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'hindi-core' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'नमक का दारोगा (Namak ka Daroga)', 'hin11-namak-ka-daroga', 'Hindi Core Class 11 — Chapter 1: नमक का दारोगा (Namak ka Daroga)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-namak-ka-daroga' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'नमक का दारोगा (Namak ka Daroga)', 'hin11-namak-ka-daroga')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'मियाँ नसीरुद्दीन (Miyan Nasiruddin)', 'hin11-miyan-nasiruddin', 'Hindi Core Class 11 — Chapter 2: मियाँ नसीरुद्दीन (Miyan Nasiruddin)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-miyan-nasiruddin' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मियाँ नसीरुद्दीन (Miyan Nasiruddin)', 'hin11-miyan-nasiruddin')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'अपू के साथ ढाई साल (Apu ke Saath Dhai Saal)', 'hin11-apu-ke-saath', 'Hindi Core Class 11 — Chapter 3: अपू के साथ ढाई साल (Apu ke Saath Dhai Saal)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-apu-ke-saath' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अपू के साथ ढाई साल (Apu ke Saath Dhai Saal)', 'hin11-apu-ke-saath')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'विदाई-संभाषण (Vidai-Sambhashan)', 'hin11-vidai-sambhashan', 'Hindi Core Class 11 — Chapter 4: विदाई-संभाषण (Vidai-Sambhashan)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-vidai-sambhashan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'विदाई-संभाषण (Vidai-Sambhashan)', 'hin11-vidai-sambhashan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'गलता लोहा (Galta Loha)', 'hin11-galta-loha', 'Hindi Core Class 11 — Chapter 5: गलता लोहा (Galta Loha)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-galta-loha' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'गलता लोहा (Galta Loha)', 'hin11-galta-loha')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'रजनी (Rajni)', 'hin11-rajni', 'Hindi Core Class 11 — Chapter 6: रजनी (Rajni)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-rajni' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'रजनी (Rajni)', 'hin11-rajni')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'जामुन का पेड़ (Jamun ka Ped)', 'hin11-jamun-ka-ped', 'Hindi Core Class 11 — Chapter 7: जामुन का पेड़ (Jamun ka Ped)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-jamun-ka-ped' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'जामुन का पेड़ (Jamun ka Ped)', 'hin11-jamun-ka-ped')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'भारत माता (Bharat Mata)', 'hin11-bharat-mata', 'Hindi Core Class 11 — Chapter 8: भारत माता (Bharat Mata)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-bharat-mata' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'भारत माता (Bharat Mata)', 'hin11-bharat-mata')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'कबीर के पद (Kabir ke Pad)', 'hin11-kabir-pad', 'Hindi Core Class 11 — Chapter 9: कबीर के पद (Kabir ke Pad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-kabir-pad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कबीर के पद (Kabir ke Pad)', 'hin11-kabir-pad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'मीरा के पद (Meera ke Pad)', 'hin11-meera-pad', 'Hindi Core Class 11 — Chapter 10: मीरा के पद (Meera ke Pad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-meera-pad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'मीरा के पद (Meera ke Pad)', 'hin11-meera-pad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'घर की याद (Ghar ki Yaad)', 'hin11-ghar-ki-yaad', 'Hindi Core Class 11 — Chapter 11: घर की याद (Ghar ki Yaad)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-ghar-ki-yaad' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'घर की याद (Ghar ki Yaad)', 'hin11-ghar-ki-yaad')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'चंपा काले-काले अच्छर नहीं चीन्हती', 'hin11-champa', 'Hindi Core Class 11 — Chapter 12: चंपा काले-काले अच्छर नहीं चीन्हती')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-champa' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'चंपा काले-काले अच्छर नहीं चीन्हती', 'hin11-champa')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'गज़ल — दुष्यंत कुमार (Ghazal)', 'hin11-ghazal', 'Hindi Core Class 11 — Chapter 13: गज़ल — दुष्यंत कुमार (Ghazal)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-ghazal' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'गज़ल — दुष्यंत कुमार (Ghazal)', 'hin11-ghazal')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'हे भूख! मत मचल — अक्कमहादेवी', 'hin11-akkamahadevi', 'Hindi Core Class 11 — Chapter 14: हे भूख! मत मचल — अक्कमहादेवी')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-akkamahadevi' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'हे भूख! मत मचल — अक्कमहादेवी', 'hin11-akkamahadevi')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'सबसे खतरनाक — पाश (Sabse Khatarnak)', 'hin11-sabse-khatarnak', 'Hindi Core Class 11 — Chapter 15: सबसे खतरनाक — पाश (Sabse Khatarnak)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-sabse-khatarnak' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सबसे खतरनाक — पाश (Sabse Khatarnak)', 'hin11-sabse-khatarnak')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'आओ, मिलकर बचाएँ (Aao Milkar Bachayen)', 'hin11-aao-milkar', 'Hindi Core Class 11 — Chapter 16: आओ, मिलकर बचाएँ (Aao Milkar Bachayen)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-aao-milkar' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'आओ, मिलकर बचाएँ (Aao Milkar Bachayen)', 'hin11-aao-milkar')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 17, 'भारतीय गायिकाओं में बेजोड़: लता मंगेशकर — वितान', 'hin11-vitan-lata', 'Hindi Core Class 11 — Chapter 17: भारतीय गायिकाओं में बेजोड़: लता मंगेशकर — वितान')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-vitan-lata' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'भारतीय गायिकाओं में बेजोड़: लता मंगेशकर — वितान', 'hin11-vitan-lata')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 18, 'राजस्थान की रजत बूँदें — वितान', 'hin11-vitan-rajasthan', 'Hindi Core Class 11 — Chapter 18: राजस्थान की रजत बूँदें — वितान')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-vitan-rajasthan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'राजस्थान की रजत बूँदें — वितान', 'hin11-vitan-rajasthan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 19, 'आलो-आँधारि — वितान (Aalo-Aandhari)', 'hin11-vitan-aalo', 'Hindi Core Class 11 — Chapter 19: आलो-आँधारि — वितान (Aalo-Aandhari)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin11-vitan-aalo' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'आलो-आँधारि — वितान (Aalo-Aandhari)', 'hin11-vitan-aalo')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: Computer Science (NCERT Computer Science Class XI (Pub. 11120)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Computer Science', 'computer-science', 'NCERT Computer Science Class XI (Pub. 11120)', 'CBSE Code 083: NCERT Publication 11120 all 11 chapters verified.', 10, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'computer-science' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Computer System', 'ch-1-computer-system', 'Computer Science Class 11 — Chapter 1: Computer System')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-computer-system' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Computer System', 'ch-1-computer-system')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Encoding Schemes and Number System', 'ch-2-encoding-schemes-and-number-system', 'Computer Science Class 11 — Chapter 2: Encoding Schemes and Number System')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-encoding-schemes-and-number-system' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Encoding Schemes and Number System', 'ch-2-encoding-schemes-and-number-system')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Emerging Trends', 'ch-3-emerging-trends', 'Computer Science Class 11 — Chapter 3: Emerging Trends')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-emerging-trends' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Emerging Trends', 'ch-3-emerging-trends')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Introduction to Problem Solving', 'ch-4-introduction-to-problem-solving', 'Computer Science Class 11 — Chapter 4: Introduction to Problem Solving')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-introduction-to-problem-solving' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Introduction to Problem Solving', 'ch-4-introduction-to-problem-solving')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Getting Started with Python', 'ch-5-getting-started-with-python', 'Computer Science Class 11 — Chapter 5: Getting Started with Python')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-getting-started-with-python' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Getting Started with Python', 'ch-5-getting-started-with-python')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Flow of Control', 'ch-6-flow-of-control', 'Computer Science Class 11 — Chapter 6: Flow of Control')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-flow-of-control' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flow of Control', 'ch-6-flow-of-control')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Functions', 'ch-7-functions', 'Computer Science Class 11 — Chapter 7: Functions')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-functions' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Functions', 'ch-7-functions')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Strings', 'ch-8-strings', 'Computer Science Class 11 — Chapter 8: Strings')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-strings' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Strings', 'ch-8-strings')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Lists', 'ch-9-lists', 'Computer Science Class 11 — Chapter 9: Lists')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-lists' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Lists', 'ch-9-lists')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Tuples and Dictionaries', 'ch-10-tuples-and-dictionaries', 'Computer Science Class 11 — Chapter 10: Tuples and Dictionaries')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-tuples-and-dictionaries' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Tuples and Dictionaries', 'ch-10-tuples-and-dictionaries')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Societal Impact', 'ch-11-societal-impact', 'Computer Science Class 11 — Chapter 11: Societal Impact')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-societal-impact' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Societal Impact', 'ch-11-societal-impact')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: Informatics Practices (NCERT Informatics Practices Class XI) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Informatics Practices', 'informatics-practices', 'NCERT Informatics Practices Class XI', 'CBSE Code 065: All 8 NCERT chapters verified.', 11, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'informatics-practices' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Computer System', 'ch-1-computer-system', 'Informatics Practices Class 11 — Chapter 1: Computer System')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-computer-system' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Computer System', 'ch-1-computer-system')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Emerging Trends', 'ch-2-emerging-trends', 'Informatics Practices Class 11 — Chapter 2: Emerging Trends')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-emerging-trends' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Emerging Trends', 'ch-2-emerging-trends')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Brief Overview of Python', 'ch-3-brief-overview-of-python', 'Informatics Practices Class 11 — Chapter 3: Brief Overview of Python')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-brief-overview-of-python' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Brief Overview of Python', 'ch-3-brief-overview-of-python')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Working with Lists and Dictionaries', 'ch-4-working-with-lists-and-dictionaries', 'Informatics Practices Class 11 — Chapter 4: Working with Lists and Dictionaries')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-working-with-lists-and-dictionaries' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Working with Lists and Dictionaries', 'ch-4-working-with-lists-and-dictionaries')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Understanding Data', 'ch-5-understanding-data', 'Informatics Practices Class 11 — Chapter 5: Understanding Data')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-understanding-data' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Understanding Data', 'ch-5-understanding-data')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Introduction to NumPy', 'ch-6-introduction-to-numpy', 'Informatics Practices Class 11 — Chapter 6: Introduction to NumPy')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-introduction-to-numpy' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Introduction to NumPy', 'ch-6-introduction-to-numpy')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Database Concepts', 'ch-7-database-concepts', 'Informatics Practices Class 11 — Chapter 7: Database Concepts')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-database-concepts' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Database Concepts', 'ch-7-database-concepts')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Introduction to Structured Query Language (SQL)', 'ch-8-introduction-to-structured-query-language-sql', 'Informatics Practices Class 11 — Chapter 8: Introduction to Structured Query Language (SQL)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-introduction-to-structured-query-language-sql' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Introduction to Structured Query Language (SQL)', 'ch-8-introduction-to-structured-query-language-sql')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: History (Themes in World History (Rationalised)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'History', 'history', 'Themes in World History (Rationalised)', 'CBSE Code 027: All 7 active rationalised themes verified.', 12, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'history' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Writing and City Life', 'ch-1-writing-and-city-life', 'Themes in World History — Chapter 1: Writing and City Life')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-writing-and-city-life' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Writing and City Life', 'ch-1-writing-and-city-life')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'An Empire Across Three Continents', 'ch-2-an-empire-across-three-continents', 'Themes in World History — Chapter 2: An Empire Across Three Continents')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-an-empire-across-three-continents' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'An Empire Across Three Continents', 'ch-2-an-empire-across-three-continents')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Nomadic Empires', 'ch-3-nomadic-empires', 'Themes in World History — Chapter 3: Nomadic Empires')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-nomadic-empires' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Nomadic Empires', 'ch-3-nomadic-empires')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'The Three Orders', 'ch-4-the-three-orders', 'Themes in World History — Chapter 4: The Three Orders')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-the-three-orders' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The Three Orders', 'ch-4-the-three-orders')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Changing Cultural Traditions', 'ch-5-changing-cultural-traditions', 'Themes in World History — Chapter 5: Changing Cultural Traditions')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-changing-cultural-traditions' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Changing Cultural Traditions', 'ch-5-changing-cultural-traditions')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Displacing Indigenous Peoples', 'ch-6-displacing-indigenous-peoples', 'Themes in World History — Chapter 6: Displacing Indigenous Peoples')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-displacing-indigenous-peoples' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Displacing Indigenous Peoples', 'ch-6-displacing-indigenous-peoples')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Paths to Modernisation', 'ch-7-paths-to-modernisation', 'Themes in World History — Chapter 7: Paths to Modernisation')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-paths-to-modernisation' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Paths to Modernisation', 'ch-7-paths-to-modernisation')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: Geography (Fundamentals of Physical Geography & India: Physical Environment) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Geography', 'geography', 'Fundamentals of Physical Geography & India: Physical Environment', 'CBSE Code 029: Rationalised Part I (14 ch, excluding dropped Minerals/Life on Earth) + Part II (6 ch).', 13, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'geography' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Physical Geography: Geography as a Discipline', 'ch-1-physical-geography-geography-as-a-discipline', 'Geography Class 11 — Chapter 1: Physical Geography: Geography as a Discipline')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-physical-geography-geography-as-a-discipline' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Geography as a Discipline', 'ch-1-physical-geography-geography-as-a-discipline')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Physical Geography: The Origin and Evolution of the Earth', 'ch-2-physical-geography-the-origin-and-evolution-of-the-earth', 'Geography Class 11 — Chapter 2: Physical Geography: The Origin and Evolution of the Earth')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-physical-geography-the-origin-and-evolution-of-the-earth' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: The Origin and Evolution of the Earth', 'ch-2-physical-geography-the-origin-and-evolution-of-the-earth')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Physical Geography: Interior of the Earth', 'ch-3-physical-geography-interior-of-the-earth', 'Geography Class 11 — Chapter 3: Physical Geography: Interior of the Earth')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-physical-geography-interior-of-the-earth' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Interior of the Earth', 'ch-3-physical-geography-interior-of-the-earth')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Physical Geography: Distribution of Oceans and Continents', 'ch-4-physical-geography-distribution-of-oceans-and-continents', 'Geography Class 11 — Chapter 4: Physical Geography: Distribution of Oceans and Continents')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-physical-geography-distribution-of-oceans-and-continents' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Distribution of Oceans and Continents', 'ch-4-physical-geography-distribution-of-oceans-and-continents')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Physical Geography: Geomorphic Processes', 'ch-5-physical-geography-geomorphic-processes', 'Geography Class 11 — Chapter 5: Physical Geography: Geomorphic Processes')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-physical-geography-geomorphic-processes' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Geomorphic Processes', 'ch-5-physical-geography-geomorphic-processes')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Physical Geography: Landforms and their Evolution', 'ch-6-physical-geography-landforms-and-their-evolution', 'Geography Class 11 — Chapter 6: Physical Geography: Landforms and their Evolution')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-physical-geography-landforms-and-their-evolution' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Landforms and their Evolution', 'ch-6-physical-geography-landforms-and-their-evolution')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Physical Geography: Composition and Structure of Atmosphere', 'ch-7-physical-geography-composition-and-structure-of-atmosphere', 'Geography Class 11 — Chapter 7: Physical Geography: Composition and Structure of Atmosphere')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-physical-geography-composition-and-structure-of-atmosphere' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Composition and Structure of Atmosphere', 'ch-7-physical-geography-composition-and-structure-of-atmosphere')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Physical Geography: Solar Radiation, Heat Balance and Temperature', 'ch-8-physical-geography-solar-radiation-heat-balance-and-temperature', 'Geography Class 11 — Chapter 8: Physical Geography: Solar Radiation, Heat Balance and Temperature')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-physical-geography-solar-radiation-heat-balance-and-temperature' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Solar Radiation, Heat Balance and Temperature', 'ch-8-physical-geography-solar-radiation-heat-balance-and-temperature')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Physical Geography: Atmospheric Circulation and Weather Systems', 'ch-9-physical-geography-atmospheric-circulation-and-weather-systems', 'Geography Class 11 — Chapter 9: Physical Geography: Atmospheric Circulation and Weather Systems')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-physical-geography-atmospheric-circulation-and-weather-systems' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Atmospheric Circulation and Weather Systems', 'ch-9-physical-geography-atmospheric-circulation-and-weather-systems')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Physical Geography: Water in the Atmosphere', 'ch-10-physical-geography-water-in-the-atmosphere', 'Geography Class 11 — Chapter 10: Physical Geography: Water in the Atmosphere')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-physical-geography-water-in-the-atmosphere' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Water in the Atmosphere', 'ch-10-physical-geography-water-in-the-atmosphere')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Physical Geography: World Climate and Climate Change', 'ch-11-physical-geography-world-climate-and-climate-change', 'Geography Class 11 — Chapter 11: Physical Geography: World Climate and Climate Change')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-physical-geography-world-climate-and-climate-change' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: World Climate and Climate Change', 'ch-11-physical-geography-world-climate-and-climate-change')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Physical Geography: Water (Oceans)', 'ch-12-physical-geography-water-oceans', 'Geography Class 11 — Chapter 12: Physical Geography: Water (Oceans)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-physical-geography-water-oceans' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Water (Oceans)', 'ch-12-physical-geography-water-oceans')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Physical Geography: Movements of Ocean Water', 'ch-13-physical-geography-movements-of-ocean-water', 'Geography Class 11 — Chapter 13: Physical Geography: Movements of Ocean Water')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-physical-geography-movements-of-ocean-water' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Movements of Ocean Water', 'ch-13-physical-geography-movements-of-ocean-water')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Physical Geography: Biodiversity and Conservation', 'ch-14-physical-geography-biodiversity-and-conservation', 'Geography Class 11 — Chapter 14: Physical Geography: Biodiversity and Conservation')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-physical-geography-biodiversity-and-conservation' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Geography: Biodiversity and Conservation', 'ch-14-physical-geography-biodiversity-and-conservation')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'India Physical: India — Location', 'ch-15-india-physical-india-location', 'Geography Class 11 — Chapter 15: India Physical: India — Location')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-15-india-physical-india-location' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India Physical: India — Location', 'ch-15-india-physical-india-location')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'India Physical: Structure and Physiography', 'ch-16-india-physical-structure-and-physiography', 'Geography Class 11 — Chapter 16: India Physical: Structure and Physiography')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-16-india-physical-structure-and-physiography' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India Physical: Structure and Physiography', 'ch-16-india-physical-structure-and-physiography')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 17, 'India Physical: Drainage System', 'ch-17-india-physical-drainage-system', 'Geography Class 11 — Chapter 17: India Physical: Drainage System')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-17-india-physical-drainage-system' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India Physical: Drainage System', 'ch-17-india-physical-drainage-system')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 18, 'India Physical: Climate', 'ch-18-india-physical-climate', 'Geography Class 11 — Chapter 18: India Physical: Climate')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-18-india-physical-climate' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India Physical: Climate', 'ch-18-india-physical-climate')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 19, 'India Physical: Natural Vegetation', 'ch-19-india-physical-natural-vegetation', 'Geography Class 11 — Chapter 19: India Physical: Natural Vegetation')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-19-india-physical-natural-vegetation' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India Physical: Natural Vegetation', 'ch-19-india-physical-natural-vegetation')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 20, 'India Physical: Natural Hazards and Disasters', 'ch-20-india-physical-natural-hazards-and-disasters', 'Geography Class 11 — Chapter 20: India Physical: Natural Hazards and Disasters')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-20-india-physical-natural-hazards-and-disasters' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India Physical: Natural Hazards and Disasters', 'ch-20-india-physical-natural-hazards-and-disasters')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: Political Science (Indian Constitution at Work & Political Theory) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Political Science', 'political-science', 'Indian Constitution at Work & Political Theory', 'CBSE Code 028: Both Class 11 NCERT Political Science books verified.', 14, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'political-science' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Indian Constitution: Constitution — Why and How?', 'ch-1-indian-constitution-constitution-why-and-how', 'Political Science Class 11 — Chapter 1: Indian Constitution: Constitution — Why and How?')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-indian-constitution-constitution-why-and-how' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Constitution — Why and How?', 'ch-1-indian-constitution-constitution-why-and-how')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Indian Constitution: Rights in the Indian Constitution', 'ch-2-indian-constitution-rights-in-the-indian-constitution', 'Political Science Class 11 — Chapter 2: Indian Constitution: Rights in the Indian Constitution')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-indian-constitution-rights-in-the-indian-constitution' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Rights in the Indian Constitution', 'ch-2-indian-constitution-rights-in-the-indian-constitution')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Indian Constitution: Election and Representation', 'ch-3-indian-constitution-election-and-representation', 'Political Science Class 11 — Chapter 3: Indian Constitution: Election and Representation')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-indian-constitution-election-and-representation' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Election and Representation', 'ch-3-indian-constitution-election-and-representation')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Indian Constitution: Executive', 'ch-4-indian-constitution-executive', 'Political Science Class 11 — Chapter 4: Indian Constitution: Executive')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-indian-constitution-executive' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Executive', 'ch-4-indian-constitution-executive')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Indian Constitution: Legislature', 'ch-5-indian-constitution-legislature', 'Political Science Class 11 — Chapter 5: Indian Constitution: Legislature')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-indian-constitution-legislature' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Legislature', 'ch-5-indian-constitution-legislature')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Indian Constitution: Judiciary', 'ch-6-indian-constitution-judiciary', 'Political Science Class 11 — Chapter 6: Indian Constitution: Judiciary')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-indian-constitution-judiciary' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Judiciary', 'ch-6-indian-constitution-judiciary')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Indian Constitution: Federalism', 'ch-7-indian-constitution-federalism', 'Political Science Class 11 — Chapter 7: Indian Constitution: Federalism')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-indian-constitution-federalism' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Federalism', 'ch-7-indian-constitution-federalism')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Indian Constitution: Local Governments', 'ch-8-indian-constitution-local-governments', 'Political Science Class 11 — Chapter 8: Indian Constitution: Local Governments')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-indian-constitution-local-governments' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Local Governments', 'ch-8-indian-constitution-local-governments')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Indian Constitution: Constitution as a Living Document', 'ch-9-indian-constitution-constitution-as-a-living-document', 'Political Science Class 11 — Chapter 9: Indian Constitution: Constitution as a Living Document')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-indian-constitution-constitution-as-a-living-document' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: Constitution as a Living Document', 'ch-9-indian-constitution-constitution-as-a-living-document')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Indian Constitution: The Philosophy of the Constitution', 'ch-10-indian-constitution-the-philosophy-of-the-constitution', 'Political Science Class 11 — Chapter 10: Indian Constitution: The Philosophy of the Constitution')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-indian-constitution-the-philosophy-of-the-constitution' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Constitution: The Philosophy of the Constitution', 'ch-10-indian-constitution-the-philosophy-of-the-constitution')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Political Theory: An Introduction', 'ch-11-political-theory-an-introduction', 'Political Science Class 11 — Chapter 11: Political Theory: An Introduction')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-political-theory-an-introduction' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Political Theory: An Introduction', 'ch-11-political-theory-an-introduction')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Political Theory: Freedom', 'ch-12-political-theory-freedom', 'Political Science Class 11 — Chapter 12: Political Theory: Freedom')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-political-theory-freedom' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Political Theory: Freedom', 'ch-12-political-theory-freedom')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Political Theory: Equality', 'ch-13-political-theory-equality', 'Political Science Class 11 — Chapter 13: Political Theory: Equality')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-political-theory-equality' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Political Theory: Equality', 'ch-13-political-theory-equality')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Political Theory: Social Justice', 'ch-14-political-theory-social-justice', 'Political Science Class 11 — Chapter 14: Political Theory: Social Justice')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-political-theory-social-justice' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Political Theory: Social Justice', 'ch-14-political-theory-social-justice')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'Political Theory: Rights', 'ch-15-political-theory-rights', 'Political Science Class 11 — Chapter 15: Political Theory: Rights')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-15-political-theory-rights' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Political Theory: Rights', 'ch-15-political-theory-rights')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'Political Theory: Citizenship', 'ch-16-political-theory-citizenship', 'Political Science Class 11 — Chapter 16: Political Theory: Citizenship')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-16-political-theory-citizenship' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Political Theory: Citizenship', 'ch-16-political-theory-citizenship')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 17, 'Political Theory: Nationalism', 'ch-17-political-theory-nationalism', 'Political Science Class 11 — Chapter 17: Political Theory: Nationalism')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-17-political-theory-nationalism' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Political Theory: Nationalism', 'ch-17-political-theory-nationalism')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 18, 'Political Theory: Secularism', 'ch-18-political-theory-secularism', 'Political Science Class 11 — Chapter 18: Political Theory: Secularism')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-18-political-theory-secularism' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Political Theory: Secularism', 'ch-18-political-theory-secularism')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: Psychology (Introduction to Psychology (NCERT Class XI)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Psychology', 'psychology', 'Introduction to Psychology (NCERT Class XI)', 'CBSE Code 037: All 8 NCERT chapters verified.', 15, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'psychology' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'What is Psychology?', 'ch-1-what-is-psychology', 'Psychology Class 11 — Chapter 1: What is Psychology?')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-what-is-psychology' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'What is Psychology?', 'ch-1-what-is-psychology')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Methods of Enquiry in Psychology', 'ch-2-methods-of-enquiry-in-psychology', 'Psychology Class 11 — Chapter 2: Methods of Enquiry in Psychology')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-methods-of-enquiry-in-psychology' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Methods of Enquiry in Psychology', 'ch-2-methods-of-enquiry-in-psychology')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Human Development', 'ch-3-human-development', 'Psychology Class 11 — Chapter 3: Human Development')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-human-development' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Human Development', 'ch-3-human-development')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Sensory, Attentional and Perceptual Processes', 'ch-4-sensory-attentional-and-perceptual-processes', 'Psychology Class 11 — Chapter 4: Sensory, Attentional and Perceptual Processes')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-sensory-attentional-and-perceptual-processes' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Sensory, Attentional and Perceptual Processes', 'ch-4-sensory-attentional-and-perceptual-processes')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Learning', 'ch-5-learning', 'Psychology Class 11 — Chapter 5: Learning')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-learning' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Learning', 'ch-5-learning')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Human Memory', 'ch-6-human-memory', 'Psychology Class 11 — Chapter 6: Human Memory')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-human-memory' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Human Memory', 'ch-6-human-memory')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Thinking', 'ch-7-thinking', 'Psychology Class 11 — Chapter 7: Thinking')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-thinking' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Thinking', 'ch-7-thinking')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Motivation and Emotion', 'ch-8-motivation-and-emotion', 'Psychology Class 11 — Chapter 8: Motivation and Emotion')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-motivation-and-emotion' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Motivation and Emotion', 'ch-8-motivation-and-emotion')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: Sociology (Introducing Sociology & Understanding Society) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Sociology', 'sociology', 'Introducing Sociology & Understanding Society', 'CBSE Code 039: Introducing Sociology (5 ch) & Understanding Society (5 ch) verified.', 16, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'sociology' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Introducing Sociology: Sociology and Society', 'ch-1-introducing-sociology-sociology-and-society', 'Sociology Class 11 — Chapter 1: Introducing Sociology: Sociology and Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-introducing-sociology-sociology-and-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Introducing Sociology: Sociology and Society', 'ch-1-introducing-sociology-sociology-and-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Introducing Sociology: Terms, Concepts and their Use in Sociology', 'ch-2-introducing-sociology-terms-concepts-and-their-use-in-sociology', 'Sociology Class 11 — Chapter 2: Introducing Sociology: Terms, Concepts and their Use in Sociology')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-introducing-sociology-terms-concepts-and-their-use-in-sociology' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Introducing Sociology: Terms, Concepts and their Use in Sociology', 'ch-2-introducing-sociology-terms-concepts-and-their-use-in-sociology')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Introducing Sociology: Understanding Social Institutions', 'ch-3-introducing-sociology-understanding-social-institutions', 'Sociology Class 11 — Chapter 3: Introducing Sociology: Understanding Social Institutions')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-introducing-sociology-understanding-social-institutions' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Introducing Sociology: Understanding Social Institutions', 'ch-3-introducing-sociology-understanding-social-institutions')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Introducing Sociology: Culture and Socialisation', 'ch-4-introducing-sociology-culture-and-socialisation', 'Sociology Class 11 — Chapter 4: Introducing Sociology: Culture and Socialisation')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-introducing-sociology-culture-and-socialisation' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Introducing Sociology: Culture and Socialisation', 'ch-4-introducing-sociology-culture-and-socialisation')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Introducing Sociology: Doing Sociology — Research Methods', 'ch-5-introducing-sociology-doing-sociology-research-methods', 'Sociology Class 11 — Chapter 5: Introducing Sociology: Doing Sociology — Research Methods')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-introducing-sociology-doing-sociology-research-methods' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Introducing Sociology: Doing Sociology — Research Methods', 'ch-5-introducing-sociology-doing-sociology-research-methods')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Understanding Society: Social Structure, Stratification and Social Processes in Society', 'ch-6-understanding-society-social-structure-stratification-and-social-processes-in-society', 'Sociology Class 11 — Chapter 6: Understanding Society: Social Structure, Stratification and Social Processes in Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-understanding-society-social-structure-stratification-and-social-processes-in-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Understanding Society: Social Structure, Stratification and Social Processes in Society', 'ch-6-understanding-society-social-structure-stratification-and-social-processes-in-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Understanding Society: Social Change and Social Order in Rural and Urban Society', 'ch-7-understanding-society-social-change-and-social-order-in-rural-and-urban-society', 'Sociology Class 11 — Chapter 7: Understanding Society: Social Change and Social Order in Rural and Urban Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-understanding-society-social-change-and-social-order-in-rural-and-urban-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Understanding Society: Social Change and Social Order in Rural and Urban Society', 'ch-7-understanding-society-social-change-and-social-order-in-rural-and-urban-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Understanding Society: Environment and Society', 'ch-8-understanding-society-environment-and-society', 'Sociology Class 11 — Chapter 8: Understanding Society: Environment and Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-understanding-society-environment-and-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Understanding Society: Environment and Society', 'ch-8-understanding-society-environment-and-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Understanding Society: Introducing Western Sociologists', 'ch-9-understanding-society-introducing-western-sociologists', 'Sociology Class 11 — Chapter 9: Understanding Society: Introducing Western Sociologists')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-understanding-society-introducing-western-sociologists' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Understanding Society: Introducing Western Sociologists', 'ch-9-understanding-society-introducing-western-sociologists')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Understanding Society: Indian Sociologists', 'ch-10-understanding-society-indian-sociologists', 'Sociology Class 11 — Chapter 10: Understanding Society: Indian Sociologists')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-understanding-society-indian-sociologists' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Understanding Society: Indian Sociologists', 'ch-10-understanding-society-indian-sociologists')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 11 Subject: Applied Mathematics (CBSE Applied Mathematics Class XI (Code 241)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Applied Mathematics', 'applied-mathematics', 'CBSE Applied Mathematics Class XI (Code 241)', 'CBSE Code 241: All 8 core CBSE Applied Mathematics Class 11 units verified.', 17, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'applied-mathematics' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Numbers, Quantification and Numerical Applications', 'ch-1-numbers-quantification-and-numerical-applications', 'Applied Mathematics Class 11 — Chapter 1: Numbers, Quantification and Numerical Applications')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-numbers-quantification-and-numerical-applications' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Numbers, Quantification and Numerical Applications', 'ch-1-numbers-quantification-and-numerical-applications')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Algebra', 'ch-2-algebra', 'Applied Mathematics Class 11 — Chapter 2: Algebra')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-algebra' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Algebra', 'ch-2-algebra')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Mathematical and Logical Reasoning', 'ch-3-mathematical-and-logical-reasoning', 'Applied Mathematics Class 11 — Chapter 3: Mathematical and Logical Reasoning')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-mathematical-and-logical-reasoning' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Mathematical and Logical Reasoning', 'ch-3-mathematical-and-logical-reasoning')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Calculus', 'ch-4-calculus', 'Applied Mathematics Class 11 — Chapter 4: Calculus')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-calculus' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Calculus', 'ch-4-calculus')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Probability', 'ch-5-probability', 'Applied Mathematics Class 11 — Chapter 5: Probability')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-probability' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Probability', 'ch-5-probability')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Descriptive Statistics', 'ch-6-descriptive-statistics', 'Applied Mathematics Class 11 — Chapter 6: Descriptive Statistics')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-descriptive-statistics' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Descriptive Statistics', 'ch-6-descriptive-statistics')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Financial Mathematics Basics', 'ch-7-financial-mathematics-basics', 'Applied Mathematics Class 11 — Chapter 7: Financial Mathematics Basics')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-financial-mathematics-basics' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Financial Mathematics Basics', 'ch-7-financial-mathematics-basics')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Coordinate Geometry', 'ch-8-coordinate-geometry', 'Applied Mathematics Class 11 — Chapter 8: Coordinate Geometry')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-coordinate-geometry' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Coordinate Geometry', 'ch-8-coordinate-geometry')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -11200,9 +16188,9 @@ BEGIN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
 
-  -- Class 12 Subject: Economics (Introductory Microeconomics & Introductory Macroeconomics) [VERIFIED]
+  -- Class 12 Subject: Economics (Introductory Macroeconomics & Indian Economic Development) [VERIFIED]
   INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
-  VALUES (v_class_id, 'Economics', 'economics', 'Introductory Microeconomics & Introductory Macroeconomics', '9 chapters.', 5, true)
+  VALUES (v_class_id, 'Economics', 'economics', 'Introductory Macroeconomics & Indian Economic Development', 'CBSE Class 12 Economics Code 030 covers Introductory Macroeconomics (5 ch) and Indian Economic Development (8 ch).', 5, true)
   ON CONFLICT (class_id, slug) DO NOTHING
   RETURNING id INTO v_subject_id;
   IF v_subject_id IS NOT NULL THEN
@@ -11211,144 +16199,208 @@ BEGIN
     SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'economics' LIMIT 1;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 1, 'Introduction to Microeconomics', 'introduction-to-microeconomics-1', 'Economics Class 12 (Rationalised) — Chapter 1')
+  VALUES (v_subject_id, 1, 'National Income Accounting', 'national-income-accounting-1', 'Economics Class 12 (CBSE 2025–26) — Chapter 1')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'introduction-to-microeconomics-1' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'national-income-accounting-1' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Introduction to Microeconomics', 'introduction-to-microeconomics-1')
+  VALUES (v_chapter_id, 'National Income Accounting', 'national-income-accounting-1')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 2, 'Consumer''s Equilibrium and Demand', 'consumer-s-equilibrium-and-demand-2', 'Economics Class 12 (Rationalised) — Chapter 2')
+  VALUES (v_subject_id, 2, 'Money and Banking', 'money-and-banking-2', 'Economics Class 12 (CBSE 2025–26) — Chapter 2')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'consumer-s-equilibrium-and-demand-2' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'money-and-banking-2' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Consumer''s Equilibrium and Demand', 'consumer-s-equilibrium-and-demand-2')
+  VALUES (v_chapter_id, 'Money and Banking', 'money-and-banking-2')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 3, 'Producer Behaviour and Supply', 'producer-behaviour-and-supply-3', 'Economics Class 12 (Rationalised) — Chapter 3')
+  VALUES (v_subject_id, 3, 'Determination of Income and Employment', 'determination-of-income-and-employment-3', 'Economics Class 12 (CBSE 2025–26) — Chapter 3')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'producer-behaviour-and-supply-3' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'determination-of-income-and-employment-3' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Producer Behaviour and Supply', 'producer-behaviour-and-supply-3')
+  VALUES (v_chapter_id, 'Determination of Income and Employment', 'determination-of-income-and-employment-3')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 4, 'Forms of Market and Price Determination under Perfect Competition', 'forms-of-market-and-price-determination-under-perfect-competition-4', 'Economics Class 12 (Rationalised) — Chapter 4')
+  VALUES (v_subject_id, 4, 'Government Budget and the Economy', 'government-budget-and-the-economy-4', 'Economics Class 12 (CBSE 2025–26) — Chapter 4')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'forms-of-market-and-price-determination-under-perfect-competition-4' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'government-budget-and-the-economy-4' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Forms of Market and Price Determination under Perfect Competition', 'forms-of-market-and-price-determination-under-perfect-competition-4')
+  VALUES (v_chapter_id, 'Government Budget and the Economy', 'government-budget-and-the-economy-4')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 5, 'National Income Accounting', 'national-income-accounting-5', 'Economics Class 12 (Rationalised) — Chapter 5')
+  VALUES (v_subject_id, 5, 'Balance of Payments', 'balance-of-payments-5', 'Economics Class 12 (CBSE 2025–26) — Chapter 5')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'national-income-accounting-5' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'balance-of-payments-5' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'National Income Accounting', 'national-income-accounting-5')
+  VALUES (v_chapter_id, 'Balance of Payments', 'balance-of-payments-5')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 6, 'Money and Banking', 'money-and-banking-6', 'Economics Class 12 (Rationalised) — Chapter 6')
+  VALUES (v_subject_id, 6, 'Indian Economy on the Eve of Independence', 'indian-economy-on-the-eve-of-independence-6', 'Economics Class 12 (CBSE 2025–26) — Chapter 6')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'money-and-banking-6' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'indian-economy-on-the-eve-of-independence-6' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Money and Banking', 'money-and-banking-6')
+  VALUES (v_chapter_id, 'Indian Economy on the Eve of Independence', 'indian-economy-on-the-eve-of-independence-6')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 7, 'Determination of Income and Employment', 'determination-of-income-and-employment-7', 'Economics Class 12 (Rationalised) — Chapter 7')
+  VALUES (v_subject_id, 7, 'Indian Economy (1950–1990)', 'indian-economy-1950-1990-7', 'Economics Class 12 (CBSE 2025–26) — Chapter 7')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'determination-of-income-and-employment-7' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'indian-economy-1950-1990-7' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Determination of Income and Employment', 'determination-of-income-and-employment-7')
+  VALUES (v_chapter_id, 'Indian Economy (1950–1990)', 'indian-economy-1950-1990-7')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 8, 'Government Budget and the Economy', 'government-budget-and-the-economy-8', 'Economics Class 12 (Rationalised) — Chapter 8')
+  VALUES (v_subject_id, 8, 'Liberalisation, Privatisation and Globalisation: An Appraisal', 'liberalisation-privatisation-and-globalisation-an-appraisal-8', 'Economics Class 12 (CBSE 2025–26) — Chapter 8')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'government-budget-and-the-economy-8' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'liberalisation-privatisation-and-globalisation-an-appraisal-8' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Government Budget and the Economy', 'government-budget-and-the-economy-8')
+  VALUES (v_chapter_id, 'Liberalisation, Privatisation and Globalisation: An Appraisal', 'liberalisation-privatisation-and-globalisation-an-appraisal-8')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
   END IF;
   INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
-  VALUES (v_subject_id, 9, 'Balance of Payments', 'balance-of-payments-9', 'Economics Class 12 (Rationalised) — Chapter 9')
+  VALUES (v_subject_id, 9, 'Human Capital Formation in India', 'human-capital-formation-in-india-9', 'Economics Class 12 (CBSE 2025–26) — Chapter 9')
   ON CONFLICT (subject_id, slug) DO NOTHING
   RETURNING id INTO v_chapter_id;
   IF v_chapter_id IS NOT NULL THEN
     INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
   ELSE
-    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'balance-of-payments-9' LIMIT 1;
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'human-capital-formation-in-india-9' LIMIT 1;
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
-  VALUES (v_chapter_id, 'Balance of Payments', 'balance-of-payments-9')
+  VALUES (v_chapter_id, 'Human Capital Formation in India', 'human-capital-formation-in-india-9')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Rural Development', 'rural-development-10', 'Economics Class 12 (CBSE 2025–26) — Chapter 10')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'rural-development-10' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Rural Development', 'rural-development-10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Employment: Growth, Informalisation and Other Issues', 'employment-growth-informalisation-and-other-issues-11', 'Economics Class 12 (CBSE 2025–26) — Chapter 11')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'employment-growth-informalisation-and-other-issues-11' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Employment: Growth, Informalisation and Other Issues', 'employment-growth-informalisation-and-other-issues-11')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Environment and Sustainable Development', 'environment-and-sustainable-development-12', 'Economics Class 12 (CBSE 2025–26) — Chapter 12')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'environment-and-sustainable-development-12' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Environment and Sustainable Development', 'environment-and-sustainable-development-12')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Comparative Development Experiences of India and its Neighbours', 'comparative-development-experiences-of-india-and-its-neighbours-13', 'Economics Class 12 (CBSE 2025–26) — Chapter 13')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'comparative-development-experiences-of-india-and-its-neighbours-13' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Comparative Development Experiences of India and its Neighbours', 'comparative-development-experiences-of-india-and-its-neighbours-13')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN
@@ -11723,6 +16775,2367 @@ BEGIN
   END IF;
   INSERT INTO public.topics (chapter_id, name, slug)
   VALUES (v_chapter_id, 'Cash Flow Statement', 'cash-flow-statement-10')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: English Core (Flamingo & Vistas (Rationalised)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'English Core', 'english-core', 'Flamingo & Vistas (Rationalised)', 'CBSE Code 301: Flamingo Prose (8), Flamingo Poetry (5), Vistas (6) verified.', 8, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'english-core' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Flamingo: The Last Lesson', 'ch-1-flamingo-the-last-lesson', 'English Core Class 12 — Chapter 1: Flamingo: The Last Lesson')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-flamingo-the-last-lesson' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo: The Last Lesson', 'ch-1-flamingo-the-last-lesson')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Flamingo: Lost Spring', 'ch-2-flamingo-lost-spring', 'English Core Class 12 — Chapter 2: Flamingo: Lost Spring')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-flamingo-lost-spring' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo: Lost Spring', 'ch-2-flamingo-lost-spring')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Flamingo: Deep Water', 'ch-3-flamingo-deep-water', 'English Core Class 12 — Chapter 3: Flamingo: Deep Water')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-flamingo-deep-water' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo: Deep Water', 'ch-3-flamingo-deep-water')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Flamingo: The Rattrap', 'ch-4-flamingo-the-rattrap', 'English Core Class 12 — Chapter 4: Flamingo: The Rattrap')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-flamingo-the-rattrap' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo: The Rattrap', 'ch-4-flamingo-the-rattrap')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Flamingo: Indigo', 'ch-5-flamingo-indigo', 'English Core Class 12 — Chapter 5: Flamingo: Indigo')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-flamingo-indigo' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo: Indigo', 'ch-5-flamingo-indigo')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Flamingo: Poets and Pancakes', 'ch-6-flamingo-poets-and-pancakes', 'English Core Class 12 — Chapter 6: Flamingo: Poets and Pancakes')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-flamingo-poets-and-pancakes' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo: Poets and Pancakes', 'ch-6-flamingo-poets-and-pancakes')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Flamingo: The Interview', 'ch-7-flamingo-the-interview', 'English Core Class 12 — Chapter 7: Flamingo: The Interview')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-flamingo-the-interview' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo: The Interview', 'ch-7-flamingo-the-interview')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Flamingo: Going Places', 'ch-8-flamingo-going-places', 'English Core Class 12 — Chapter 8: Flamingo: Going Places')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-flamingo-going-places' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo: Going Places', 'ch-8-flamingo-going-places')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Flamingo Poetry: My Mother at Sixty-six', 'ch-9-flamingo-poetry-my-mother-at-sixty-six', 'English Core Class 12 — Chapter 9: Flamingo Poetry: My Mother at Sixty-six')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-flamingo-poetry-my-mother-at-sixty-six' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo Poetry: My Mother at Sixty-six', 'ch-9-flamingo-poetry-my-mother-at-sixty-six')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Flamingo Poetry: Keeping Quiet', 'ch-10-flamingo-poetry-keeping-quiet', 'English Core Class 12 — Chapter 10: Flamingo Poetry: Keeping Quiet')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-flamingo-poetry-keeping-quiet' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo Poetry: Keeping Quiet', 'ch-10-flamingo-poetry-keeping-quiet')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Flamingo Poetry: A Thing of Beauty', 'ch-11-flamingo-poetry-a-thing-of-beauty', 'English Core Class 12 — Chapter 11: Flamingo Poetry: A Thing of Beauty')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-flamingo-poetry-a-thing-of-beauty' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo Poetry: A Thing of Beauty', 'ch-11-flamingo-poetry-a-thing-of-beauty')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Flamingo Poetry: A Roadside Stand', 'ch-12-flamingo-poetry-a-roadside-stand', 'English Core Class 12 — Chapter 12: Flamingo Poetry: A Roadside Stand')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-flamingo-poetry-a-roadside-stand' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo Poetry: A Roadside Stand', 'ch-12-flamingo-poetry-a-roadside-stand')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Flamingo Poetry: Aunt Jennifer''s Tigers', 'ch-13-flamingo-poetry-aunt-jennifer-s-tigers', 'English Core Class 12 — Chapter 13: Flamingo Poetry: Aunt Jennifer''s Tigers')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-flamingo-poetry-aunt-jennifer-s-tigers' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Flamingo Poetry: Aunt Jennifer''s Tigers', 'ch-13-flamingo-poetry-aunt-jennifer-s-tigers')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Vistas: The Third Level', 'ch-14-vistas-the-third-level', 'English Core Class 12 — Chapter 14: Vistas: The Third Level')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-vistas-the-third-level' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Vistas: The Third Level', 'ch-14-vistas-the-third-level')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'Vistas: The Tiger King', 'ch-15-vistas-the-tiger-king', 'English Core Class 12 — Chapter 15: Vistas: The Tiger King')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-15-vistas-the-tiger-king' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Vistas: The Tiger King', 'ch-15-vistas-the-tiger-king')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'Vistas: Journey to the End of the Earth', 'ch-16-vistas-journey-to-the-end-of-the-earth', 'English Core Class 12 — Chapter 16: Vistas: Journey to the End of the Earth')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-16-vistas-journey-to-the-end-of-the-earth' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Vistas: Journey to the End of the Earth', 'ch-16-vistas-journey-to-the-end-of-the-earth')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 17, 'Vistas: The Enemy', 'ch-17-vistas-the-enemy', 'English Core Class 12 — Chapter 17: Vistas: The Enemy')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-17-vistas-the-enemy' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Vistas: The Enemy', 'ch-17-vistas-the-enemy')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 18, 'Vistas: On the Face of It', 'ch-18-vistas-on-the-face-of-it', 'English Core Class 12 — Chapter 18: Vistas: On the Face of It')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-18-vistas-on-the-face-of-it' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Vistas: On the Face of It', 'ch-18-vistas-on-the-face-of-it')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 19, 'Vistas: Memories of Childhood', 'ch-19-vistas-memories-of-childhood', 'English Core Class 12 — Chapter 19: Vistas: Memories of Childhood')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-19-vistas-memories-of-childhood' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Vistas: Memories of Childhood', 'ch-19-vistas-memories-of-childhood')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Hindi Core (Aroh Part 2 & Vitan Part 2 (आरोह व वितान भाग-2)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Hindi Core', 'hindi-core', 'Aroh Part 2 & Vitan Part 2 (आरोह व वितान भाग-2)', 'CBSE Code 302: Excludes dropped chapters (Saharsh Sweekara Hai, Charlie Chaplin, Namak, Diary ke Panne).', 9, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'hindi-core' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'आत्मपरिचय / एक गीत — हरिवंश राय बच्चन', 'hin12-aatmaparichay', 'Hindi Core Class 12 — Chapter 1: आत्मपरिचय / एक गीत — हरिवंश राय बच्चन')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-aatmaparichay' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'आत्मपरिचय / एक गीत — हरिवंश राय बच्चन', 'hin12-aatmaparichay')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'पतंग — आलोक धन्वा (Patang)', 'hin12-patang', 'Hindi Core Class 12 — Chapter 2: पतंग — आलोक धन्वा (Patang)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-patang' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'पतंग — आलोक धन्वा (Patang)', 'hin12-patang')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'कविता के बहाने / बात सीधी थी पर — कुँवर नारायण', 'hin12-kavita-ke-bahane', 'Hindi Core Class 12 — Chapter 3: कविता के बहाने / बात सीधी थी पर — कुँवर नारायण')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-kavita-ke-bahane' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कविता के बहाने / बात सीधी थी पर — कुँवर नारायण', 'hin12-kavita-ke-bahane')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'कैमरे में बंद अपाहिज — रघुवीर सहाय', 'hin12-camere-mein-band', 'Hindi Core Class 12 — Chapter 4: कैमरे में बंद अपाहिज — रघुवीर सहाय')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-camere-mein-band' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कैमरे में बंद अपाहिज — रघुवीर सहाय', 'hin12-camere-mein-band')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'उषा — शमशेर बहादुर सिंह (Usha)', 'hin12-usha', 'Hindi Core Class 12 — Chapter 5: उषा — शमशेर बहादुर सिंह (Usha)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-usha' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'उषा — शमशेर बहादुर सिंह (Usha)', 'hin12-usha')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'बादल राग — सूर्यकांत त्रिपाठी ''निराला'' (Badal Raag)', 'hin12-badal-raag', 'Hindi Core Class 12 — Chapter 6: बादल राग — सूर्यकांत त्रिपाठी ''निराला'' (Badal Raag)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-badal-raag' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'बादल राग — सूर्यकांत त्रिपाठी ''निराला'' (Badal Raag)', 'hin12-badal-raag')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'कवितावली / लक्ष्मण-मूर्च्छा और राम का विलाप — तुलसीदास', 'hin12-kavitavali', 'Hindi Core Class 12 — Chapter 7: कवितावली / लक्ष्मण-मूर्च्छा और राम का विलाप — तुलसीदास')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-kavitavali' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'कवितावली / लक्ष्मण-मूर्च्छा और राम का विलाप — तुलसीदास', 'hin12-kavitavali')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'रुबाइयाँ — फ़िराक गोरखपुरी (Rubaiyan)', 'hin12-rubaiyan', 'Hindi Core Class 12 — Chapter 8: रुबाइयाँ — फ़िराक गोरखपुरी (Rubaiyan)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-rubaiyan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'रुबाइयाँ — फ़िराक गोरखपुरी (Rubaiyan)', 'hin12-rubaiyan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'छोटा मेरा खेत / बगुलों के पंख — उमाशंकर जोशी', 'hin12-chhota-mera-khet', 'Hindi Core Class 12 — Chapter 9: छोटा मेरा खेत / बगुलों के पंख — उमाशंकर जोशी')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-chhota-mera-khet' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'छोटा मेरा खेत / बगुलों के पंख — उमाशंकर जोशी', 'hin12-chhota-mera-khet')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'भक्तिन — महादेवी वर्मा (Bhaktin)', 'hin12-bhaktin', 'Hindi Core Class 12 — Chapter 10: भक्तिन — महादेवी वर्मा (Bhaktin)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-bhaktin' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'भक्तिन — महादेवी वर्मा (Bhaktin)', 'hin12-bhaktin')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'बाज़ार दर्शन — जैनेंद्र कुमार (Bazaar Darshan)', 'hin12-bazaar-darshan', 'Hindi Core Class 12 — Chapter 11: बाज़ार दर्शन — जैनेंद्र कुमार (Bazaar Darshan)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-bazaar-darshan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'बाज़ार दर्शन — जैनेंद्र कुमार (Bazaar Darshan)', 'hin12-bazaar-darshan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'काले मेघा पानी दे — धर्मवीर भारती', 'hin12-kaale-megha', 'Hindi Core Class 12 — Chapter 12: काले मेघा पानी दे — धर्मवीर भारती')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-kaale-megha' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'काले मेघा पानी दे — धर्मवीर भारती', 'hin12-kaale-megha')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'पहलवान की ढोलक — फणीश्वरनाथ रेणु', 'hin12-pahalwan-ki-dholak', 'Hindi Core Class 12 — Chapter 13: पहलवान की ढोलक — फणीश्वरनाथ रेणु')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-pahalwan-ki-dholak' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'पहलवान की ढोलक — फणीश्वरनाथ रेणु', 'hin12-pahalwan-ki-dholak')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'शिरीष के फूल — हजारीप्रसाद द्विवेदी', 'hin12-shirish-ke-phool', 'Hindi Core Class 12 — Chapter 14: शिरीष के फूल — हजारीप्रसाद द्विवेदी')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-shirish-ke-phool' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'शिरीष के फूल — हजारीप्रसाद द्विवेदी', 'hin12-shirish-ke-phool')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'श्रम विभाजन और जाति-प्रथा — भीमराव अंबेडकर', 'hin12-shram-vibhajan', 'Hindi Core Class 12 — Chapter 15: श्रम विभाजन और जाति-प्रथा — भीमराव अंबेडकर')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-shram-vibhajan' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'श्रम विभाजन और जाति-प्रथा — भीमराव अंबेडकर', 'hin12-shram-vibhajan')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'सिल्वर वेडिंग — वितान (Silver Wedding)', 'hin12-vitan-silver-wedding', 'Hindi Core Class 12 — Chapter 16: सिल्वर वेडिंग — वितान (Silver Wedding)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-vitan-silver-wedding' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'सिल्वर वेडिंग — वितान (Silver Wedding)', 'hin12-vitan-silver-wedding')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 17, 'जूझ — वितान (Joojh)', 'hin12-vitan-joojh', 'Hindi Core Class 12 — Chapter 17: जूझ — वितान (Joojh)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-vitan-joojh' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'जूझ — वितान (Joojh)', 'hin12-vitan-joojh')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 18, 'अतीत में दबे पाँव — वितान (Ateet Mein Dabe Paon)', 'hin12-vitan-ateet', 'Hindi Core Class 12 — Chapter 18: अतीत में दबे पाँव — वितान (Ateet Mein Dabe Paon)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'hin12-vitan-ateet' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'अतीत में दबे पाँव — वितान (Ateet Mein Dabe Paon)', 'hin12-vitan-ateet')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Computer Science (NCERT Computer Science Class XII) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Computer Science', 'computer-science', 'NCERT Computer Science Class XII', 'CBSE Code 083: All 13 NCERT Class 12 Computer Science chapters verified.', 10, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'computer-science' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Exception Handling in Python', 'ch-1-exception-handling-in-python', 'Computer Science Class 12 — Chapter 1: Exception Handling in Python')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-exception-handling-in-python' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Exception Handling in Python', 'ch-1-exception-handling-in-python')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'File Handling in Python', 'ch-2-file-handling-in-python', 'Computer Science Class 12 — Chapter 2: File Handling in Python')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-file-handling-in-python' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'File Handling in Python', 'ch-2-file-handling-in-python')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Stack', 'ch-3-stack', 'Computer Science Class 12 — Chapter 3: Stack')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-stack' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Stack', 'ch-3-stack')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Queue', 'ch-4-queue', 'Computer Science Class 12 — Chapter 4: Queue')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-queue' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Queue', 'ch-4-queue')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Sorting', 'ch-5-sorting', 'Computer Science Class 12 — Chapter 5: Sorting')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-sorting' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Sorting', 'ch-5-sorting')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Searching', 'ch-6-searching', 'Computer Science Class 12 — Chapter 6: Searching')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-searching' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Searching', 'ch-6-searching')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Understanding Data', 'ch-7-understanding-data', 'Computer Science Class 12 — Chapter 7: Understanding Data')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-understanding-data' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Understanding Data', 'ch-7-understanding-data')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Database Concepts', 'ch-8-database-concepts', 'Computer Science Class 12 — Chapter 8: Database Concepts')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-database-concepts' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Database Concepts', 'ch-8-database-concepts')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Structured Query Language (SQL)', 'ch-9-structured-query-language-sql', 'Computer Science Class 12 — Chapter 9: Structured Query Language (SQL)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-structured-query-language-sql' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Structured Query Language (SQL)', 'ch-9-structured-query-language-sql')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Computer Networks', 'ch-10-computer-networks', 'Computer Science Class 12 — Chapter 10: Computer Networks')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-computer-networks' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Computer Networks', 'ch-10-computer-networks')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Data Communication', 'ch-11-data-communication', 'Computer Science Class 12 — Chapter 11: Data Communication')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-data-communication' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Data Communication', 'ch-11-data-communication')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Security Aspects', 'ch-12-security-aspects', 'Computer Science Class 12 — Chapter 12: Security Aspects')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-security-aspects' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Security Aspects', 'ch-12-security-aspects')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Project Based Learning', 'ch-13-project-based-learning', 'Computer Science Class 12 — Chapter 13: Project Based Learning')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-project-based-learning' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Project Based Learning', 'ch-13-project-based-learning')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Informatics Practices (NCERT Informatics Practices Class XII) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Informatics Practices', 'informatics-practices', 'NCERT Informatics Practices Class XII', 'CBSE Code 065: All 7 NCERT Class 12 IP chapters verified.', 11, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'informatics-practices' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Querying and SQL Functions', 'ch-1-querying-and-sql-functions', 'Informatics Practices Class 12 — Chapter 1: Querying and SQL Functions')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-querying-and-sql-functions' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Querying and SQL Functions', 'ch-1-querying-and-sql-functions')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Data Handling Using Pandas – I', 'ch-2-data-handling-using-pandas-i', 'Informatics Practices Class 12 — Chapter 2: Data Handling Using Pandas – I')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-data-handling-using-pandas-i' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Data Handling Using Pandas – I', 'ch-2-data-handling-using-pandas-i')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Data Handling Using Pandas – II', 'ch-3-data-handling-using-pandas-ii', 'Informatics Practices Class 12 — Chapter 3: Data Handling Using Pandas – II')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-data-handling-using-pandas-ii' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Data Handling Using Pandas – II', 'ch-3-data-handling-using-pandas-ii')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Plotting Data Using Matplotlib', 'ch-4-plotting-data-using-matplotlib', 'Informatics Practices Class 12 — Chapter 4: Plotting Data Using Matplotlib')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-plotting-data-using-matplotlib' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Plotting Data Using Matplotlib', 'ch-4-plotting-data-using-matplotlib')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Internet and Web', 'ch-5-internet-and-web', 'Informatics Practices Class 12 — Chapter 5: Internet and Web')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-internet-and-web' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Internet and Web', 'ch-5-internet-and-web')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Societal Impacts', 'ch-6-societal-impacts', 'Informatics Practices Class 12 — Chapter 6: Societal Impacts')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-societal-impacts' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Societal Impacts', 'ch-6-societal-impacts')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Project Based Learning', 'ch-7-project-based-learning', 'Informatics Practices Class 12 — Chapter 7: Project Based Learning')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-project-based-learning' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Project Based Learning', 'ch-7-project-based-learning')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: History (Themes in Indian History Parts I, II & III) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'History', 'history', 'Themes in Indian History Parts I, II & III', 'CBSE Code 027: Rationalised 12 Themes across Parts I, II & III verified.', 12, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'history' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Bricks, Beads and Bones — The Harappan Civilisation', 'ch-1-bricks-beads-and-bones-the-harappan-civilisation', 'Themes in Indian History — Chapter 1: Bricks, Beads and Bones — The Harappan Civilisation')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-bricks-beads-and-bones-the-harappan-civilisation' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Bricks, Beads and Bones — The Harappan Civilisation', 'ch-1-bricks-beads-and-bones-the-harappan-civilisation')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Kings, Farmers and Towns — Early States and Economies', 'ch-2-kings-farmers-and-towns-early-states-and-economies', 'Themes in Indian History — Chapter 2: Kings, Farmers and Towns — Early States and Economies')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-kings-farmers-and-towns-early-states-and-economies' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Kings, Farmers and Towns — Early States and Economies', 'ch-2-kings-farmers-and-towns-early-states-and-economies')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Kinship, Caste and Class — Early Societies', 'ch-3-kinship-caste-and-class-early-societies', 'Themes in Indian History — Chapter 3: Kinship, Caste and Class — Early Societies')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-kinship-caste-and-class-early-societies' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Kinship, Caste and Class — Early Societies', 'ch-3-kinship-caste-and-class-early-societies')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Thinkers, Beliefs and Buildings — Cultural Developments', 'ch-4-thinkers-beliefs-and-buildings-cultural-developments', 'Themes in Indian History — Chapter 4: Thinkers, Beliefs and Buildings — Cultural Developments')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-thinkers-beliefs-and-buildings-cultural-developments' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Thinkers, Beliefs and Buildings — Cultural Developments', 'ch-4-thinkers-beliefs-and-buildings-cultural-developments')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Through the Eyes of Travellers — Perceptions of Society', 'ch-5-through-the-eyes-of-travellers-perceptions-of-society', 'Themes in Indian History — Chapter 5: Through the Eyes of Travellers — Perceptions of Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-through-the-eyes-of-travellers-perceptions-of-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Through the Eyes of Travellers — Perceptions of Society', 'ch-5-through-the-eyes-of-travellers-perceptions-of-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Bhakti-Sufi Traditions — Changes in Religious Beliefs and Devotional Texts', 'ch-6-bhakti-sufi-traditions-changes-in-religious-beliefs-and-devotional-texts', 'Themes in Indian History — Chapter 6: Bhakti-Sufi Traditions — Changes in Religious Beliefs and Devotional Texts')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-bhakti-sufi-traditions-changes-in-religious-beliefs-and-devotional-texts' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Bhakti-Sufi Traditions — Changes in Religious Beliefs and Devotional Texts', 'ch-6-bhakti-sufi-traditions-changes-in-religious-beliefs-and-devotional-texts')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'An Imperial Capital: Vijayanagara', 'ch-7-an-imperial-capital-vijayanagara', 'Themes in Indian History — Chapter 7: An Imperial Capital: Vijayanagara')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-an-imperial-capital-vijayanagara' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'An Imperial Capital: Vijayanagara', 'ch-7-an-imperial-capital-vijayanagara')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Peasants, Zamindars and the State — Agrarian Society and the Mughal Empire', 'ch-8-peasants-zamindars-and-the-state-agrarian-society-and-the-mughal-empire', 'Themes in Indian History — Chapter 8: Peasants, Zamindars and the State — Agrarian Society and the Mughal Empire')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-peasants-zamindars-and-the-state-agrarian-society-and-the-mughal-empire' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Peasants, Zamindars and the State — Agrarian Society and the Mughal Empire', 'ch-8-peasants-zamindars-and-the-state-agrarian-society-and-the-mughal-empire')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Colonialism and the Countryside — Exploring Official Archives', 'ch-9-colonialism-and-the-countryside-exploring-official-archives', 'Themes in Indian History — Chapter 9: Colonialism and the Countryside — Exploring Official Archives')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-colonialism-and-the-countryside-exploring-official-archives' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Colonialism and the Countryside — Exploring Official Archives', 'ch-9-colonialism-and-the-countryside-exploring-official-archives')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Rebels and the Raj — The Revolt of 1857 and Its Representations', 'ch-10-rebels-and-the-raj-the-revolt-of-1857-and-its-representations', 'Themes in Indian History — Chapter 10: Rebels and the Raj — The Revolt of 1857 and Its Representations')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-rebels-and-the-raj-the-revolt-of-1857-and-its-representations' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Rebels and the Raj — The Revolt of 1857 and Its Representations', 'ch-10-rebels-and-the-raj-the-revolt-of-1857-and-its-representations')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Mahatma Gandhi and the Nationalist Movement — Civil Disobedience and Beyond', 'ch-11-mahatma-gandhi-and-the-nationalist-movement-civil-disobedience-and-beyond', 'Themes in Indian History — Chapter 11: Mahatma Gandhi and the Nationalist Movement — Civil Disobedience and Beyond')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-mahatma-gandhi-and-the-nationalist-movement-civil-disobedience-and-beyond' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Mahatma Gandhi and the Nationalist Movement — Civil Disobedience and Beyond', 'ch-11-mahatma-gandhi-and-the-nationalist-movement-civil-disobedience-and-beyond')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Framing the Constitution — The Beginning of a New Era', 'ch-12-framing-the-constitution-the-beginning-of-a-new-era', 'Themes in Indian History — Chapter 12: Framing the Constitution — The Beginning of a New Era')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-framing-the-constitution-the-beginning-of-a-new-era' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Framing the Constitution — The Beginning of a New Era', 'ch-12-framing-the-constitution-the-beginning-of-a-new-era')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Geography (Fundamentals of Human Geography & India: People and Economy) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Geography', 'geography', 'Fundamentals of Human Geography & India: People and Economy', 'CBSE Code 029: Active rationalised Human Geography (8 ch) + India People & Economy (9 ch).', 13, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'geography' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Human Geography: Nature and Scope', 'ch-1-human-geography-nature-and-scope', 'Geography Class 12 — Chapter 1: Human Geography: Nature and Scope')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-human-geography-nature-and-scope' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Human Geography: Nature and Scope', 'ch-1-human-geography-nature-and-scope')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'The World Population: Distribution, Density and Growth', 'ch-2-the-world-population-distribution-density-and-growth', 'Geography Class 12 — Chapter 2: The World Population: Distribution, Density and Growth')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-the-world-population-distribution-density-and-growth' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'The World Population: Distribution, Density and Growth', 'ch-2-the-world-population-distribution-density-and-growth')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Human Development', 'ch-3-human-development', 'Geography Class 12 — Chapter 3: Human Development')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-human-development' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Human Development', 'ch-3-human-development')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Primary Activities', 'ch-4-primary-activities', 'Geography Class 12 — Chapter 4: Primary Activities')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-primary-activities' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Primary Activities', 'ch-4-primary-activities')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Secondary Activities', 'ch-5-secondary-activities', 'Geography Class 12 — Chapter 5: Secondary Activities')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-secondary-activities' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Secondary Activities', 'ch-5-secondary-activities')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Tertiary and Quaternary Activities', 'ch-6-tertiary-and-quaternary-activities', 'Geography Class 12 — Chapter 6: Tertiary and Quaternary Activities')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-tertiary-and-quaternary-activities' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Tertiary and Quaternary Activities', 'ch-6-tertiary-and-quaternary-activities')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Transport and Communication', 'ch-7-transport-and-communication', 'Geography Class 12 — Chapter 7: Transport and Communication')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-transport-and-communication' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Transport and Communication', 'ch-7-transport-and-communication')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'International Trade', 'ch-8-international-trade', 'Geography Class 12 — Chapter 8: International Trade')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-international-trade' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'International Trade', 'ch-8-international-trade')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'India: Population — Distribution, Density, Growth and Composition', 'ch-9-india-population-distribution-density-growth-and-composition', 'Geography Class 12 — Chapter 9: India: Population — Distribution, Density, Growth and Composition')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-india-population-distribution-density-growth-and-composition' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: Population — Distribution, Density, Growth and Composition', 'ch-9-india-population-distribution-density-growth-and-composition')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'India: Human Settlements', 'ch-10-india-human-settlements', 'Geography Class 12 — Chapter 10: India: Human Settlements')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-india-human-settlements' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: Human Settlements', 'ch-10-india-human-settlements')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'India: Land Resources and Agriculture', 'ch-11-india-land-resources-and-agriculture', 'Geography Class 12 — Chapter 11: India: Land Resources and Agriculture')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-india-land-resources-and-agriculture' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: Land Resources and Agriculture', 'ch-11-india-land-resources-and-agriculture')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'India: Water Resources', 'ch-12-india-water-resources', 'Geography Class 12 — Chapter 12: India: Water Resources')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-india-water-resources' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: Water Resources', 'ch-12-india-water-resources')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'India: Mineral and Energy Resources', 'ch-13-india-mineral-and-energy-resources', 'Geography Class 12 — Chapter 13: India: Mineral and Energy Resources')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-india-mineral-and-energy-resources' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: Mineral and Energy Resources', 'ch-13-india-mineral-and-energy-resources')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'India: Planning and Sustainable Development in Indian Context', 'ch-14-india-planning-and-sustainable-development-in-indian-context', 'Geography Class 12 — Chapter 14: India: Planning and Sustainable Development in Indian Context')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-india-planning-and-sustainable-development-in-indian-context' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: Planning and Sustainable Development in Indian Context', 'ch-14-india-planning-and-sustainable-development-in-indian-context')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'India: Transport and Communication', 'ch-15-india-transport-and-communication', 'Geography Class 12 — Chapter 15: India: Transport and Communication')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-15-india-transport-and-communication' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: Transport and Communication', 'ch-15-india-transport-and-communication')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 16, 'India: International Trade', 'ch-16-india-international-trade', 'Geography Class 12 — Chapter 16: India: International Trade')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-16-india-international-trade' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: International Trade', 'ch-16-india-international-trade')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 17, 'India: Geographical Perspective on Selected Issues and Problems', 'ch-17-india-geographical-perspective-on-selected-issues-and-problems', 'Geography Class 12 — Chapter 17: India: Geographical Perspective on Selected Issues and Problems')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-17-india-geographical-perspective-on-selected-issues-and-problems' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'India: Geographical Perspective on Selected Issues and Problems', 'ch-17-india-geographical-perspective-on-selected-issues-and-problems')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Political Science (Contemporary World Politics & Politics in India Since Independence) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Political Science', 'political-science', 'Contemporary World Politics & Politics in India Since Independence', 'CBSE Code 028: Both Class 12 rationalised Political Science books verified.', 14, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'political-science' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'World Politics: The End of Bipolarity', 'ch-1-world-politics-the-end-of-bipolarity', 'Political Science Class 12 — Chapter 1: World Politics: The End of Bipolarity')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-world-politics-the-end-of-bipolarity' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'World Politics: The End of Bipolarity', 'ch-1-world-politics-the-end-of-bipolarity')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'World Politics: Contemporary Centres of Power', 'ch-2-world-politics-contemporary-centres-of-power', 'Political Science Class 12 — Chapter 2: World Politics: Contemporary Centres of Power')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-world-politics-contemporary-centres-of-power' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'World Politics: Contemporary Centres of Power', 'ch-2-world-politics-contemporary-centres-of-power')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'World Politics: Contemporary South Asia', 'ch-3-world-politics-contemporary-south-asia', 'Political Science Class 12 — Chapter 3: World Politics: Contemporary South Asia')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-world-politics-contemporary-south-asia' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'World Politics: Contemporary South Asia', 'ch-3-world-politics-contemporary-south-asia')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'World Politics: International Organisations', 'ch-4-world-politics-international-organisations', 'Political Science Class 12 — Chapter 4: World Politics: International Organisations')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-world-politics-international-organisations' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'World Politics: International Organisations', 'ch-4-world-politics-international-organisations')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'World Politics: Security in the Contemporary World', 'ch-5-world-politics-security-in-the-contemporary-world', 'Political Science Class 12 — Chapter 5: World Politics: Security in the Contemporary World')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-world-politics-security-in-the-contemporary-world' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'World Politics: Security in the Contemporary World', 'ch-5-world-politics-security-in-the-contemporary-world')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'World Politics: Environment and Natural Resources', 'ch-6-world-politics-environment-and-natural-resources', 'Political Science Class 12 — Chapter 6: World Politics: Environment and Natural Resources')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-world-politics-environment-and-natural-resources' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'World Politics: Environment and Natural Resources', 'ch-6-world-politics-environment-and-natural-resources')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'World Politics: Globalisation', 'ch-7-world-politics-globalisation', 'Political Science Class 12 — Chapter 7: World Politics: Globalisation')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-world-politics-globalisation' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'World Politics: Globalisation', 'ch-7-world-politics-globalisation')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Indian Politics: Challenges of Nation Building', 'ch-8-indian-politics-challenges-of-nation-building', 'Political Science Class 12 — Chapter 8: Indian Politics: Challenges of Nation Building')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-indian-politics-challenges-of-nation-building' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Politics: Challenges of Nation Building', 'ch-8-indian-politics-challenges-of-nation-building')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Indian Politics: Era of One-Party Dominance', 'ch-9-indian-politics-era-of-one-party-dominance', 'Political Science Class 12 — Chapter 9: Indian Politics: Era of One-Party Dominance')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-indian-politics-era-of-one-party-dominance' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Politics: Era of One-Party Dominance', 'ch-9-indian-politics-era-of-one-party-dominance')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Indian Politics: Politics of Planned Development', 'ch-10-indian-politics-politics-of-planned-development', 'Political Science Class 12 — Chapter 10: Indian Politics: Politics of Planned Development')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-indian-politics-politics-of-planned-development' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Politics: Politics of Planned Development', 'ch-10-indian-politics-politics-of-planned-development')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Indian Politics: India''s External Relations', 'ch-11-indian-politics-india-s-external-relations', 'Political Science Class 12 — Chapter 11: Indian Politics: India''s External Relations')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-indian-politics-india-s-external-relations' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Politics: India''s External Relations', 'ch-11-indian-politics-india-s-external-relations')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Indian Politics: Challenges to and Restoration of the Congress System', 'ch-12-indian-politics-challenges-to-and-restoration-of-the-congress-system', 'Political Science Class 12 — Chapter 12: Indian Politics: Challenges to and Restoration of the Congress System')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-indian-politics-challenges-to-and-restoration-of-the-congress-system' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Politics: Challenges to and Restoration of the Congress System', 'ch-12-indian-politics-challenges-to-and-restoration-of-the-congress-system')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Indian Politics: The Crisis of Democratic Order', 'ch-13-indian-politics-the-crisis-of-democratic-order', 'Political Science Class 12 — Chapter 13: Indian Politics: The Crisis of Democratic Order')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-indian-politics-the-crisis-of-democratic-order' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Politics: The Crisis of Democratic Order', 'ch-13-indian-politics-the-crisis-of-democratic-order')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Indian Politics: Regional Aspirations', 'ch-14-indian-politics-regional-aspirations', 'Political Science Class 12 — Chapter 14: Indian Politics: Regional Aspirations')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-indian-politics-regional-aspirations' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Politics: Regional Aspirations', 'ch-14-indian-politics-regional-aspirations')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 15, 'Indian Politics: Recent Developments in Indian Politics', 'ch-15-indian-politics-recent-developments-in-indian-politics', 'Political Science Class 12 — Chapter 15: Indian Politics: Recent Developments in Indian Politics')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-15-indian-politics-recent-developments-in-indian-politics' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Politics: Recent Developments in Indian Politics', 'ch-15-indian-politics-recent-developments-in-indian-politics')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Psychology (NCERT Psychology Class XII (Rationalised)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Psychology', 'psychology', 'NCERT Psychology Class XII (Rationalised)', 'CBSE Code 037: Active rationalised 7 chapters verified.', 15, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'psychology' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Variations in Psychological Attributes', 'ch-1-variations-in-psychological-attributes', 'Psychology Class 12 — Chapter 1: Variations in Psychological Attributes')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-variations-in-psychological-attributes' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Variations in Psychological Attributes', 'ch-1-variations-in-psychological-attributes')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Self and Personality', 'ch-2-self-and-personality', 'Psychology Class 12 — Chapter 2: Self and Personality')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-self-and-personality' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Self and Personality', 'ch-2-self-and-personality')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Meeting Life Challenges', 'ch-3-meeting-life-challenges', 'Psychology Class 12 — Chapter 3: Meeting Life Challenges')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-meeting-life-challenges' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Meeting Life Challenges', 'ch-3-meeting-life-challenges')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Psychological Disorders', 'ch-4-psychological-disorders', 'Psychology Class 12 — Chapter 4: Psychological Disorders')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-psychological-disorders' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Psychological Disorders', 'ch-4-psychological-disorders')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Therapeutic Approaches', 'ch-5-therapeutic-approaches', 'Psychology Class 12 — Chapter 5: Therapeutic Approaches')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-therapeutic-approaches' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Therapeutic Approaches', 'ch-5-therapeutic-approaches')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Attitude and Social Cognition', 'ch-6-attitude-and-social-cognition', 'Psychology Class 12 — Chapter 6: Attitude and Social Cognition')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-attitude-and-social-cognition' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Attitude and Social Cognition', 'ch-6-attitude-and-social-cognition')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Social Influence and Group Processes', 'ch-7-social-influence-and-group-processes', 'Psychology Class 12 — Chapter 7: Social Influence and Group Processes')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-social-influence-and-group-processes' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Influence and Group Processes', 'ch-7-social-influence-and-group-processes')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Sociology (Indian Society & Social Change and Development in India) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Sociology', 'sociology', 'Indian Society & Social Change and Development in India', 'CBSE Code 039: Indian Society (6 ch) & Social Change and Development in India (8 ch) verified.', 16, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'sociology' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Indian Society: Introducing Indian Society', 'ch-1-indian-society-introducing-indian-society', 'Sociology Class 12 — Chapter 1: Indian Society: Introducing Indian Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-indian-society-introducing-indian-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Society: Introducing Indian Society', 'ch-1-indian-society-introducing-indian-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Indian Society: The Demographic Structure of the Indian Society', 'ch-2-indian-society-the-demographic-structure-of-the-indian-society', 'Sociology Class 12 — Chapter 2: Indian Society: The Demographic Structure of the Indian Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-indian-society-the-demographic-structure-of-the-indian-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Society: The Demographic Structure of the Indian Society', 'ch-2-indian-society-the-demographic-structure-of-the-indian-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Indian Society: Social Institutions — Continuity and Change', 'ch-3-indian-society-social-institutions-continuity-and-change', 'Sociology Class 12 — Chapter 3: Indian Society: Social Institutions — Continuity and Change')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-indian-society-social-institutions-continuity-and-change' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Society: Social Institutions — Continuity and Change', 'ch-3-indian-society-social-institutions-continuity-and-change')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Indian Society: The Market as a Social Institution', 'ch-4-indian-society-the-market-as-a-social-institution', 'Sociology Class 12 — Chapter 4: Indian Society: The Market as a Social Institution')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-indian-society-the-market-as-a-social-institution' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Society: The Market as a Social Institution', 'ch-4-indian-society-the-market-as-a-social-institution')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Indian Society: Patterns of Social Inequality and Exclusion', 'ch-5-indian-society-patterns-of-social-inequality-and-exclusion', 'Sociology Class 12 — Chapter 5: Indian Society: Patterns of Social Inequality and Exclusion')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-indian-society-patterns-of-social-inequality-and-exclusion' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Society: Patterns of Social Inequality and Exclusion', 'ch-5-indian-society-patterns-of-social-inequality-and-exclusion')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Indian Society: The Challenges of Cultural Diversity', 'ch-6-indian-society-the-challenges-of-cultural-diversity', 'Sociology Class 12 — Chapter 6: Indian Society: The Challenges of Cultural Diversity')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-indian-society-the-challenges-of-cultural-diversity' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Indian Society: The Challenges of Cultural Diversity', 'ch-6-indian-society-the-challenges-of-cultural-diversity')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Social Change: Structural Change', 'ch-7-social-change-structural-change', 'Sociology Class 12 — Chapter 7: Social Change: Structural Change')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-social-change-structural-change' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Change: Structural Change', 'ch-7-social-change-structural-change')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Social Change: Cultural Change', 'ch-8-social-change-cultural-change', 'Sociology Class 12 — Chapter 8: Social Change: Cultural Change')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-social-change-cultural-change' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Change: Cultural Change', 'ch-8-social-change-cultural-change')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Social Change: The Constitution and Social Change', 'ch-9-social-change-the-constitution-and-social-change', 'Sociology Class 12 — Chapter 9: Social Change: The Constitution and Social Change')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-social-change-the-constitution-and-social-change' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Change: The Constitution and Social Change', 'ch-9-social-change-the-constitution-and-social-change')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Social Change: Change and Development in Rural Society', 'ch-10-social-change-change-and-development-in-rural-society', 'Sociology Class 12 — Chapter 10: Social Change: Change and Development in Rural Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-social-change-change-and-development-in-rural-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Change: Change and Development in Rural Society', 'ch-10-social-change-change-and-development-in-rural-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 11, 'Social Change: Change and Development in Industrial Society', 'ch-11-social-change-change-and-development-in-industrial-society', 'Sociology Class 12 — Chapter 11: Social Change: Change and Development in Industrial Society')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-11-social-change-change-and-development-in-industrial-society' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Change: Change and Development in Industrial Society', 'ch-11-social-change-change-and-development-in-industrial-society')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 12, 'Social Change: Globalisation and Social Change', 'ch-12-social-change-globalisation-and-social-change', 'Sociology Class 12 — Chapter 12: Social Change: Globalisation and Social Change')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-12-social-change-globalisation-and-social-change' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Change: Globalisation and Social Change', 'ch-12-social-change-globalisation-and-social-change')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 13, 'Social Change: Mass Media and Communications', 'ch-13-social-change-mass-media-and-communications', 'Sociology Class 12 — Chapter 13: Social Change: Mass Media and Communications')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-13-social-change-mass-media-and-communications' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Change: Mass Media and Communications', 'ch-13-social-change-mass-media-and-communications')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 14, 'Social Change: Social Movements', 'ch-14-social-change-social-movements', 'Sociology Class 12 — Chapter 14: Social Change: Social Movements')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-14-social-change-social-movements' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Social Change: Social Movements', 'ch-14-social-change-social-movements')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Applied Mathematics (CBSE Applied Mathematics Class XII (Code 241)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Applied Mathematics', 'applied-mathematics', 'CBSE Applied Mathematics Class XII (Code 241)', 'CBSE Code 241: All 8 core CBSE Applied Mathematics Class 12 units verified.', 17, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'applied-mathematics' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Numbers, Quantification and Numerical Applications', 'ch-1-numbers-quantification-and-numerical-applications', 'Applied Mathematics Class 12 — Chapter 1: Numbers, Quantification and Numerical Applications')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-numbers-quantification-and-numerical-applications' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Numbers, Quantification and Numerical Applications', 'ch-1-numbers-quantification-and-numerical-applications')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Algebra', 'ch-2-algebra', 'Applied Mathematics Class 12 — Chapter 2: Algebra')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-algebra' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Algebra', 'ch-2-algebra')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Calculus', 'ch-3-calculus', 'Applied Mathematics Class 12 — Chapter 3: Calculus')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-calculus' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Calculus', 'ch-3-calculus')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Probability Distributions', 'ch-4-probability-distributions', 'Applied Mathematics Class 12 — Chapter 4: Probability Distributions')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-probability-distributions' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Probability Distributions', 'ch-4-probability-distributions')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Inferential Statistics', 'ch-5-inferential-statistics', 'Applied Mathematics Class 12 — Chapter 5: Inferential Statistics')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-inferential-statistics' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Inferential Statistics', 'ch-5-inferential-statistics')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Index Numbers and Time-Based Data', 'ch-6-index-numbers-and-time-based-data', 'Applied Mathematics Class 12 — Chapter 6: Index Numbers and Time-Based Data')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-index-numbers-and-time-based-data' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Index Numbers and Time-Based Data', 'ch-6-index-numbers-and-time-based-data')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Financial Mathematics', 'ch-7-financial-mathematics', 'Applied Mathematics Class 12 — Chapter 7: Financial Mathematics')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-financial-mathematics' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Financial Mathematics', 'ch-7-financial-mathematics')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Linear Programming', 'ch-8-linear-programming', 'Applied Mathematics Class 12 — Chapter 8: Linear Programming')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-linear-programming' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Linear Programming', 'ch-8-linear-programming')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+
+  -- Class 12 Subject: Physical Education (CBSE Physical Education Class XII (Code 048)) [VERIFIED]
+  INSERT INTO public.subjects (class_id, name, slug, book_name, description, display_order, is_active)
+  VALUES (v_class_id, 'Physical Education', 'physical-education', 'CBSE Physical Education Class XII (Code 048)', 'CBSE Code 048: All 10 CBSE Class 12 Theory Units verified.', 18, true)
+  ON CONFLICT (class_id, slug) DO NOTHING
+  RETURNING id INTO v_subject_id;
+  IF v_subject_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('subject', v_subject_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = 'physical-education' LIMIT 1;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 1, 'Management of Sporting Events', 'ch-1-management-of-sporting-events', 'Physical Education Class 12 — Chapter 1: Management of Sporting Events')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-1-management-of-sporting-events' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Management of Sporting Events', 'ch-1-management-of-sporting-events')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 2, 'Children and Women in Sports', 'ch-2-children-and-women-in-sports', 'Physical Education Class 12 — Chapter 2: Children and Women in Sports')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-2-children-and-women-in-sports' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Children and Women in Sports', 'ch-2-children-and-women-in-sports')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 3, 'Yoga as Preventive Measure for Lifestyle Disease', 'ch-3-yoga-as-preventive-measure-for-lifestyle-disease', 'Physical Education Class 12 — Chapter 3: Yoga as Preventive Measure for Lifestyle Disease')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-3-yoga-as-preventive-measure-for-lifestyle-disease' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Yoga as Preventive Measure for Lifestyle Disease', 'ch-3-yoga-as-preventive-measure-for-lifestyle-disease')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 4, 'Physical Education & Sports for CWSN (Divyang)', 'ch-4-physical-education-and-sports-for-cwsn-divyang', 'Physical Education Class 12 — Chapter 4: Physical Education & Sports for CWSN (Divyang)')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-4-physical-education-and-sports-for-cwsn-divyang' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physical Education & Sports for CWSN (Divyang)', 'ch-4-physical-education-and-sports-for-cwsn-divyang')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 5, 'Sports and Nutrition', 'ch-5-sports-and-nutrition', 'Physical Education Class 12 — Chapter 5: Sports and Nutrition')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-5-sports-and-nutrition' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Sports and Nutrition', 'ch-5-sports-and-nutrition')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 6, 'Test and Measurement in Sports', 'ch-6-test-and-measurement-in-sports', 'Physical Education Class 12 — Chapter 6: Test and Measurement in Sports')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-6-test-and-measurement-in-sports' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Test and Measurement in Sports', 'ch-6-test-and-measurement-in-sports')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 7, 'Physiology and Injuries in Sport', 'ch-7-physiology-and-injuries-in-sport', 'Physical Education Class 12 — Chapter 7: Physiology and Injuries in Sport')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-7-physiology-and-injuries-in-sport' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Physiology and Injuries in Sport', 'ch-7-physiology-and-injuries-in-sport')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 8, 'Biomechanics and Sports', 'ch-8-biomechanics-and-sports', 'Physical Education Class 12 — Chapter 8: Biomechanics and Sports')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-8-biomechanics-and-sports' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Biomechanics and Sports', 'ch-8-biomechanics-and-sports')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 9, 'Psychology and Sports', 'ch-9-psychology-and-sports', 'Physical Education Class 12 — Chapter 9: Psychology and Sports')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-9-psychology-and-sports' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Psychology and Sports', 'ch-9-psychology-and-sports')
+  ON CONFLICT (chapter_id, slug) DO NOTHING
+  RETURNING id INTO v_topic_id;
+  IF v_topic_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING;
+  END IF;
+  INSERT INTO public.chapters (subject_id, chapter_number, name, slug, description)
+  VALUES (v_subject_id, 10, 'Training in Sports', 'ch-10-training-in-sports', 'Physical Education Class 12 — Chapter 10: Training in Sports')
+  ON CONFLICT (subject_id, slug) DO NOTHING
+  RETURNING id INTO v_chapter_id;
+  IF v_chapter_id IS NOT NULL THEN
+    INSERT INTO public._curriculum_seed_20261216_log (entity_type, entity_id) VALUES ('chapter', v_chapter_id) ON CONFLICT DO NOTHING;
+  ELSE
+    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = 'ch-10-training-in-sports' LIMIT 1;
+  END IF;
+  INSERT INTO public.topics (chapter_id, name, slug)
+  VALUES (v_chapter_id, 'Training in Sports', 'ch-10-training-in-sports')
   ON CONFLICT (chapter_id, slug) DO NOTHING
   RETURNING id INTO v_topic_id;
   IF v_topic_id IS NOT NULL THEN

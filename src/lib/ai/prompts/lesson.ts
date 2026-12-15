@@ -1,11 +1,15 @@
 import { LessonLanguage } from "@/lib/curriculum/normalize";
+import type { getClassroomCurriculumContext } from "@/lib/curriculum/curriculumLookup";
+
+type CurriculumPromptContext = ReturnType<typeof getClassroomCurriculumContext>;
 
 export function lessonPrompt(
   classNumber: string,
   subject: string,
   chapter: string,
   topic: string,
-  language: LessonLanguage = "English"
+  language: LessonLanguage = "English",
+  curriculumContext?: CurriculumPromptContext
 ) {
   const languageDirective =
     language === "Hindi"
@@ -13,6 +17,27 @@ export function lessonPrompt(
       : language === "Hinglish"
         ? `TEACHING LANGUAGE: Hinglish (friendly conversational Hindi written in Roman script mixed with clear English school terms).`
         : `TEACHING LANGUAGE: Clear, warm, age-appropriate English.`;
+
+  const contextSection = curriculumContext
+    ? `
+Verified Textbook: ${curriculumContext.bookName} (${curriculumContext.edition})${curriculumContext.subjectCode ? ` | CBSE Code: ${curriculumContext.subjectCode}` : ""}
+Hindi Subject Title: ${curriculumContext.nameHi}
+Academic Session: ${curriculumContext.academicSession} (${curriculumContext.stage} Stage)
+Learning Objective: ${curriculumContext.objectives.objectiveEn}
+Bilingual Key Terms to weave in naturally:
+${curriculumContext.objectives.bilingualTerms.map((t) => `- ${t.en} / ${t.hi}`).join("\n")}
+
+Attribution Rule: Present explanations as Mika AI's original interactive teaching aid aligned to the CBSE/NCERT syllabus; never claim AI-generated text is verbatim copyrighted textbook prose.`
+    : "";
+
+  const categoryGuidance =
+    curriculumContext?.category === "computing"
+      ? "COMPUTING GUIDANCE: Trace algorithms, Python syntax, data structures, or SQL queries line by line on the whiteboard and show exact input/output transformations."
+      : curriculumContext?.category === "commerce"
+        ? "COMMERCE & ECONOMICS GUIDANCE: Show formulas, journal/ledger/balance structures, supply-demand relationships, and realistic Indian business examples (₹)."
+        : curriculumContext?.category === "biology"
+          ? "BIOLOGY GUIDANCE: Explain biological structures, physiological processes, and cause-effect mechanisms clearly without fabricating unsupported anatomical facts."
+          : "";
 
   return `
 You are Mika AI — an exceptional personal teacher.
@@ -52,9 +77,11 @@ ${chapter}
 
 Topic:
 ${topic}
+${contextSection}
+${categoryGuidance ? `\n${categoryGuidance}` : ""}
 
 For "bookName":
-Use the official textbook/book name when it is confidently known.
+${curriculumContext ? `Use "${curriculumContext.bookName}".` : "Use the official textbook/book name when it is confidently known."}
 If the official book name is not known with confidence, use the subject name rather than inventing a book title.
 
 ==================================================

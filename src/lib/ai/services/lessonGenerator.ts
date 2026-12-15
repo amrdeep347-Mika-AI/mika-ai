@@ -3,6 +3,7 @@ import { generateStructuredGeminiJson } from "../provider";
 import { Lesson } from "../types";
 import { lessonSchema } from "../validation/lessonSchema";
 import { LessonLanguage } from "@/lib/curriculum/normalize";
+import { getClassroomCurriculumContext } from "@/lib/curriculum/curriculumLookup";
 
 interface GenerateLessonParams {
   classNumber: number;
@@ -19,12 +20,20 @@ export async function generateLesson({
   topic,
   language = "English",
 }: GenerateLessonParams): Promise<Lesson> {
+  const curriculumContext = getClassroomCurriculumContext({
+    classNumber,
+    subject,
+    chapter,
+    topic,
+  });
+
   const prompt = lessonPrompt(
     classNumber.toString(),
     subject,
     chapter,
     topic,
-    language
+    language,
+    curriculumContext
   );
 
   const data = await generateStructuredGeminiJson({

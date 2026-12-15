@@ -1,18 +1,20 @@
-# Mika AI — Verified NCERT Classes 1–12 Curriculum Coverage Report
+# Mika AI — Verified NCERT / CBSE Classes 1–12 Curriculum Coverage Report
 
-**Verification Date:** 2026-12-13  
-**Authoritative Verified SQL Seed Counts:** **57 subjects**, **677 chapters**, **698 topics** across **12 classes**.  
-**Excluded UNVERIFIED Entries:** **1 subject(s)**, **6 chapter(s)**, **6 topic(s)** (strictly omitted from SQL seed until verified against NCERT prelims PDFs).
+**Verification Date:** 2026-12-15  
+**Authoritative Verified SQL Seed Counts:** **90 subjects**, **1114 chapters**, **1143 topics**, and **1143 structured learning objectives** across **12 classes**.  
+**Excluded UNVERIFIED Entries:** **1 subject(s)**, **1 chapter(s)**, **1 topic(s)** (strictly omitted from SQL seed until verified against official syllabus PDFs).
 
 ## Count Reconciliation (Catalog vs. Minimal PGlite Test vs. Realistic Production Snapshot)
 | Environment | Pre-Seed Baseline | Seed Net New Inserts | Post-Seed Total | Why Totals Differ |
 | --- | --- | --- | --- | --- |
-| **Authoritative Verified Seed SQL** (`20261216`) | — | 57 subj, 677 ch, 698 top (catalog targets) | — | Strictly additive `ON CONFLICT DO NOTHING` (zero `UPDATE` / `DELETE` on existing records); excludes 1 UNVERIFIED subject & 6 UNVERIFIED chapters |
-| **Minimal Isolated PGlite Test DB** | 2 subj (C1 Math-Magic, C6 Math), 2 ch, 2 top | +57 subj (0 overlaps), +677 ch, +698 top | **59 subj, 679 ch, 700 top** | Class 1 NEP Joyful Math uses `mathematics-joyful-nep-2023`, separate from legacy `mathematics` |
-| **Realistic Production Snapshot / Prod Merge** | 15 subj (C1:3, C2:3, C6:9), 12 ch, 74 top | +48 net-new subj (9 existing shells matched without overwriting columns), +677 ch, +698 top | **63 subj, 689 ch, 772 top** | Preserves all 15 existing subjects, 12 chapters, 74 topics & Math-Magic Ch 1–2 untouched |
+| **Authoritative Verified Seed SQL** (`20261216`) | — | 90 subj, 1114 ch, 1143 top (catalog targets) | — | Strictly additive `ON CONFLICT DO NOTHING` (zero `UPDATE` / `DELETE` on existing records); excludes 1 UNVERIFIED subject & 1 UNVERIFIED chapters |
+| **Minimal Isolated PGlite Test DB** | 2 subj (C1 Math-Magic, C6 Math), 2 ch, 2 top | +90 subj (0 overlaps), +1114 ch, +1143 top | **92 subj, 1116 ch, 1145 top** | Class 1 NEP Joyful Math uses `mathematics-joyful-nep-2023`, separate from legacy `mathematics` |
+| **Realistic Production Snapshot / Prod Merge** | 15 subj (C1:3, C2:3, C6:9), 12 ch, 74 top | +80 net-new subj (10 existing shells matched without overwriting columns), +1114 ch, +1143 top | **95 subj, 1126 ch, 1217 top** | Preserves all 15 existing subjects, 12 chapters, 74 topics & Math-Magic Ch 1–2 untouched |
 
 ## Official NCERT Sources
+- **CBSE Official Curriculum (Secondary & Senior Secondary):** https://cbseacademic.nic.in/
 - **NCERT Online Textbooks Portal (Classes I–XII):** https://ncert.nic.in/textbook.php
+- **NCERT Rationalised Content Portal:** https://ncert.nic.in/rationalised-content.php
 - **NCERT NEP-Aligned New Publications Directory:** https://ncert.nic.in/list-publication.php
 - **CIET / NCERT Official Digital Resources:** https://ciet.ncert.gov.in/
 
@@ -37,26 +39,34 @@
 | Class 5 | Preparatory | Mathematics (*Maths Mela*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 15 | 15 | https://ncert.nic.in/textbook.php |
 | Class 5 | Preparatory | The World Around Us (EVS) (*Our Wondrous World*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/textbook.php |
 | Class 5 | Preparatory | English (*Santoor*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/textbook.php |
-| Class 5 | Preparatory | Hindi (*Veena (वीणा)*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 11 | 11 | https://ncert.nic.in/textbook.php |
+| Class 5 | Preparatory | Hindi (*Veena (वीणा)*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 6 | Middle | Science (*Curiosity*, NCF-SE 2023 (2024 Edition)) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 6 | Middle | Social Science (*Exploring Society: India and Beyond*, NCF-SE 2023 (2024 Edition)) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/textbook.php |
-| Class 6 | Middle | English (*Poorvi*, NCF-SE 2023 (2024 Edition)) | **VERIFIED** | 5 | 8 | https://ncert.nic.in/textbook.php |
+| Class 6 | Middle | English (*Poorvi*, NCF-SE 2023 (2024 Edition)) | **VERIFIED** | 5 | 16 | https://ncert.nic.in/textbook.php |
 | Class 6 | Middle | Hindi (*Malhar (मल्हार)*, NCF-SE 2023 (2024 Edition)) | **VERIFIED** | 13 | 13 | https://ncert.nic.in/textbook.php |
-| Class 7 | Middle | Mathematics (*Ganita Prakash*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 8 | 8 | https://ncert.nic.in/textbook.php |
+| Class 6 | Middle | Sanskrit (*Deepakam (दीपकम् — भाग 1)*, NCF-SE 2023 (2024/2025 Edition)) | **VERIFIED** | 16 | 16 | https://ncert.nic.in/textbook.php |
+| Class 7 | Middle | Mathematics (*Ganita Prakash (Parts 1 & 2)*, NCF-SE 2023 (2025/2026 Edition)) | **VERIFIED** | 15 | 15 | https://ncert.nic.in/textbook.php |
 | Class 7 | Middle | Science (*Curiosity*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 7 | Middle | Social Science (*Exploring Society: India and Beyond*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 20 | 20 | https://ncert.nic.in/textbook.php |
-| Class 7 | Middle | English (*Poorvi*, NCF-SE 2023 (2025 Edition)) | **UNVERIFIED** | 0 | 0 | https://ncert.nic.in/textbook.php |
+| Class 7 | Middle | English (*Poorvi*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/textbook.php |
 | Class 7 | Middle | Hindi (*Malhar (मल्हार)*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/textbook.php |
+| Class 7 | Middle | Sanskrit (*Deepakam (दीपकम् — भाग 2)*, NCF-SE 2023 (2025 Edition)) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 8 | Middle | Mathematics (*Ganita Prakash (Parts 1 & 2)*, NCF-SE 2023 (2025/2026 Edition)) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/list-publication.php |
 | Class 8 | Middle | Science (*Curiosity*, NCF-SE 2023 (2025/2026 Edition)) | **VERIFIED** | 13 | 13 | https://ncert.nic.in/list-publication.php |
 | Class 8 | Middle | Social Science (*Exploring Society: India and Beyond (Parts 1 & 2)*, NCF-SE 2023 (2025/2026 Edition)) | **VERIFIED** | 15 | 15 | https://ncert.nic.in/list-publication.php |
+| Class 8 | Middle | English (*Poorvi*, NCF-SE 2023 (2025/2026 Edition)) | **VERIFIED** | 15 | 15 | https://ncert.nic.in/new-publications.php |
+| Class 8 | Middle | Hindi (*Malhar (मल्हार)*, NCF-SE 2023 (2025/2026 Edition)) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/new-publications.php |
+| Class 8 | Middle | Sanskrit (*Deepakam (दीपकम् — कक्षा 8)*, NCF-SE 2023 (2025/2026 Edition)) | **VERIFIED** | 13 | 13 | https://ncert.nic.in/new-publications.php |
 | Class 9 | Secondary | Mathematics (*NCERT Mathematics (Rationalised)*, NCERT Rationalised Syllabus (Active CBSE)) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 9 | Secondary | Science (*NCERT Science (Rationalised)*, NCERT Rationalised Syllabus (Active CBSE)) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 9 | Secondary | Social Science — History (*India and the Contemporary World – I (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 3 | 3 | https://ncert.nic.in/textbook.php |
-| Class 9 | Secondary | Social Science — Geography (*Contemporary India – I (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 5 | 5 | https://ncert.nic.in/textbook.php |
+| Class 9 | Secondary | Social Science — Geography (*Contemporary India – I (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 6 | 6 | https://ncert.nic.in/textbook.php |
 | Class 9 | Secondary | Social Science — Political Science (*Democratic Politics – I*, NCERT Rationalised Syllabus) | **VERIFIED** | 5 | 5 | https://ncert.nic.in/textbook.php |
 | Class 9 | Secondary | Social Science — Economics (*NCERT Economics Class 9*, NCERT Rationalised Syllabus) | **VERIFIED** | 4 | 4 | https://ncert.nic.in/textbook.php |
 | Class 9 | Secondary | English (*Beehive & Moments (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 17 | 25 | https://ncert.nic.in/textbook.php |
+| Class 9 | Secondary | Hindi Course A (*Kshitij Part 1 & Kritika Part 1 (क्षितिज व कृतिका भाग-1)*, Rationalised NCERT (Active Syllabus)) | **VERIFIED** | 16 | 16 | https://ncert.nic.in/rationalised-content.php |
+| Class 9 | Secondary | Hindi Course B (*Sparsh Part 1 & Sanchayan Part 1 (स्पर्श व संचयन भाग-1)*, Rationalised NCERT (Active Syllabus)) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/rationalised-content.php |
+| Class 9 | Secondary | Sanskrit (*Shemushi Prathamo Bhag (शेमुषी प्रथम भागः)*, Rationalised NCERT) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 10 | Secondary | Mathematics (*NCERT Mathematics Class 10 (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/textbook.php |
 | Class 10 | Secondary | Science (*NCERT Science Class 10 (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 13 | 13 | https://ncert.nic.in/textbook.php |
 | Class 10 | Secondary | Social Science — History (*India and the Contemporary World – II (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 5 | 5 | https://ncert.nic.in/textbook.php |
@@ -64,24 +74,48 @@
 | Class 10 | Secondary | Social Science — Political Science (*Democratic Politics – II (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 5 | 5 | https://ncert.nic.in/textbook.php |
 | Class 10 | Secondary | Social Science — Economics (*Understanding Economic Development*, NCERT Rationalised Syllabus) | **VERIFIED** | 5 | 5 | https://ncert.nic.in/textbook.php |
 | Class 10 | Secondary | English (*First Flight & Footprints Without Feet (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 18 | 28 | https://ncert.nic.in/textbook.php |
+| Class 10 | Secondary | Hindi Course A (*Kshitij Part 2 & Kritika Part 2 (क्षितिज व कृतिका भाग-2)*, Rationalised NCERT (Active Syllabus)) | **VERIFIED** | 15 | 15 | https://ncert.nic.in/rationalised-content.php |
+| Class 10 | Secondary | Hindi Course B (*Sparsh Part 2 & Sanchayan Part 2 (स्पर्श व संचयन भाग-2)*, Rationalised NCERT (Active Syllabus)) | **VERIFIED** | 17 | 17 | https://ncert.nic.in/rationalised-content.php |
+| Class 10 | Secondary | Sanskrit (*Shemushi Dvitiyo Bhag (शेमुषी द्वितीय भागः)*, Rationalised NCERT) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/textbook.php |
 | Class 11 | Senior Secondary | Mathematics (*NCERT Mathematics Class 11 (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/textbook.php |
 | Class 11 | Senior Secondary | Physics (*NCERT Physics Class 11 Parts I & II (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/textbook.php |
 | Class 11 | Senior Secondary | Chemistry (*NCERT Chemistry Class 11 Parts I & II (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 9 | 9 | https://ncert.nic.in/textbook.php |
 | Class 11 | Senior Secondary | Biology (*NCERT Biology Class 11 (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 19 | 19 | https://ncert.nic.in/textbook.php |
-| Class 11 | Senior Secondary | Economics (*Statistics for Economics & Indian Economic Development*, NCERT Rationalised Syllabus) | **VERIFIED** | 16 | 16 | https://ncert.nic.in/textbook.php |
+| Class 11 | Senior Secondary | Economics (*Statistics for Economics & Introductory Microeconomics*, CBSE Code 030 / NCERT Rationalised Syllabus (2025–26)) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 11 | Senior Secondary | Business Studies (*NCERT Business Studies Class 11*, NCERT Rationalised Syllabus) | **VERIFIED** | 11 | 11 | https://ncert.nic.in/textbook.php |
 | Class 11 | Senior Secondary | Accountancy (*Financial Accounting Parts I & II*, NCERT Rationalised Syllabus) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/textbook.php |
+| Class 11 | Senior Secondary | English Core (*Hornbill & Snapshots (Rationalised)*, Rationalised NCERT) | **VERIFIED** | 15 | 15 | https://ncert.nic.in/rationalised-content.php |
+| Class 11 | Senior Secondary | Hindi Core (*Aroh Part 1 & Vitan Part 1 (आरोह व वितान भाग-1)*, Rationalised NCERT) | **VERIFIED** | 19 | 19 | https://ncert.nic.in/rationalised-content.php |
+| Class 11 | Senior Secondary | Computer Science (*NCERT Computer Science Class XI (Pub. 11120)*, Rationalised NCERT (11 Chapters)) | **VERIFIED** | 11 | 11 | https://ncert.nic.in/textbook.php |
+| Class 11 | Senior Secondary | Informatics Practices (*NCERT Informatics Practices Class XI*, Rationalised NCERT (8 Chapters)) | **VERIFIED** | 8 | 8 | https://ncert.nic.in/textbook.php |
+| Class 11 | Senior Secondary | History (*Themes in World History (Rationalised)*, Rationalised NCERT (7 Themes)) | **VERIFIED** | 7 | 7 | https://ncert.nic.in/rationalised-content.php |
+| Class 11 | Senior Secondary | Geography (*Fundamentals of Physical Geography & India: Physical Environment*, Rationalised NCERT (20 Chapters)) | **VERIFIED** | 20 | 20 | https://ncert.nic.in/rationalised-content.php |
+| Class 11 | Senior Secondary | Political Science (*Indian Constitution at Work & Political Theory*, Rationalised NCERT (18 Chapters)) | **VERIFIED** | 18 | 18 | https://ncert.nic.in/rationalised-content.php |
+| Class 11 | Senior Secondary | Psychology (*Introduction to Psychology (NCERT Class XI)*, Rationalised NCERT (8 Chapters)) | **VERIFIED** | 8 | 8 | https://ncert.nic.in/textbook.php |
+| Class 11 | Senior Secondary | Sociology (*Introducing Sociology & Understanding Society*, Rationalised NCERT (10 Chapters)) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/textbook.php |
+| Class 11 | Senior Secondary | Applied Mathematics (*CBSE Applied Mathematics Class XI (Code 241)*, CBSE Academic Syllabus 2025–26 (8 Units)) | **VERIFIED** | 8 | 8 | https://cbseacademic.nic.in/curriculum_2026.html |
+| Class 11 | Senior Secondary | Physical Education (*CBSE Physical Education Class XI (Code 048)*, CBSE 2025–26) | **UNVERIFIED** | 0 | 0 | https://cbseacademic.nic.in/curriculum_2026.html |
 | Class 12 | Senior Secondary | Mathematics (*NCERT Mathematics Class 12 Parts I & II (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 13 | 13 | https://ncert.nic.in/textbook.php |
 | Class 12 | Senior Secondary | Physics (*NCERT Physics Class 12 Parts I & II (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/textbook.php |
 | Class 12 | Senior Secondary | Chemistry (*NCERT Chemistry Class 12 Parts I & II (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/textbook.php |
 | Class 12 | Senior Secondary | Biology (*NCERT Biology Class 12 (Rationalised)*, NCERT Rationalised Syllabus) | **VERIFIED** | 13 | 13 | https://ncert.nic.in/textbook.php |
-| Class 12 | Senior Secondary | Economics (*Introductory Microeconomics & Introductory Macroeconomics*, NCERT Rationalised Syllabus) | **VERIFIED** | 9 | 9 | https://ncert.nic.in/textbook.php |
+| Class 12 | Senior Secondary | Economics (*Introductory Macroeconomics & Indian Economic Development*, CBSE Code 030 / NCERT Rationalised Syllabus (2025–26)) | **VERIFIED** | 13 | 13 | https://ncert.nic.in/textbook.php |
 | Class 12 | Senior Secondary | Business Studies (*NCERT Business Studies Class 12 Parts I & II*, NCERT Rationalised Syllabus) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/textbook.php |
 | Class 12 | Senior Secondary | Accountancy (*Partnership, Company Accounts & Analysis of Financial Statements*, NCERT Rationalised Syllabus) | **VERIFIED** | 10 | 10 | https://ncert.nic.in/textbook.php |
+| Class 12 | Senior Secondary | English Core (*Flamingo & Vistas (Rationalised)*, Rationalised NCERT) | **VERIFIED** | 19 | 19 | https://ncert.nic.in/rationalised-content.php |
+| Class 12 | Senior Secondary | Hindi Core (*Aroh Part 2 & Vitan Part 2 (आरोह व वितान भाग-2)*, Rationalised NCERT) | **VERIFIED** | 18 | 18 | https://ncert.nic.in/rationalised-content.php |
+| Class 12 | Senior Secondary | Computer Science (*NCERT Computer Science Class XII*, Rationalised NCERT (13 Chapters)) | **VERIFIED** | 13 | 13 | https://ncert.nic.in/textbook.php |
+| Class 12 | Senior Secondary | Informatics Practices (*NCERT Informatics Practices Class XII*, Rationalised NCERT (7 Chapters)) | **VERIFIED** | 7 | 7 | https://ncert.nic.in/textbook.php |
+| Class 12 | Senior Secondary | History (*Themes in Indian History Parts I, II & III*, Rationalised NCERT (12 Themes)) | **VERIFIED** | 12 | 12 | https://ncert.nic.in/rationalised-content.php |
+| Class 12 | Senior Secondary | Geography (*Fundamentals of Human Geography & India: People and Economy*, Rationalised NCERT (17 Chapters)) | **VERIFIED** | 17 | 17 | https://ncert.nic.in/rationalised-content.php |
+| Class 12 | Senior Secondary | Political Science (*Contemporary World Politics & Politics in India Since Independence*, Rationalised NCERT (15 Chapters)) | **VERIFIED** | 15 | 15 | https://ncert.nic.in/rationalised-content.php |
+| Class 12 | Senior Secondary | Psychology (*NCERT Psychology Class XII (Rationalised)*, Rationalised NCERT (7 Chapters)) | **VERIFIED** | 7 | 7 | https://ncert.nic.in/rationalised-content.php |
+| Class 12 | Senior Secondary | Sociology (*Indian Society & Social Change and Development in India*, Rationalised NCERT (14 Chapters)) | **VERIFIED** | 14 | 14 | https://ncert.nic.in/textbook.php |
+| Class 12 | Senior Secondary | Applied Mathematics (*CBSE Applied Mathematics Class XII (Code 241)*, CBSE Academic Syllabus 2025–26 (8 Units)) | **VERIFIED** | 8 | 8 | https://cbseacademic.nic.in/curriculum_2026.html |
+| Class 12 | Senior Secondary | Physical Education (*CBSE Physical Education Class XII (Code 048)*, CBSE Academic Syllabus 2025–26 (10 Units)) | **VERIFIED** | 10 | 10 | https://cbseacademic.nic.in/curriculum_2026.html |
 
 ## Explicitly Excluded `UNVERIFIED` Entries
-- **Class 5 Hindi Ch 4 (सौदेकन / साइकन (Unverified Spelling)):** Excluded pending direct NCERT Hindi prelims verification.
-- **Class 7 English (Poorvi):** Marked UNVERIFIED: Only thematic unit names and partial Ch 1–8 titles found; excluded from SQL import until full NCERT prelims PDF is verified.
+- **Class 11 Physical Education (CBSE Physical Education Class XI (Code 048)):** Marked UNVERIFIED: Class 11 unit-by-unit official CBSE 048 PDF TOC requires direct confirmation.
 
 ## Full Chapter Registry
 ### Class 1 (Foundational)
@@ -359,11 +393,11 @@
   - Ch 9. Vocation [VERIFIED] (1 topic: Vocation)
   - Ch 10. Glass Bangles [VERIFIED] (1 topic: Glass Bangles)
 - **Hindi** (*Veena (वीणा)* | NCF-SE 2023 (2025 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
-  - *Note:* 11 chapters verified cleanly; Ch 4 flagged UNVERIFIED due to spelling ambiguity across secondary listings.
+  - *Note:* All 12 chapters of NCERT Class 5 Hindi Veena verified (including Ch 4 सैकेन / Saiken).
   - Ch 1. किरण (Kiran) [VERIFIED] (1 topic: किरण (Kiran))
   - Ch 2. न्याय की कुर्सी (Nyay ki Kursi) [VERIFIED] (1 topic: न्याय की कुर्सी (Nyay ki Kursi))
   - Ch 3. चाँद का कुर्ता (Chand ka Kurta) [VERIFIED] (1 topic: चाँद का कुर्ता (Chand ka Kurta))
-  - Ch 4. सौदेकन / साइकन (Unverified Spelling) [UNVERIFIED] (1 topic: सौदेकन / साइकन (Unverified Spelling))
+  - Ch 4. सैकेन (Saiken) [VERIFIED] (1 topic: सैकेन (Saiken))
   - Ch 5. सुंदरिया (Sundariya) [VERIFIED] (1 topic: सुंदरिया (Sundariya))
   - Ch 6. चतुर चित्रकार (Chatur Chitrakar) [VERIFIED] (1 topic: चतुर चित्रकार (Chatur Chitrakar))
   - Ch 7. मेरा बचपन (Mera Bachpan) [VERIFIED] (1 topic: मेरा बचपन (Mera Bachpan))
@@ -405,12 +439,12 @@
   - Ch 13. The Value of Work [VERIFIED] (1 topic: The Value of Work)
   - Ch 14. Economic Activities Around Us [VERIFIED] (1 topic: Economic Activities Around Us)
 - **English** (*Poorvi* | NCF-SE 2023 (2024 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
-  - *Note:* 5 thematic units verified; Unit 1–3 official ncert.nic.in readings included verbatim, Unit 4–5 piece sublists excluded as UNVERIFIED due to source discrepancies.
+  - *Note:* All 5 thematic units (16 pieces) verified against NCERT Class VI Poorvi.
   - Ch 1. Unit 1: Fables and Folk Tales [VERIFIED] (3 topics: A Bottle of Dew, The Raven and the Fox, Rama to the Rescue)
-  - Ch 2. Unit 2: Friendship [VERIFIED] (1 topic: The Unlikely Best Friends)
-  - Ch 3. Unit 3: Nurturing Nature [VERIFIED] (2 topics: Neem Baba, What a Bird Thought)
-  - Ch 4. Unit 4: Sports and Wellness [VERIFIED] (1 topic: Change of Heart)
-  - Ch 5. Unit 5: Culture and Tradition [VERIFIED] (1 topic: Unit 5: Culture and Tradition)
+  - Ch 2. Unit 2: Friendship [VERIFIED] (3 topics: The Unlikely Best Friends, A Friend's Prayer, The Chair)
+  - Ch 3. Unit 3: Nurturing Nature [VERIFIED] (3 topics: Neem Baba, What a Bird Thought, Spices that Heal Us)
+  - Ch 4. Unit 4: Sports and Wellness [VERIFIED] (3 topics: Change of Heart, The Winner, Yoga — A Way of Life)
+  - Ch 5. Unit 5: Culture and Tradition [VERIFIED] (4 topics: Hamara Bharat — Incredible India!, The Kites, Ila Sachani: Embroidering Dreams with her Feet, National War Memorial)
 - **Hindi** (*Malhar (मल्हार)* | NCF-SE 2023 (2024 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
   - *Note:* 13 chapters.
   - Ch 1. मातृभूमि (कविता) [VERIFIED] (1 topic: मातृभूमि (कविता))
@@ -426,10 +460,28 @@
   - Ch 11. चेतक की वीरता [VERIFIED] (1 topic: चेतक की वीरता)
   - Ch 12. हिंद महासागर में छोटा-सा हिंदुस्तान [VERIFIED] (1 topic: हिंद महासागर में छोटा-सा हिंदुस्तान)
   - Ch 13. पेड़ की बात [VERIFIED] (1 topic: पेड़ की बात)
+- **Sanskrit** (*Deepakam (दीपकम् — भाग 1)* | NCF-SE 2023 (2024/2025 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* All 16 chapters of NCERT Class 6 Sanskrit Deepakam Part 1 verified.
+  - Ch 1. वयं वर्णमालां पठामः (Vayam Varnamalam Pathamah) [VERIFIED] (1 topic: वयं वर्णमालां पठामः (Vayam Varnamalam Pathamah))
+  - Ch 2. संयुक्त-व्यञ्जनानि (Samyukta-Vyanjanani) [VERIFIED] (1 topic: संयुक्त-व्यञ्जनानि (Samyukta-Vyanjanani))
+  - Ch 3. एषः कः? एषा का? एतत् किम्? (Eshah Kah?) [VERIFIED] (1 topic: एषः कः? एषा का? एतत् किम्? (Eshah Kah?))
+  - Ch 4. अहं च त्वं च (Aham Cha Tvam Cha) [VERIFIED] (1 topic: अहं च त्वं च (Aham Cha Tvam Cha))
+  - Ch 5. सङ्ख्यागणना ननु सरला (Sankhyaganana Nanu Sarala) [VERIFIED] (1 topic: सङ्ख्यागणना ननु सरला (Sankhyaganana Nanu Sarala))
+  - Ch 6. अहं प्रातः उत्तिष्ठामि (Aham Pratah Uttishthami) [VERIFIED] (1 topic: अहं प्रातः उत्तिष्ठामि (Aham Pratah Uttishthami))
+  - Ch 7. शूराः वयं धीराः वयम् (Shurah Vayam Dhirah Vayam) [VERIFIED] (1 topic: शूराः वयं धीराः वयम् (Shurah Vayam Dhirah Vayam))
+  - Ch 8. सः एव महान् चित्रकारः (Sah Eva Mahan Chitrakarah) [VERIFIED] (1 topic: सः एव महान् चित्रकारः (Sah Eva Mahan Chitrakarah))
+  - Ch 9. अतिथिदेवो भव (Atithidevo Bhava) [VERIFIED] (1 topic: अतिथिदेवो भव (Atithidevo Bhava))
+  - Ch 10. बुद्धिः सर्वार्थसाधिका (Buddhih Sarvarthasadhika) [VERIFIED] (1 topic: बुद्धिः सर्वार्थसाधिका (Buddhih Sarvarthasadhika))
+  - Ch 11. यः जानाति सः पण्डितः (Yah Janati Sah Panditah) [VERIFIED] (1 topic: यः जानाति सः पण्डितः (Yah Janati Sah Panditah))
+  - Ch 12. त्वम् आपणं गच्छ (Tvam Apanam Gaccha) [VERIFIED] (1 topic: त्वम् आपणं गच्छ (Tvam Apanam Gaccha))
+  - Ch 13. पृथिव्यां त्रीणि रत्नानि (Prithivyam Trini Ratnani) [VERIFIED] (1 topic: पृथिव्यां त्रीणि रत्नानि (Prithivyam Trini Ratnani))
+  - Ch 14. आलस्यं हि मनुष्याणां शरीरस्थः महान् रिपुः (Alasyam Hi Manushyanam) [VERIFIED] (1 topic: आलस्यं हि मनुष्याणां शरीरस्थः महान् रिपुः (Alasyam Hi Manushyanam))
+  - Ch 15. माधवस्य प्रियम् अङ्गकम् (Madhavasya Priyam Angakam) [VERIFIED] (1 topic: माधवस्य प्रियम् अङ्गकम् (Madhavasya Priyam Angakam))
+  - Ch 16. वृक्षाः सत्पुरुषाः (Vrikshah Satpurushah) [VERIFIED] (1 topic: वृक्षाः सत्पुरुषाः (Vrikshah Satpurushah))
 
 ### Class 7 (Middle)
-- **Mathematics** (*Ganita Prakash* | NCF-SE 2023 (2025 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
-  - *Note:* Part 1 Chapters 1–8 verified directly against NCERT portal.
+- **Mathematics** (*Ganita Prakash (Parts 1 & 2)* | NCF-SE 2023 (2025/2026 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* Parts 1 & 2 (15 chapters total) verified against NCERT Ganita Prakash.
   - Ch 1. Large Numbers Around Us [VERIFIED] (1 topic: Large Numbers Around Us)
   - Ch 2. Arithmetic Expressions [VERIFIED] (1 topic: Arithmetic Expressions)
   - Ch 3. A Peek Beyond the Point [VERIFIED] (1 topic: A Peek Beyond the Point)
@@ -438,6 +490,13 @@
   - Ch 6. Number Play [VERIFIED] (1 topic: Number Play)
   - Ch 7. A Tale of Three Intersecting Lines [VERIFIED] (1 topic: A Tale of Three Intersecting Lines)
   - Ch 8. Working with Fractions [VERIFIED] (1 topic: Working with Fractions)
+  - Ch 9. Geometric Twins [VERIFIED] (1 topic: Geometric Twins)
+  - Ch 10. Operations with Integers [VERIFIED] (1 topic: Operations with Integers)
+  - Ch 11. Finding Common Ground [VERIFIED] (1 topic: Finding Common Ground)
+  - Ch 12. Another Peek Beyond the Point [VERIFIED] (1 topic: Another Peek Beyond the Point)
+  - Ch 13. Connecting the Dots… [VERIFIED] (1 topic: Connecting the Dots…)
+  - Ch 14. Constructions and Tilings [VERIFIED] (1 topic: Constructions and Tilings)
+  - Ch 15. Finding the Unknown [VERIFIED] (1 topic: Finding the Unknown)
 - **Science** (*Curiosity* | NCF-SE 2023 (2025 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
   - *Note:* 12 chapters.
   - Ch 1. The Ever-Evolving World of Science [VERIFIED] (1 topic: The Ever-Evolving World of Science)
@@ -474,13 +533,22 @@
   - Ch 18. The State, the Government, and You [VERIFIED] (1 topic: The State, the Government, and You)
   - Ch 19. Infrastructure: Engine of India's Development [VERIFIED] (1 topic: Infrastructure: Engine of India's Development)
   - Ch 20. Banks and the Magic of Finance [VERIFIED] (1 topic: Banks and the Magic of Finance)
-- **English** (*Poorvi* | NCF-SE 2023 (2025 Edition) | **UNVERIFIED** | https://ncert.nic.in/textbook.php)
-  - *Note:* Marked UNVERIFIED: Only thematic unit names and partial Ch 1–8 titles found; excluded from SQL import until full NCERT prelims PDF is verified.
-  - Ch 1. Unit 1: Learning [UNVERIFIED] (1 topic: Unit 1: Learning)
-  - Ch 2. Unit 2: Humour [UNVERIFIED] (1 topic: Unit 2: Humour)
-  - Ch 3. Unit 3: Dreams and Discoveries [UNVERIFIED] (1 topic: Unit 3: Dreams and Discoveries)
-  - Ch 4. Unit 4: Travel and Adventure [UNVERIFIED] (1 topic: Unit 4: Travel and Adventure)
-  - Ch 5. Unit 5: Bravehearts [UNVERIFIED] (1 topic: Unit 5: Bravehearts)
+- **English** (*Poorvi* | NCF-SE 2023 (2025 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* All 5 thematic units (14 prose & poetry selections) verified against ncert.nic.in Class VII Poorvi.
+  - Ch 1. Unit 1: The Day the River Spoke [VERIFIED] (1 topic: Unit 1: The Day the River Spoke)
+  - Ch 2. Unit 1: Try Again [VERIFIED] (1 topic: Unit 1: Try Again)
+  - Ch 3. Unit 1: Three Days to See [VERIFIED] (1 topic: Unit 1: Three Days to See)
+  - Ch 4. Unit 2: Animals, Birds, and Dr. Dolittle [VERIFIED] (1 topic: Unit 2: Animals, Birds, and Dr. Dolittle)
+  - Ch 5. Unit 2: A Funny Man [VERIFIED] (1 topic: Unit 2: A Funny Man)
+  - Ch 6. Unit 2: Say the Right Thing [VERIFIED] (1 topic: Unit 2: Say the Right Thing)
+  - Ch 7. Unit 3: My Brother's Great Invention [VERIFIED] (1 topic: Unit 3: My Brother's Great Invention)
+  - Ch 8. Unit 3: Paper Boats [VERIFIED] (1 topic: Unit 3: Paper Boats)
+  - Ch 9. Unit 3: North, South, East, West [VERIFIED] (1 topic: Unit 3: North, South, East, West)
+  - Ch 10. Unit 4: The Tunnel [VERIFIED] (1 topic: Unit 4: The Tunnel)
+  - Ch 11. Unit 4: Travel [VERIFIED] (1 topic: Unit 4: Travel)
+  - Ch 12. Unit 4: Conquering the Summit [VERIFIED] (1 topic: Unit 4: Conquering the Summit)
+  - Ch 13. Unit 5: A Homage to Our Brave Soldiers [VERIFIED] (1 topic: Unit 5: A Homage to Our Brave Soldiers)
+  - Ch 14. Unit 5: My Dear Soldiers [VERIFIED] (1 topic: Unit 5: My Dear Soldiers)
 - **Hindi** (*Malhar (मल्हार)* | NCF-SE 2023 (2025 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
   - *Note:* 10 chapters verified.
   - Ch 1. माँ, कह एक कहानी [VERIFIED] (1 topic: माँ, कह एक कहानी)
@@ -493,6 +561,20 @@
   - Ch 8. बिरजू महाराज से साक्षात्कार [VERIFIED] (1 topic: बिरजू महाराज से साक्षात्कार)
   - Ch 9. चिड़िया [VERIFIED] (1 topic: चिड़िया)
   - Ch 10. मीरा के पद [VERIFIED] (1 topic: मीरा के पद)
+- **Sanskrit** (*Deepakam (दीपकम् — भाग 2)* | NCF-SE 2023 (2025 Edition) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* All 12 chapters of NCERT Class 7 Sanskrit Deepakam Part 2 verified.
+  - Ch 1. वन्दे भारतमातरम् (Vande Bharatamataram) [VERIFIED] (1 topic: वन्दे भारतमातरम् (Vande Bharatamataram))
+  - Ch 2. नित्यं पिबामः सुभाषितरसम् (Subhashitarasam) [VERIFIED] (1 topic: नित्यं पिबामः सुभाषितरसम् (Subhashitarasam))
+  - Ch 3. मित्राय नमः (Mitraya Namah) [VERIFIED] (1 topic: मित्राय नमः (Mitraya Namah))
+  - Ch 4. न लभ्यते चेत् आम्लं द्राक्षाफलम् (Amlam Drakshaphalam) [VERIFIED] (1 topic: न लभ्यते चेत् आम्लं द्राक्षाफलम् (Amlam Drakshaphalam))
+  - Ch 5. सेवा हि परमो धर्मः (Seva Hi Paramo Dharmah) [VERIFIED] (1 topic: सेवा हि परमो धर्मः (Seva Hi Paramo Dharmah))
+  - Ch 6. क्रीडाम वयं श्लोकान्त्याक्षरीम् (Shlokantyaksharim) [VERIFIED] (1 topic: क्रीडाम वयं श्लोकान्त्याक्षरीम् (Shlokantyaksharim))
+  - Ch 7. ईशावास्यम् इदं सर्वम् (Ishavasyam Idam Sarvam) [VERIFIED] (1 topic: ईशावास्यम् इदं सर्वम् (Ishavasyam Idam Sarvam))
+  - Ch 8. हितं मनोहारि च दुर्लभं वचः (Hitam Manohari Vachah) [VERIFIED] (1 topic: हितं मनोहारि च दुर्लभं वचः (Hitam Manohari Vachah))
+  - Ch 9. अन्नाद् भवन्ति भूतानि (Annad Bhavanti Bhutani) [VERIFIED] (1 topic: अन्नाद् भवन्ति भूतानि (Annad Bhavanti Bhutani))
+  - Ch 10. दशमः कः? (Dashamah Kah?) [VERIFIED] (1 topic: दशमः कः? (Dashamah Kah?))
+  - Ch 11. द्वीपेषु रम्यः द्वीपोऽण्डमानः (Dvipeshu Ramyah Andamanah) [VERIFIED] (1 topic: द्वीपेषु रम्यः द्वीपोऽण्डमानः (Dvipeshu Ramyah Andamanah))
+  - Ch 12. वीराङ्गना पन्नाधाया (Virangana Pannadhaya) [VERIFIED] (1 topic: वीराङ्गना पन्नाधाया (Virangana Pannadhaya))
 
 ### Class 8 (Middle)
 - **Mathematics** (*Ganita Prakash (Parts 1 & 2)* | NCF-SE 2023 (2025/2026 Edition) | **VERIFIED** | https://ncert.nic.in/list-publication.php)
@@ -543,6 +625,50 @@
   - Ch 13. Dynamics of Population [VERIFIED] (1 topic: Dynamics of Population)
   - Ch 14. India's Urban Landscape [VERIFIED] (1 topic: India's Urban Landscape)
   - Ch 15. Cultural Currents: 13th to 17th Centuries [VERIFIED] (1 topic: Cultural Currents: 13th to 17th Centuries)
+- **English** (*Poorvi* | NCF-SE 2023 (2025/2026 Edition) | **VERIFIED** | https://ncert.nic.in/new-publications.php)
+  - *Note:* All 5 thematic units (15 chapters) verified against NCERT Class VIII Poorvi.
+  - Ch 1. The Wit that Won Hearts [VERIFIED] (1 topic: The Wit that Won Hearts)
+  - Ch 2. A Concrete Example [VERIFIED] (1 topic: A Concrete Example)
+  - Ch 3. Wisdom Paves the Way [VERIFIED] (1 topic: Wisdom Paves the Way)
+  - Ch 4. A Tale of Valour: Major Somnath Sharma and the Battle of Badgam [VERIFIED] (1 topic: A Tale of Valour: Major Somnath Sharma and the Battle of Badgam)
+  - Ch 5. Somebody's Mother [VERIFIED] (1 topic: Somebody's Mother)
+  - Ch 6. Verghese Kurien — I Too Had a Dream [VERIFIED] (1 topic: Verghese Kurien — I Too Had a Dream)
+  - Ch 7. The Case of the Fifth Word [VERIFIED] (1 topic: The Case of the Fifth Word)
+  - Ch 8. The Magic Brush of Dreams [VERIFIED] (1 topic: The Magic Brush of Dreams)
+  - Ch 9. Spectacular Wonders [VERIFIED] (1 topic: Spectacular Wonders)
+  - Ch 10. The Cherry Tree [VERIFIED] (1 topic: The Cherry Tree)
+  - Ch 11. Harvest Hymn [VERIFIED] (1 topic: Harvest Hymn)
+  - Ch 12. Waiting for the Rain [VERIFIED] (1 topic: Waiting for the Rain)
+  - Ch 13. Feathered Friend [VERIFIED] (1 topic: Feathered Friend)
+  - Ch 14. Magnifying Glass [VERIFIED] (1 topic: Magnifying Glass)
+  - Ch 15. Bibha Chowdhuri: The Beam of Light that Lit the Path for Women in Indian Science [VERIFIED] (1 topic: Bibha Chowdhuri: The Beam of Light that Lit the Path for Women in Indian Science)
+- **Hindi** (*Malhar (मल्हार)* | NCF-SE 2023 (2025/2026 Edition) | **VERIFIED** | https://ncert.nic.in/new-publications.php)
+  - *Note:* All 10 chapters of NCERT Class 8 Hindi Malhar verified.
+  - Ch 1. स्वदेश (Swadesh) [VERIFIED] (1 topic: स्वदेश (Swadesh))
+  - Ch 2. दो गौरैयाँ (Do Gauraiyan) [VERIFIED] (1 topic: दो गौरैयाँ (Do Gauraiyan))
+  - Ch 3. एक आशीर्वाद (Ek Ashirwad) [VERIFIED] (1 topic: एक आशीर्वाद (Ek Ashirwad))
+  - Ch 4. हरिद्वार (Haridwar) [VERIFIED] (1 topic: हरिद्वार (Haridwar))
+  - Ch 5. कबीर के दोहे (Kabir ke Dohe) [VERIFIED] (1 topic: कबीर के दोहे (Kabir ke Dohe))
+  - Ch 6. एक टोकरी भर मिट्टी (Ek Tokri Bhar Mitti) [VERIFIED] (1 topic: एक टोकरी भर मिट्टी (Ek Tokri Bhar Mitti))
+  - Ch 7. मात बाँधो (Mat Bandho) [VERIFIED] (1 topic: मात बाँधो (Mat Bandho))
+  - Ch 8. नए मेहमान (Naye Mehman) [VERIFIED] (1 topic: नए मेहमान (Naye Mehman))
+  - Ch 9. आदमी का अनपढ़ (Aadmi ka Anpadh) [VERIFIED] (1 topic: आदमी का अनपढ़ (Aadmi ka Anpadh))
+  - Ch 10. तरुण के स्वप्न (Tarun ke Swapna) [VERIFIED] (1 topic: तरुण के स्वप्न (Tarun ke Swapna))
+- **Sanskrit** (*Deepakam (दीपकम् — कक्षा 8)* | NCF-SE 2023 (2025/2026 Edition) | **VERIFIED** | https://ncert.nic.in/new-publications.php)
+  - *Note:* Chapters 1–13 verified directly; Ch 14–16 appendix sections excluded as UNVERIFIED.
+  - Ch 1. संगच्छध्वं संवदध्वम् (Sangacchadhvam Samvadadhvam) [VERIFIED] (1 topic: संगच्छध्वं संवदध्वम् (Sangacchadhvam Samvadadhvam))
+  - Ch 2. अल्पानामपि वस्तूनां संहतिः कार्यसाधिका [VERIFIED] (1 topic: अल्पानामपि वस्तूनां संहतिः कार्यसाधिका)
+  - Ch 3. सुभाषितरसं पीत्वा जीवनं सफलं कुरु [VERIFIED] (1 topic: सुभाषितरसं पीत्वा जीवनं सफलं कुरु)
+  - Ch 4. प्रणम्यो देशभक्तोऽयं गोपबन्धुर्महामनाः [VERIFIED] (1 topic: प्रणम्यो देशभक्तोऽयं गोपबन्धुर्महामनाः)
+  - Ch 5. गीता सुगीता कर्तव्या [VERIFIED] (1 topic: गीता सुगीता कर्तव्या)
+  - Ch 6. डिजिभारतम् युगपरिवर्तनम् [VERIFIED] (1 topic: डिजिभारतम् युगपरिवर्तनम्)
+  - Ch 7. मञ्जुलमञ्जूषा सुन्दरसुरभाषा [VERIFIED] (1 topic: मञ्जुलमञ्जूषा सुन्दरसुरभाषा)
+  - Ch 8. पश्यत कोणमैशान्यं भारतस्य मनोहरम् [VERIFIED] (1 topic: पश्यत कोणमैशान्यं भारतस्य मनोहरम्)
+  - Ch 9. कोऽरुक्? कोऽरुक्? कोऽरुक्? [VERIFIED] (1 topic: कोऽरुक्? कोऽरुक्? कोऽरुक्?)
+  - Ch 10. सन्निमित्ते वरं त्यागः (क-भागः) [VERIFIED] (1 topic: सन्निमित्ते वरं त्यागः (क-भागः))
+  - Ch 11. सन्निमित्ते वरं त्यागः (ख-भागः) [VERIFIED] (1 topic: सन्निमित्ते वरं त्यागः (ख-भागः))
+  - Ch 12. सम्यग्वर्णप्रयोगेण ब्रह्मलोके महीयते [VERIFIED] (1 topic: सम्यग्वर्णप्रयोगेण ब्रह्मलोके महीयते)
+  - Ch 13. वर्णोच्चारण-शिक्षा १ [VERIFIED] (1 topic: वर्णोच्चारण-शिक्षा १)
 
 ### Class 9 (Secondary)
 - **Mathematics** (*NCERT Mathematics (Rationalised)* | NCERT Rationalised Syllabus (Active CBSE) | **VERIFIED** | https://ncert.nic.in/textbook.php)
@@ -579,12 +705,13 @@
   - Ch 2. Socialism in Europe and the Russian Revolution [VERIFIED] (1 topic: Socialism in Europe and the Russian Revolution)
   - Ch 3. Nazism and the Rise of Hitler [VERIFIED] (1 topic: Nazism and the Rise of Hitler)
 - **Social Science — Geography** (*Contemporary India – I (Rationalised)* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
-  - *Note:* 5 chapters.
+  - *Note:* 6 chapters (including Population per CBSE 2025–26).
   - Ch 1. India – Size and Location [VERIFIED] (1 topic: India – Size and Location)
   - Ch 2. Physical Features of India [VERIFIED] (1 topic: Physical Features of India)
   - Ch 3. Drainage [VERIFIED] (1 topic: Drainage)
   - Ch 4. Climate [VERIFIED] (1 topic: Climate)
   - Ch 5. Natural Vegetation and Wildlife [VERIFIED] (1 topic: Natural Vegetation and Wildlife)
+  - Ch 6. Population [VERIFIED] (1 topic: Population)
 - **Social Science — Political Science** (*Democratic Politics – I* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
   - *Note:* 5 chapters.
   - Ch 1. What Is Democracy? Why Democracy? [VERIFIED] (1 topic: What Is Democracy? Why Democracy?)
@@ -617,6 +744,54 @@
   - Ch 15. The Last Leaf (Moments) [VERIFIED] (1 topic: The Last Leaf (Moments))
   - Ch 16. A House Is Not a Home (Moments) [VERIFIED] (1 topic: A House Is Not a Home (Moments))
   - Ch 17. The Beggar (Moments) [VERIFIED] (1 topic: The Beggar (Moments))
+- **Hindi Course A** (*Kshitij Part 1 & Kritika Part 1 (क्षितिज व कृतिका भाग-1)* | Rationalised NCERT (Active Syllabus) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 002: Rationalised active prose, poetry (Kshitij-1) and Kritika-1 chapters.
+  - Ch 1. दो बैलों की कथा (Do Bailon ki Katha) [VERIFIED] (1 topic: दो बैलों की कथा (Do Bailon ki Katha))
+  - Ch 2. ल्हासा की ओर (Lhasa ki Or) [VERIFIED] (1 topic: ल्हासा की ओर (Lhasa ki Or))
+  - Ch 3. उपभोक्तावाद की संस्कृति (Upbhoktavad ki Sanskriti) [VERIFIED] (1 topic: उपभोक्तावाद की संस्कृति (Upbhoktavad ki Sanskriti))
+  - Ch 4. साँवले सपनों की याद (Sanwale Sapnon ki Yaad) [VERIFIED] (1 topic: साँवले सपनों की याद (Sanwale Sapnon ki Yaad))
+  - Ch 5. प्रेमचंद के फटे जूते (Premchand ke Phate Joote) [VERIFIED] (1 topic: प्रेमचंद के फटे जूते (Premchand ke Phate Joote))
+  - Ch 6. मेरे बचपन के दिन (Mere Bachpan ke Din) [VERIFIED] (1 topic: मेरे बचपन के दिन (Mere Bachpan ke Din))
+  - Ch 7. साखियाँ एवं सबद — कबीर (Sakhiyan evam Sabad) [VERIFIED] (1 topic: साखियाँ एवं सबद — कबीर (Sakhiyan evam Sabad))
+  - Ch 8. वाख — ललद्यद (Vaakh — Laldyad) [VERIFIED] (1 topic: वाख — ललद्यद (Vaakh — Laldyad))
+  - Ch 9. सवैये — रसखान (Savaiye — Raskhan) [VERIFIED] (1 topic: सवैये — रसखान (Savaiye — Raskhan))
+  - Ch 10. कैदी और कोकिला (Kaidi aur Kokila) [VERIFIED] (1 topic: कैदी और कोकिला (Kaidi aur Kokila))
+  - Ch 11. ग्राम श्री (Gram Shree) [VERIFIED] (1 topic: ग्राम श्री (Gram Shree))
+  - Ch 12. मेघ आए (Megh Aaye) [VERIFIED] (1 topic: मेघ आए (Megh Aaye))
+  - Ch 13. बच्चे काम पर जा रहे हैं (Bacche Kaam Par Ja Rahe Hain) [VERIFIED] (1 topic: बच्चे काम पर जा रहे हैं (Bacche Kaam Par Ja Rahe Hain))
+  - Ch 14. इस जल प्रलय में — कृतिका (Is Jal Pralay Mein) [VERIFIED] (1 topic: इस जल प्रलय में — कृतिका (Is Jal Pralay Mein))
+  - Ch 15. मेरे संग की औरतें — कृतिका (Mere Sang ki Auraten) [VERIFIED] (1 topic: मेरे संग की औरतें — कृतिका (Mere Sang ki Auraten))
+  - Ch 16. रीढ़ की हड्डी — कृतिका (Reedh ki Haddi) [VERIFIED] (1 topic: रीढ़ की हड्डी — कृतिका (Reedh ki Haddi))
+- **Hindi Course B** (*Sparsh Part 1 & Sanchayan Part 1 (स्पर्श व संचयन भाग-1)* | Rationalised NCERT (Active Syllabus) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 085: Active rationalised Sparsh-1 & Sanchayan-1 chapters.
+  - Ch 1. दुःख का अधिकार (Dukh ka Adhikar) [VERIFIED] (1 topic: दुःख का अधिकार (Dukh ka Adhikar))
+  - Ch 2. एवरेस्ट: मेरी शिखर यात्रा (Everest: Meri Shikhar Yatra) [VERIFIED] (1 topic: एवरेस्ट: मेरी शिखर यात्रा (Everest: Meri Shikhar Yatra))
+  - Ch 3. तुम कब जाओगे, अतिथि (Tum Kab Jaoge Atithi) [VERIFIED] (1 topic: तुम कब जाओगे, अतिथि (Tum Kab Jaoge Atithi))
+  - Ch 4. वैज्ञानिक चेतना के वाहक: चंद्रशेखर वेंकट रमन [VERIFIED] (1 topic: वैज्ञानिक चेतना के वाहक: चंद्रशेखर वेंकट रमन)
+  - Ch 5. शुक्रतारे के समान (Shukratare ke Samaan) [VERIFIED] (1 topic: शुक्रतारे के समान (Shukratare ke Samaan))
+  - Ch 6. रैदास के पद (Raidas ke Pad) [VERIFIED] (1 topic: रैदास के पद (Raidas ke Pad))
+  - Ch 7. रहीम के दोहे (Rahim ke Dohe) [VERIFIED] (1 topic: रहीम के दोहे (Rahim ke Dohe))
+  - Ch 8. गीत-अगीत (Geet-Ageet) [VERIFIED] (1 topic: गीत-अगीत (Geet-Ageet))
+  - Ch 9. अग्नि पथ (Agni Path) [VERIFIED] (1 topic: अग्नि पथ (Agni Path))
+  - Ch 10. नए इलाके में / खुशबू रचते हैं हाथ [VERIFIED] (1 topic: नए इलाके में / खुशबू रचते हैं हाथ)
+  - Ch 11. गिल्लू — संचयन (Gillu) [VERIFIED] (1 topic: गिल्लू — संचयन (Gillu))
+  - Ch 12. स्मृति — संचयन (Smriti) [VERIFIED] (1 topic: स्मृति — संचयन (Smriti))
+  - Ch 13. कल्लू कुम्हार की उनाकोटी — संचयन (Kallu Kumhar ki Unakoti) [VERIFIED] (1 topic: कल्लू कुम्हार की उनाकोटी — संचयन (Kallu Kumhar ki Unakoti))
+  - Ch 14. मेरा छोटा-सा निजी पुस्तकालय — संचयन (Niji Pustakalaya) [VERIFIED] (1 topic: मेरा छोटा-सा निजी पुस्तकालय — संचयन (Niji Pustakalaya))
+- **Sanskrit** (*Shemushi Prathamo Bhag (शेमुषी प्रथम भागः)* | Rationalised NCERT | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 122: NCERT Class 9 Sanskrit Shemushi Part 1.
+  - Ch 1. भारतीवसन्तगीतिः (Bharativasantagitih) [VERIFIED] (1 topic: भारतीवसन्तगीतिः (Bharativasantagitih))
+  - Ch 2. स्वर्णकाकः (Svarnakakah) [VERIFIED] (1 topic: स्वर्णकाकः (Svarnakakah))
+  - Ch 3. गोदोहनम् (Godohanam) [VERIFIED] (1 topic: गोदोहनम् (Godohanam))
+  - Ch 4. कल्पतरुः (Kalpataruh) [VERIFIED] (1 topic: कल्पतरुः (Kalpataruh))
+  - Ch 5. सूक्तिमौक्तिकम् (Suktimauktikam) [VERIFIED] (1 topic: सूक्तिमौक्तिकम् (Suktimauktikam))
+  - Ch 6. भ्रान्तो बालः (Bhranto Balah) [VERIFIED] (1 topic: भ्रान्तो बालः (Bhranto Balah))
+  - Ch 7. प्रत्यभिज्ञानम् (Pratyabhijnanam) [VERIFIED] (1 topic: प्रत्यभिज्ञानम् (Pratyabhijnanam))
+  - Ch 8. लौहतुला (Lauhatula) [VERIFIED] (1 topic: लौहतुला (Lauhatula))
+  - Ch 9. सिकतासेतुः (Sikatasetuh) [VERIFIED] (1 topic: सिकतासेतुः (Sikatasetuh))
+  - Ch 10. जटायोः शौर्यम् (Jatayoh Shauryam) [VERIFIED] (1 topic: जटायोः शौर्यम् (Jatayoh Shauryam))
+  - Ch 11. पर्यावरणम् (Paryavaranam) [VERIFIED] (1 topic: पर्यावरणम् (Paryavaranam))
+  - Ch 12. वाङ्मनःप्राणस्वरूपम् (Vanmanahpranasvarupam) [VERIFIED] (1 topic: वाङ्मनःप्राणस्वरूपम् (Vanmanahpranasvarupam))
 
 ### Class 10 (Secondary)
 - **Mathematics** (*NCERT Mathematics Class 10 (Rationalised)* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
@@ -700,6 +875,54 @@
   - Ch 16. The Necklace (Footprints Without Feet) [VERIFIED] (1 topic: The Necklace (Footprints Without Feet))
   - Ch 17. Bholi (Footprints Without Feet) [VERIFIED] (1 topic: Bholi (Footprints Without Feet))
   - Ch 18. The Book That Saved the Earth (Footprints Without Feet) [VERIFIED] (1 topic: The Book That Saved the Earth (Footprints Without Feet))
+- **Hindi Course A** (*Kshitij Part 2 & Kritika Part 2 (क्षितिज व कृतिका भाग-2)* | Rationalised NCERT (Active Syllabus) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 002: Excludes dropped chapters (Ch 3 Dev, Ch 7 Chhaya Mat Chhoona, etc.).
+  - Ch 1. सूरदास के पद (Surdas ke Pad) [VERIFIED] (1 topic: सूरदास के पद (Surdas ke Pad))
+  - Ch 2. राम-लक्ष्मण-परशुराम संवाद (Tulsidas) [VERIFIED] (1 topic: राम-लक्ष्मण-परशुराम संवाद (Tulsidas))
+  - Ch 3. आत्मकथ्य — जयशंकर प्रसाद (Aatmakathya) [VERIFIED] (1 topic: आत्मकथ्य — जयशंकर प्रसाद (Aatmakathya))
+  - Ch 4. उत्साह और अट नहीं रही है — निराला (Utsah) [VERIFIED] (1 topic: उत्साह और अट नहीं रही है — निराला (Utsah))
+  - Ch 5. यह दंतुरित मुसकान और फसल — नागार्जुन [VERIFIED] (1 topic: यह दंतुरित मुसकान और फसल — नागार्जुन)
+  - Ch 6. संगतकार — मंगलेश डबराल (Sangatkar) [VERIFIED] (1 topic: संगतकार — मंगलेश डबराल (Sangatkar))
+  - Ch 7. नेताजी का चश्मा (Netaji ka Chashma) [VERIFIED] (1 topic: नेताजी का चश्मा (Netaji ka Chashma))
+  - Ch 8. बालगोबिन भगत (Balgobin Bhagat) [VERIFIED] (1 topic: बालगोबिन भगत (Balgobin Bhagat))
+  - Ch 9. लखनवी अंदाज़ (Lakhnavi Andaaz) [VERIFIED] (1 topic: लखनवी अंदाज़ (Lakhnavi Andaaz))
+  - Ch 10. एक कहानी यह भी (Ek Kahani Yeh Bhi) [VERIFIED] (1 topic: एक कहानी यह भी (Ek Kahani Yeh Bhi))
+  - Ch 11. नौबतखाने में इबादत (Naubatkhane Mein Ibadat) [VERIFIED] (1 topic: नौबतखाने में इबादत (Naubatkhane Mein Ibadat))
+  - Ch 12. संस्कृति (Sanskriti) [VERIFIED] (1 topic: संस्कृति (Sanskriti))
+  - Ch 13. माता का आँचल — कृतिका (Mata ka Aanchal) [VERIFIED] (1 topic: माता का आँचल — कृतिका (Mata ka Aanchal))
+  - Ch 14. साना-साना हाथ जोड़ि — कृतिका (Sana Sana Hath Jodi) [VERIFIED] (1 topic: साना-साना हाथ जोड़ि — कृतिका (Sana Sana Hath Jodi))
+  - Ch 15. मैं क्यों लिखता हूँ? — कृतिका (Main Kyon Likhta Hoon) [VERIFIED] (1 topic: मैं क्यों लिखता हूँ? — कृतिका (Main Kyon Likhta Hoon))
+- **Hindi Course B** (*Sparsh Part 2 & Sanchayan Part 2 (स्पर्श व संचयन भाग-2)* | Rationalised NCERT (Active Syllabus) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 085: Active rationalised Sparsh-2 & Sanchayan-2 chapters.
+  - Ch 1. बड़े भाई साहब (Bade Bhai Sahab) [VERIFIED] (1 topic: बड़े भाई साहब (Bade Bhai Sahab))
+  - Ch 2. डायरी का एक पन्ना (Diary ka Ek Panna) [VERIFIED] (1 topic: डायरी का एक पन्ना (Diary ka Ek Panna))
+  - Ch 3. तताँरा-वामीरो कथा (Tantara-Vamiro Katha) [VERIFIED] (1 topic: तताँरा-वामीरो कथा (Tantara-Vamiro Katha))
+  - Ch 4. तीसरी कसम के शिल्पकार शैलेंद्र (Shailendra) [VERIFIED] (1 topic: तीसरी कसम के शिल्पकार शैलेंद्र (Shailendra))
+  - Ch 5. अब कहाँ दूसरे के दुख से दुखी होने वाले [VERIFIED] (1 topic: अब कहाँ दूसरे के दुख से दुखी होने वाले)
+  - Ch 6. पतझर में टूटी पत्तियाँ (Patjhar Mein Tooti Pattiyan) [VERIFIED] (1 topic: पतझर में टूटी पत्तियाँ (Patjhar Mein Tooti Pattiyan))
+  - Ch 7. कारतूस (Kartoos) [VERIFIED] (1 topic: कारतूस (Kartoos))
+  - Ch 8. कबीर की साखी (Kabir ki Sakhi) [VERIFIED] (1 topic: कबीर की साखी (Kabir ki Sakhi))
+  - Ch 9. मीरा के पद (Meera ke Pad) [VERIFIED] (1 topic: मीरा के पद (Meera ke Pad))
+  - Ch 10. मनुष्यता (Manushyata) [VERIFIED] (1 topic: मनुष्यता (Manushyata))
+  - Ch 11. पर्वत प्रदेश में पावस (Parvat Pradesh Mein Pavas) [VERIFIED] (1 topic: पर्वत प्रदेश में पावस (Parvat Pradesh Mein Pavas))
+  - Ch 12. तोप (Top) [VERIFIED] (1 topic: तोप (Top))
+  - Ch 13. कर चले हम फ़िदा (Kar Chale Hum Fida) [VERIFIED] (1 topic: कर चले हम फ़िदा (Kar Chale Hum Fida))
+  - Ch 14. आत्मत्राण (Aatmatran) [VERIFIED] (1 topic: आत्मत्राण (Aatmatran))
+  - Ch 15. हरिहर काका — संचयन (Harihar Kaka) [VERIFIED] (1 topic: हरिहर काका — संचयन (Harihar Kaka))
+  - Ch 16. सपनों के-से दिन — संचयन (Sapnon ke Se Din) [VERIFIED] (1 topic: सपनों के-से दिन — संचयन (Sapnon ke Se Din))
+  - Ch 17. टोपी शुक्ला — संचयन (Topi Shukla) [VERIFIED] (1 topic: टोपी शुक्ला — संचयन (Topi Shukla))
+- **Sanskrit** (*Shemushi Dvitiyo Bhag (शेमुषी द्वितीय भागः)* | Rationalised NCERT | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 122: Active rationalised NCERT Class 10 Sanskrit Shemushi Part 2.
+  - Ch 1. शुचिपर्यावरणम् (Shuchiparyavaranam) [VERIFIED] (1 topic: शुचिपर्यावरणम् (Shuchiparyavaranam))
+  - Ch 2. बुद्धिर्बलवती सदा (Buddhirbalavati Sada) [VERIFIED] (1 topic: बुद्धिर्बलवती सदा (Buddhirbalavati Sada))
+  - Ch 3. शिशुलालनम् (Shishulalanam) [VERIFIED] (1 topic: शिशुलालनम् (Shishulalanam))
+  - Ch 4. जननी तुल्यवत्सला (Janani Tulyavatsala) [VERIFIED] (1 topic: जननी तुल्यवत्सला (Janani Tulyavatsala))
+  - Ch 5. सुभाषितानि (Subhashitani) [VERIFIED] (1 topic: सुभाषितानि (Subhashitani))
+  - Ch 6. सौहार्दं प्रकृतेः शोभा (Sauhardam Prakriteh Shobha) [VERIFIED] (1 topic: सौहार्दं प्रकृतेः शोभा (Sauhardam Prakriteh Shobha))
+  - Ch 7. विचित्रः साक्षी (Vichitrah Sakshi) [VERIFIED] (1 topic: विचित्रः साक्षी (Vichitrah Sakshi))
+  - Ch 8. सूक्तयः (Suktayah) [VERIFIED] (1 topic: सूक्तयः (Suktayah))
+  - Ch 9. भूकम्पविभीषिका (Bhukampavibhishika) [VERIFIED] (1 topic: भूकम्पविभीषिका (Bhukampavibhishika))
+  - Ch 10. अन्योक्तयः (Anyoktayah) [VERIFIED] (1 topic: अन्योक्तयः (Anyoktayah))
 
 ### Class 11 (Senior Secondary)
 - **Mathematics** (*NCERT Mathematics Class 11 (Rationalised)* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
@@ -766,8 +989,8 @@
   - Ch 17. Locomotion and Movement [VERIFIED] (1 topic: Locomotion and Movement)
   - Ch 18. Neural Control and Coordination [VERIFIED] (1 topic: Neural Control and Coordination)
   - Ch 19. Chemical Coordination and Integration [VERIFIED] (1 topic: Chemical Coordination and Integration)
-- **Economics** (*Statistics for Economics & Indian Economic Development* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
-  - *Note:* 16 chapters across both volumes.
+- **Economics** (*Statistics for Economics & Introductory Microeconomics* | CBSE Code 030 / NCERT Rationalised Syllabus (2025–26) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Class 11 Economics Code 030 covers Statistics for Economics (8 ch) and Introductory Microeconomics (4 units).
   - Ch 1. Introduction (Statistics) [VERIFIED] (1 topic: Introduction (Statistics))
   - Ch 2. Collection of Data [VERIFIED] (1 topic: Collection of Data)
   - Ch 3. Organisation of Data [VERIFIED] (1 topic: Organisation of Data)
@@ -776,14 +999,10 @@
   - Ch 6. Measures of Dispersion [VERIFIED] (1 topic: Measures of Dispersion)
   - Ch 7. Correlation [VERIFIED] (1 topic: Correlation)
   - Ch 8. Index Numbers [VERIFIED] (1 topic: Index Numbers)
-  - Ch 9. Indian Economy on the Eve of Independence [VERIFIED] (1 topic: Indian Economy on the Eve of Independence)
-  - Ch 10. Indian Economy (1950–1990) [VERIFIED] (1 topic: Indian Economy (1950–1990))
-  - Ch 11. Liberalisation, Privatisation and Globalisation: An Appraisal [VERIFIED] (1 topic: Liberalisation, Privatisation and Globalisation: An Appraisal)
-  - Ch 12. Human Capital Formation in India [VERIFIED] (1 topic: Human Capital Formation in India)
-  - Ch 13. Rural Development [VERIFIED] (1 topic: Rural Development)
-  - Ch 14. Employment, Growth, Informalisation and Other Issues [VERIFIED] (1 topic: Employment, Growth, Informalisation and Other Issues)
-  - Ch 15. Environment and Sustainable Development [VERIFIED] (1 topic: Environment and Sustainable Development)
-  - Ch 16. Comparative Development Experiences of India and its Neighbours [VERIFIED] (1 topic: Comparative Development Experiences of India and its Neighbours)
+  - Ch 9. Introduction to Microeconomics [VERIFIED] (1 topic: Introduction to Microeconomics)
+  - Ch 10. Consumer's Equilibrium and Demand [VERIFIED] (1 topic: Consumer's Equilibrium and Demand)
+  - Ch 11. Producer Behaviour and Supply [VERIFIED] (1 topic: Producer Behaviour and Supply)
+  - Ch 12. Forms of Market and Price Determination under Perfect Competition [VERIFIED] (1 topic: Forms of Market and Price Determination under Perfect Competition)
 - **Business Studies** (*NCERT Business Studies Class 11* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
   - *Note:* 11 chapters.
   - Ch 1. Nature and Purpose of Business [VERIFIED] (1 topic: Nature and Purpose of Business)
@@ -809,6 +1028,153 @@
   - Ch 8. Financial Statements – I [VERIFIED] (1 topic: Financial Statements – I)
   - Ch 9. Financial Statements – II [VERIFIED] (1 topic: Financial Statements – II)
   - Ch 10. Accounts from Incomplete Records [VERIFIED] (1 topic: Accounts from Incomplete Records)
+- **English Core** (*Hornbill & Snapshots (Rationalised)* | Rationalised NCERT | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 301: Active rationalised chapters across Hornbill (10) & Snapshots (5).
+  - Ch 1. Hornbill: The Portrait of a Lady [VERIFIED] (1 topic: Hornbill: The Portrait of a Lady)
+  - Ch 2. Hornbill: A Photograph [VERIFIED] (1 topic: Hornbill: A Photograph)
+  - Ch 3. Hornbill: We're Not Afraid to Die... if We Can All Be Together [VERIFIED] (1 topic: Hornbill: We're Not Afraid to Die... if We Can All Be Together)
+  - Ch 4. Hornbill: Discovering Tut: the Saga Continues [VERIFIED] (1 topic: Hornbill: Discovering Tut: the Saga Continues)
+  - Ch 5. Hornbill: The Laburnum Top [VERIFIED] (1 topic: Hornbill: The Laburnum Top)
+  - Ch 6. Hornbill: The Voice of the Rain [VERIFIED] (1 topic: Hornbill: The Voice of the Rain)
+  - Ch 7. Hornbill: Childhood [VERIFIED] (1 topic: Hornbill: Childhood)
+  - Ch 8. Hornbill: The Adventure [VERIFIED] (1 topic: Hornbill: The Adventure)
+  - Ch 9. Hornbill: Silk Road [VERIFIED] (1 topic: Hornbill: Silk Road)
+  - Ch 10. Hornbill: Father to Son [VERIFIED] (1 topic: Hornbill: Father to Son)
+  - Ch 11. Snapshots: The Summer of the Beautiful White Horse [VERIFIED] (1 topic: Snapshots: The Summer of the Beautiful White Horse)
+  - Ch 12. Snapshots: The Address [VERIFIED] (1 topic: Snapshots: The Address)
+  - Ch 13. Snapshots: Mother's Day [VERIFIED] (1 topic: Snapshots: Mother's Day)
+  - Ch 14. Snapshots: Birth [VERIFIED] (1 topic: Snapshots: Birth)
+  - Ch 15. Snapshots: The Tale of Melon City [VERIFIED] (1 topic: Snapshots: The Tale of Melon City)
+- **Hindi Core** (*Aroh Part 1 & Vitan Part 1 (आरोह व वितान भाग-1)* | Rationalised NCERT | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 302: Active rationalised Aroh-1 & Vitan-1 chapters (excludes dropped selections).
+  - Ch 1. नमक का दारोगा (Namak ka Daroga) [VERIFIED] (1 topic: नमक का दारोगा (Namak ka Daroga))
+  - Ch 2. मियाँ नसीरुद्दीन (Miyan Nasiruddin) [VERIFIED] (1 topic: मियाँ नसीरुद्दीन (Miyan Nasiruddin))
+  - Ch 3. अपू के साथ ढाई साल (Apu ke Saath Dhai Saal) [VERIFIED] (1 topic: अपू के साथ ढाई साल (Apu ke Saath Dhai Saal))
+  - Ch 4. विदाई-संभाषण (Vidai-Sambhashan) [VERIFIED] (1 topic: विदाई-संभाषण (Vidai-Sambhashan))
+  - Ch 5. गलता लोहा (Galta Loha) [VERIFIED] (1 topic: गलता लोहा (Galta Loha))
+  - Ch 6. रजनी (Rajni) [VERIFIED] (1 topic: रजनी (Rajni))
+  - Ch 7. जामुन का पेड़ (Jamun ka Ped) [VERIFIED] (1 topic: जामुन का पेड़ (Jamun ka Ped))
+  - Ch 8. भारत माता (Bharat Mata) [VERIFIED] (1 topic: भारत माता (Bharat Mata))
+  - Ch 9. कबीर के पद (Kabir ke Pad) [VERIFIED] (1 topic: कबीर के पद (Kabir ke Pad))
+  - Ch 10. मीरा के पद (Meera ke Pad) [VERIFIED] (1 topic: मीरा के पद (Meera ke Pad))
+  - Ch 11. घर की याद (Ghar ki Yaad) [VERIFIED] (1 topic: घर की याद (Ghar ki Yaad))
+  - Ch 12. चंपा काले-काले अच्छर नहीं चीन्हती [VERIFIED] (1 topic: चंपा काले-काले अच्छर नहीं चीन्हती)
+  - Ch 13. गज़ल — दुष्यंत कुमार (Ghazal) [VERIFIED] (1 topic: गज़ल — दुष्यंत कुमार (Ghazal))
+  - Ch 14. हे भूख! मत मचल — अक्कमहादेवी [VERIFIED] (1 topic: हे भूख! मत मचल — अक्कमहादेवी)
+  - Ch 15. सबसे खतरनाक — पाश (Sabse Khatarnak) [VERIFIED] (1 topic: सबसे खतरनाक — पाश (Sabse Khatarnak))
+  - Ch 16. आओ, मिलकर बचाएँ (Aao Milkar Bachayen) [VERIFIED] (1 topic: आओ, मिलकर बचाएँ (Aao Milkar Bachayen))
+  - Ch 17. भारतीय गायिकाओं में बेजोड़: लता मंगेशकर — वितान [VERIFIED] (1 topic: भारतीय गायिकाओं में बेजोड़: लता मंगेशकर — वितान)
+  - Ch 18. राजस्थान की रजत बूँदें — वितान [VERIFIED] (1 topic: राजस्थान की रजत बूँदें — वितान)
+  - Ch 19. आलो-आँधारि — वितान (Aalo-Aandhari) [VERIFIED] (1 topic: आलो-आँधारि — वितान (Aalo-Aandhari))
+- **Computer Science** (*NCERT Computer Science Class XI (Pub. 11120)* | Rationalised NCERT (11 Chapters) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 083: NCERT Publication 11120 all 11 chapters verified.
+  - Ch 1. Computer System [VERIFIED] (1 topic: Computer System)
+  - Ch 2. Encoding Schemes and Number System [VERIFIED] (1 topic: Encoding Schemes and Number System)
+  - Ch 3. Emerging Trends [VERIFIED] (1 topic: Emerging Trends)
+  - Ch 4. Introduction to Problem Solving [VERIFIED] (1 topic: Introduction to Problem Solving)
+  - Ch 5. Getting Started with Python [VERIFIED] (1 topic: Getting Started with Python)
+  - Ch 6. Flow of Control [VERIFIED] (1 topic: Flow of Control)
+  - Ch 7. Functions [VERIFIED] (1 topic: Functions)
+  - Ch 8. Strings [VERIFIED] (1 topic: Strings)
+  - Ch 9. Lists [VERIFIED] (1 topic: Lists)
+  - Ch 10. Tuples and Dictionaries [VERIFIED] (1 topic: Tuples and Dictionaries)
+  - Ch 11. Societal Impact [VERIFIED] (1 topic: Societal Impact)
+- **Informatics Practices** (*NCERT Informatics Practices Class XI* | Rationalised NCERT (8 Chapters) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 065: All 8 NCERT chapters verified.
+  - Ch 1. Computer System [VERIFIED] (1 topic: Computer System)
+  - Ch 2. Emerging Trends [VERIFIED] (1 topic: Emerging Trends)
+  - Ch 3. Brief Overview of Python [VERIFIED] (1 topic: Brief Overview of Python)
+  - Ch 4. Working with Lists and Dictionaries [VERIFIED] (1 topic: Working with Lists and Dictionaries)
+  - Ch 5. Understanding Data [VERIFIED] (1 topic: Understanding Data)
+  - Ch 6. Introduction to NumPy [VERIFIED] (1 topic: Introduction to NumPy)
+  - Ch 7. Database Concepts [VERIFIED] (1 topic: Database Concepts)
+  - Ch 8. Introduction to Structured Query Language (SQL) [VERIFIED] (1 topic: Introduction to Structured Query Language (SQL))
+- **History** (*Themes in World History (Rationalised)* | Rationalised NCERT (7 Themes) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 027: All 7 active rationalised themes verified.
+  - Ch 1. Writing and City Life [VERIFIED] (1 topic: Writing and City Life)
+  - Ch 2. An Empire Across Three Continents [VERIFIED] (1 topic: An Empire Across Three Continents)
+  - Ch 3. Nomadic Empires [VERIFIED] (1 topic: Nomadic Empires)
+  - Ch 4. The Three Orders [VERIFIED] (1 topic: The Three Orders)
+  - Ch 5. Changing Cultural Traditions [VERIFIED] (1 topic: Changing Cultural Traditions)
+  - Ch 6. Displacing Indigenous Peoples [VERIFIED] (1 topic: Displacing Indigenous Peoples)
+  - Ch 7. Paths to Modernisation [VERIFIED] (1 topic: Paths to Modernisation)
+- **Geography** (*Fundamentals of Physical Geography & India: Physical Environment* | Rationalised NCERT (20 Chapters) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 029: Rationalised Part I (14 ch, excluding dropped Minerals/Life on Earth) + Part II (6 ch).
+  - Ch 1. Physical Geography: Geography as a Discipline [VERIFIED] (1 topic: Physical Geography: Geography as a Discipline)
+  - Ch 2. Physical Geography: The Origin and Evolution of the Earth [VERIFIED] (1 topic: Physical Geography: The Origin and Evolution of the Earth)
+  - Ch 3. Physical Geography: Interior of the Earth [VERIFIED] (1 topic: Physical Geography: Interior of the Earth)
+  - Ch 4. Physical Geography: Distribution of Oceans and Continents [VERIFIED] (1 topic: Physical Geography: Distribution of Oceans and Continents)
+  - Ch 5. Physical Geography: Geomorphic Processes [VERIFIED] (1 topic: Physical Geography: Geomorphic Processes)
+  - Ch 6. Physical Geography: Landforms and their Evolution [VERIFIED] (1 topic: Physical Geography: Landforms and their Evolution)
+  - Ch 7. Physical Geography: Composition and Structure of Atmosphere [VERIFIED] (1 topic: Physical Geography: Composition and Structure of Atmosphere)
+  - Ch 8. Physical Geography: Solar Radiation, Heat Balance and Temperature [VERIFIED] (1 topic: Physical Geography: Solar Radiation, Heat Balance and Temperature)
+  - Ch 9. Physical Geography: Atmospheric Circulation and Weather Systems [VERIFIED] (1 topic: Physical Geography: Atmospheric Circulation and Weather Systems)
+  - Ch 10. Physical Geography: Water in the Atmosphere [VERIFIED] (1 topic: Physical Geography: Water in the Atmosphere)
+  - Ch 11. Physical Geography: World Climate and Climate Change [VERIFIED] (1 topic: Physical Geography: World Climate and Climate Change)
+  - Ch 12. Physical Geography: Water (Oceans) [VERIFIED] (1 topic: Physical Geography: Water (Oceans))
+  - Ch 13. Physical Geography: Movements of Ocean Water [VERIFIED] (1 topic: Physical Geography: Movements of Ocean Water)
+  - Ch 14. Physical Geography: Biodiversity and Conservation [VERIFIED] (1 topic: Physical Geography: Biodiversity and Conservation)
+  - Ch 15. India Physical: India — Location [VERIFIED] (1 topic: India Physical: India — Location)
+  - Ch 16. India Physical: Structure and Physiography [VERIFIED] (1 topic: India Physical: Structure and Physiography)
+  - Ch 17. India Physical: Drainage System [VERIFIED] (1 topic: India Physical: Drainage System)
+  - Ch 18. India Physical: Climate [VERIFIED] (1 topic: India Physical: Climate)
+  - Ch 19. India Physical: Natural Vegetation [VERIFIED] (1 topic: India Physical: Natural Vegetation)
+  - Ch 20. India Physical: Natural Hazards and Disasters [VERIFIED] (1 topic: India Physical: Natural Hazards and Disasters)
+- **Political Science** (*Indian Constitution at Work & Political Theory* | Rationalised NCERT (18 Chapters) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 028: Both Class 11 NCERT Political Science books verified.
+  - Ch 1. Indian Constitution: Constitution — Why and How? [VERIFIED] (1 topic: Indian Constitution: Constitution — Why and How?)
+  - Ch 2. Indian Constitution: Rights in the Indian Constitution [VERIFIED] (1 topic: Indian Constitution: Rights in the Indian Constitution)
+  - Ch 3. Indian Constitution: Election and Representation [VERIFIED] (1 topic: Indian Constitution: Election and Representation)
+  - Ch 4. Indian Constitution: Executive [VERIFIED] (1 topic: Indian Constitution: Executive)
+  - Ch 5. Indian Constitution: Legislature [VERIFIED] (1 topic: Indian Constitution: Legislature)
+  - Ch 6. Indian Constitution: Judiciary [VERIFIED] (1 topic: Indian Constitution: Judiciary)
+  - Ch 7. Indian Constitution: Federalism [VERIFIED] (1 topic: Indian Constitution: Federalism)
+  - Ch 8. Indian Constitution: Local Governments [VERIFIED] (1 topic: Indian Constitution: Local Governments)
+  - Ch 9. Indian Constitution: Constitution as a Living Document [VERIFIED] (1 topic: Indian Constitution: Constitution as a Living Document)
+  - Ch 10. Indian Constitution: The Philosophy of the Constitution [VERIFIED] (1 topic: Indian Constitution: The Philosophy of the Constitution)
+  - Ch 11. Political Theory: An Introduction [VERIFIED] (1 topic: Political Theory: An Introduction)
+  - Ch 12. Political Theory: Freedom [VERIFIED] (1 topic: Political Theory: Freedom)
+  - Ch 13. Political Theory: Equality [VERIFIED] (1 topic: Political Theory: Equality)
+  - Ch 14. Political Theory: Social Justice [VERIFIED] (1 topic: Political Theory: Social Justice)
+  - Ch 15. Political Theory: Rights [VERIFIED] (1 topic: Political Theory: Rights)
+  - Ch 16. Political Theory: Citizenship [VERIFIED] (1 topic: Political Theory: Citizenship)
+  - Ch 17. Political Theory: Nationalism [VERIFIED] (1 topic: Political Theory: Nationalism)
+  - Ch 18. Political Theory: Secularism [VERIFIED] (1 topic: Political Theory: Secularism)
+- **Psychology** (*Introduction to Psychology (NCERT Class XI)* | Rationalised NCERT (8 Chapters) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 037: All 8 NCERT chapters verified.
+  - Ch 1. What is Psychology? [VERIFIED] (1 topic: What is Psychology?)
+  - Ch 2. Methods of Enquiry in Psychology [VERIFIED] (1 topic: Methods of Enquiry in Psychology)
+  - Ch 3. Human Development [VERIFIED] (1 topic: Human Development)
+  - Ch 4. Sensory, Attentional and Perceptual Processes [VERIFIED] (1 topic: Sensory, Attentional and Perceptual Processes)
+  - Ch 5. Learning [VERIFIED] (1 topic: Learning)
+  - Ch 6. Human Memory [VERIFIED] (1 topic: Human Memory)
+  - Ch 7. Thinking [VERIFIED] (1 topic: Thinking)
+  - Ch 8. Motivation and Emotion [VERIFIED] (1 topic: Motivation and Emotion)
+- **Sociology** (*Introducing Sociology & Understanding Society* | Rationalised NCERT (10 Chapters) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 039: Introducing Sociology (5 ch) & Understanding Society (5 ch) verified.
+  - Ch 1. Introducing Sociology: Sociology and Society [VERIFIED] (1 topic: Introducing Sociology: Sociology and Society)
+  - Ch 2. Introducing Sociology: Terms, Concepts and their Use in Sociology [VERIFIED] (1 topic: Introducing Sociology: Terms, Concepts and their Use in Sociology)
+  - Ch 3. Introducing Sociology: Understanding Social Institutions [VERIFIED] (1 topic: Introducing Sociology: Understanding Social Institutions)
+  - Ch 4. Introducing Sociology: Culture and Socialisation [VERIFIED] (1 topic: Introducing Sociology: Culture and Socialisation)
+  - Ch 5. Introducing Sociology: Doing Sociology — Research Methods [VERIFIED] (1 topic: Introducing Sociology: Doing Sociology — Research Methods)
+  - Ch 6. Understanding Society: Social Structure, Stratification and Social Processes in Society [VERIFIED] (1 topic: Understanding Society: Social Structure, Stratification and Social Processes in Society)
+  - Ch 7. Understanding Society: Social Change and Social Order in Rural and Urban Society [VERIFIED] (1 topic: Understanding Society: Social Change and Social Order in Rural and Urban Society)
+  - Ch 8. Understanding Society: Environment and Society [VERIFIED] (1 topic: Understanding Society: Environment and Society)
+  - Ch 9. Understanding Society: Introducing Western Sociologists [VERIFIED] (1 topic: Understanding Society: Introducing Western Sociologists)
+  - Ch 10. Understanding Society: Indian Sociologists [VERIFIED] (1 topic: Understanding Society: Indian Sociologists)
+- **Applied Mathematics** (*CBSE Applied Mathematics Class XI (Code 241)* | CBSE Academic Syllabus 2025–26 (8 Units) | **VERIFIED** | https://cbseacademic.nic.in/curriculum_2026.html)
+  - *Note:* CBSE Code 241: All 8 core CBSE Applied Mathematics Class 11 units verified.
+  - Ch 1. Numbers, Quantification and Numerical Applications [VERIFIED] (1 topic: Numbers, Quantification and Numerical Applications)
+  - Ch 2. Algebra [VERIFIED] (1 topic: Algebra)
+  - Ch 3. Mathematical and Logical Reasoning [VERIFIED] (1 topic: Mathematical and Logical Reasoning)
+  - Ch 4. Calculus [VERIFIED] (1 topic: Calculus)
+  - Ch 5. Probability [VERIFIED] (1 topic: Probability)
+  - Ch 6. Descriptive Statistics [VERIFIED] (1 topic: Descriptive Statistics)
+  - Ch 7. Financial Mathematics Basics [VERIFIED] (1 topic: Financial Mathematics Basics)
+  - Ch 8. Coordinate Geometry [VERIFIED] (1 topic: Coordinate Geometry)
+- **Physical Education** (*CBSE Physical Education Class XI (Code 048)* | CBSE 2025–26 | **UNVERIFIED** | https://cbseacademic.nic.in/curriculum_2026.html)
+  - *Note:* Marked UNVERIFIED: Class 11 unit-by-unit official CBSE 048 PDF TOC requires direct confirmation.
+  - Ch 1. Unit 1: Changing Trends and Careers in Physical Education [UNVERIFIED] (1 topic: Unit 1: Changing Trends and Careers in Physical Education)
 
 ### Class 12 (Senior Secondary)
 - **Mathematics** (*NCERT Mathematics Class 12 Parts I & II (Rationalised)* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
@@ -869,17 +1235,21 @@
   - Ch 11. Organisms and Populations [VERIFIED] (1 topic: Organisms and Populations)
   - Ch 12. Ecosystem [VERIFIED] (1 topic: Ecosystem)
   - Ch 13. Biodiversity and Conservation [VERIFIED] (1 topic: Biodiversity and Conservation)
-- **Economics** (*Introductory Microeconomics & Introductory Macroeconomics* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
-  - *Note:* 9 chapters.
-  - Ch 1. Introduction to Microeconomics [VERIFIED] (1 topic: Introduction to Microeconomics)
-  - Ch 2. Consumer's Equilibrium and Demand [VERIFIED] (1 topic: Consumer's Equilibrium and Demand)
-  - Ch 3. Producer Behaviour and Supply [VERIFIED] (1 topic: Producer Behaviour and Supply)
-  - Ch 4. Forms of Market and Price Determination under Perfect Competition [VERIFIED] (1 topic: Forms of Market and Price Determination under Perfect Competition)
-  - Ch 5. National Income Accounting [VERIFIED] (1 topic: National Income Accounting)
-  - Ch 6. Money and Banking [VERIFIED] (1 topic: Money and Banking)
-  - Ch 7. Determination of Income and Employment [VERIFIED] (1 topic: Determination of Income and Employment)
-  - Ch 8. Government Budget and the Economy [VERIFIED] (1 topic: Government Budget and the Economy)
-  - Ch 9. Balance of Payments [VERIFIED] (1 topic: Balance of Payments)
+- **Economics** (*Introductory Macroeconomics & Indian Economic Development* | CBSE Code 030 / NCERT Rationalised Syllabus (2025–26) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Class 12 Economics Code 030 covers Introductory Macroeconomics (5 ch) and Indian Economic Development (8 ch).
+  - Ch 1. National Income Accounting [VERIFIED] (1 topic: National Income Accounting)
+  - Ch 2. Money and Banking [VERIFIED] (1 topic: Money and Banking)
+  - Ch 3. Determination of Income and Employment [VERIFIED] (1 topic: Determination of Income and Employment)
+  - Ch 4. Government Budget and the Economy [VERIFIED] (1 topic: Government Budget and the Economy)
+  - Ch 5. Balance of Payments [VERIFIED] (1 topic: Balance of Payments)
+  - Ch 6. Indian Economy on the Eve of Independence [VERIFIED] (1 topic: Indian Economy on the Eve of Independence)
+  - Ch 7. Indian Economy (1950–1990) [VERIFIED] (1 topic: Indian Economy (1950–1990))
+  - Ch 8. Liberalisation, Privatisation and Globalisation: An Appraisal [VERIFIED] (1 topic: Liberalisation, Privatisation and Globalisation: An Appraisal)
+  - Ch 9. Human Capital Formation in India [VERIFIED] (1 topic: Human Capital Formation in India)
+  - Ch 10. Rural Development [VERIFIED] (1 topic: Rural Development)
+  - Ch 11. Employment: Growth, Informalisation and Other Issues [VERIFIED] (1 topic: Employment: Growth, Informalisation and Other Issues)
+  - Ch 12. Environment and Sustainable Development [VERIFIED] (1 topic: Environment and Sustainable Development)
+  - Ch 13. Comparative Development Experiences of India and its Neighbours [VERIFIED] (1 topic: Comparative Development Experiences of India and its Neighbours)
 - **Business Studies** (*NCERT Business Studies Class 12 Parts I & II* | NCERT Rationalised Syllabus | **VERIFIED** | https://ncert.nic.in/textbook.php)
   - *Note:* 12 chapters.
   - Ch 1. Nature and Significance of Management [VERIFIED] (1 topic: Nature and Significance of Management)
@@ -906,3 +1276,165 @@
   - Ch 8. Analysis of Financial Statements [VERIFIED] (1 topic: Analysis of Financial Statements)
   - Ch 9. Accounting Ratios [VERIFIED] (1 topic: Accounting Ratios)
   - Ch 10. Cash Flow Statement [VERIFIED] (1 topic: Cash Flow Statement)
+- **English Core** (*Flamingo & Vistas (Rationalised)* | Rationalised NCERT | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 301: Flamingo Prose (8), Flamingo Poetry (5), Vistas (6) verified.
+  - Ch 1. Flamingo: The Last Lesson [VERIFIED] (1 topic: Flamingo: The Last Lesson)
+  - Ch 2. Flamingo: Lost Spring [VERIFIED] (1 topic: Flamingo: Lost Spring)
+  - Ch 3. Flamingo: Deep Water [VERIFIED] (1 topic: Flamingo: Deep Water)
+  - Ch 4. Flamingo: The Rattrap [VERIFIED] (1 topic: Flamingo: The Rattrap)
+  - Ch 5. Flamingo: Indigo [VERIFIED] (1 topic: Flamingo: Indigo)
+  - Ch 6. Flamingo: Poets and Pancakes [VERIFIED] (1 topic: Flamingo: Poets and Pancakes)
+  - Ch 7. Flamingo: The Interview [VERIFIED] (1 topic: Flamingo: The Interview)
+  - Ch 8. Flamingo: Going Places [VERIFIED] (1 topic: Flamingo: Going Places)
+  - Ch 9. Flamingo Poetry: My Mother at Sixty-six [VERIFIED] (1 topic: Flamingo Poetry: My Mother at Sixty-six)
+  - Ch 10. Flamingo Poetry: Keeping Quiet [VERIFIED] (1 topic: Flamingo Poetry: Keeping Quiet)
+  - Ch 11. Flamingo Poetry: A Thing of Beauty [VERIFIED] (1 topic: Flamingo Poetry: A Thing of Beauty)
+  - Ch 12. Flamingo Poetry: A Roadside Stand [VERIFIED] (1 topic: Flamingo Poetry: A Roadside Stand)
+  - Ch 13. Flamingo Poetry: Aunt Jennifer's Tigers [VERIFIED] (1 topic: Flamingo Poetry: Aunt Jennifer's Tigers)
+  - Ch 14. Vistas: The Third Level [VERIFIED] (1 topic: Vistas: The Third Level)
+  - Ch 15. Vistas: The Tiger King [VERIFIED] (1 topic: Vistas: The Tiger King)
+  - Ch 16. Vistas: Journey to the End of the Earth [VERIFIED] (1 topic: Vistas: Journey to the End of the Earth)
+  - Ch 17. Vistas: The Enemy [VERIFIED] (1 topic: Vistas: The Enemy)
+  - Ch 18. Vistas: On the Face of It [VERIFIED] (1 topic: Vistas: On the Face of It)
+  - Ch 19. Vistas: Memories of Childhood [VERIFIED] (1 topic: Vistas: Memories of Childhood)
+- **Hindi Core** (*Aroh Part 2 & Vitan Part 2 (आरोह व वितान भाग-2)* | Rationalised NCERT | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 302: Excludes dropped chapters (Saharsh Sweekara Hai, Charlie Chaplin, Namak, Diary ke Panne).
+  - Ch 1. आत्मपरिचय / एक गीत — हरिवंश राय बच्चन [VERIFIED] (1 topic: आत्मपरिचय / एक गीत — हरिवंश राय बच्चन)
+  - Ch 2. पतंग — आलोक धन्वा (Patang) [VERIFIED] (1 topic: पतंग — आलोक धन्वा (Patang))
+  - Ch 3. कविता के बहाने / बात सीधी थी पर — कुँवर नारायण [VERIFIED] (1 topic: कविता के बहाने / बात सीधी थी पर — कुँवर नारायण)
+  - Ch 4. कैमरे में बंद अपाहिज — रघुवीर सहाय [VERIFIED] (1 topic: कैमरे में बंद अपाहिज — रघुवीर सहाय)
+  - Ch 5. उषा — शमशेर बहादुर सिंह (Usha) [VERIFIED] (1 topic: उषा — शमशेर बहादुर सिंह (Usha))
+  - Ch 6. बादल राग — सूर्यकांत त्रिपाठी 'निराला' (Badal Raag) [VERIFIED] (1 topic: बादल राग — सूर्यकांत त्रिपाठी 'निराला' (Badal Raag))
+  - Ch 7. कवितावली / लक्ष्मण-मूर्च्छा और राम का विलाप — तुलसीदास [VERIFIED] (1 topic: कवितावली / लक्ष्मण-मूर्च्छा और राम का विलाप — तुलसीदास)
+  - Ch 8. रुबाइयाँ — फ़िराक गोरखपुरी (Rubaiyan) [VERIFIED] (1 topic: रुबाइयाँ — फ़िराक गोरखपुरी (Rubaiyan))
+  - Ch 9. छोटा मेरा खेत / बगुलों के पंख — उमाशंकर जोशी [VERIFIED] (1 topic: छोटा मेरा खेत / बगुलों के पंख — उमाशंकर जोशी)
+  - Ch 10. भक्तिन — महादेवी वर्मा (Bhaktin) [VERIFIED] (1 topic: भक्तिन — महादेवी वर्मा (Bhaktin))
+  - Ch 11. बाज़ार दर्शन — जैनेंद्र कुमार (Bazaar Darshan) [VERIFIED] (1 topic: बाज़ार दर्शन — जैनेंद्र कुमार (Bazaar Darshan))
+  - Ch 12. काले मेघा पानी दे — धर्मवीर भारती [VERIFIED] (1 topic: काले मेघा पानी दे — धर्मवीर भारती)
+  - Ch 13. पहलवान की ढोलक — फणीश्वरनाथ रेणु [VERIFIED] (1 topic: पहलवान की ढोलक — फणीश्वरनाथ रेणु)
+  - Ch 14. शिरीष के फूल — हजारीप्रसाद द्विवेदी [VERIFIED] (1 topic: शिरीष के फूल — हजारीप्रसाद द्विवेदी)
+  - Ch 15. श्रम विभाजन और जाति-प्रथा — भीमराव अंबेडकर [VERIFIED] (1 topic: श्रम विभाजन और जाति-प्रथा — भीमराव अंबेडकर)
+  - Ch 16. सिल्वर वेडिंग — वितान (Silver Wedding) [VERIFIED] (1 topic: सिल्वर वेडिंग — वितान (Silver Wedding))
+  - Ch 17. जूझ — वितान (Joojh) [VERIFIED] (1 topic: जूझ — वितान (Joojh))
+  - Ch 18. अतीत में दबे पाँव — वितान (Ateet Mein Dabe Paon) [VERIFIED] (1 topic: अतीत में दबे पाँव — वितान (Ateet Mein Dabe Paon))
+- **Computer Science** (*NCERT Computer Science Class XII* | Rationalised NCERT (13 Chapters) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 083: All 13 NCERT Class 12 Computer Science chapters verified.
+  - Ch 1. Exception Handling in Python [VERIFIED] (1 topic: Exception Handling in Python)
+  - Ch 2. File Handling in Python [VERIFIED] (1 topic: File Handling in Python)
+  - Ch 3. Stack [VERIFIED] (1 topic: Stack)
+  - Ch 4. Queue [VERIFIED] (1 topic: Queue)
+  - Ch 5. Sorting [VERIFIED] (1 topic: Sorting)
+  - Ch 6. Searching [VERIFIED] (1 topic: Searching)
+  - Ch 7. Understanding Data [VERIFIED] (1 topic: Understanding Data)
+  - Ch 8. Database Concepts [VERIFIED] (1 topic: Database Concepts)
+  - Ch 9. Structured Query Language (SQL) [VERIFIED] (1 topic: Structured Query Language (SQL))
+  - Ch 10. Computer Networks [VERIFIED] (1 topic: Computer Networks)
+  - Ch 11. Data Communication [VERIFIED] (1 topic: Data Communication)
+  - Ch 12. Security Aspects [VERIFIED] (1 topic: Security Aspects)
+  - Ch 13. Project Based Learning [VERIFIED] (1 topic: Project Based Learning)
+- **Informatics Practices** (*NCERT Informatics Practices Class XII* | Rationalised NCERT (7 Chapters) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 065: All 7 NCERT Class 12 IP chapters verified.
+  - Ch 1. Querying and SQL Functions [VERIFIED] (1 topic: Querying and SQL Functions)
+  - Ch 2. Data Handling Using Pandas – I [VERIFIED] (1 topic: Data Handling Using Pandas – I)
+  - Ch 3. Data Handling Using Pandas – II [VERIFIED] (1 topic: Data Handling Using Pandas – II)
+  - Ch 4. Plotting Data Using Matplotlib [VERIFIED] (1 topic: Plotting Data Using Matplotlib)
+  - Ch 5. Internet and Web [VERIFIED] (1 topic: Internet and Web)
+  - Ch 6. Societal Impacts [VERIFIED] (1 topic: Societal Impacts)
+  - Ch 7. Project Based Learning [VERIFIED] (1 topic: Project Based Learning)
+- **History** (*Themes in Indian History Parts I, II & III* | Rationalised NCERT (12 Themes) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 027: Rationalised 12 Themes across Parts I, II & III verified.
+  - Ch 1. Bricks, Beads and Bones — The Harappan Civilisation [VERIFIED] (1 topic: Bricks, Beads and Bones — The Harappan Civilisation)
+  - Ch 2. Kings, Farmers and Towns — Early States and Economies [VERIFIED] (1 topic: Kings, Farmers and Towns — Early States and Economies)
+  - Ch 3. Kinship, Caste and Class — Early Societies [VERIFIED] (1 topic: Kinship, Caste and Class — Early Societies)
+  - Ch 4. Thinkers, Beliefs and Buildings — Cultural Developments [VERIFIED] (1 topic: Thinkers, Beliefs and Buildings — Cultural Developments)
+  - Ch 5. Through the Eyes of Travellers — Perceptions of Society [VERIFIED] (1 topic: Through the Eyes of Travellers — Perceptions of Society)
+  - Ch 6. Bhakti-Sufi Traditions — Changes in Religious Beliefs and Devotional Texts [VERIFIED] (1 topic: Bhakti-Sufi Traditions — Changes in Religious Beliefs and Devotional Texts)
+  - Ch 7. An Imperial Capital: Vijayanagara [VERIFIED] (1 topic: An Imperial Capital: Vijayanagara)
+  - Ch 8. Peasants, Zamindars and the State — Agrarian Society and the Mughal Empire [VERIFIED] (1 topic: Peasants, Zamindars and the State — Agrarian Society and the Mughal Empire)
+  - Ch 9. Colonialism and the Countryside — Exploring Official Archives [VERIFIED] (1 topic: Colonialism and the Countryside — Exploring Official Archives)
+  - Ch 10. Rebels and the Raj — The Revolt of 1857 and Its Representations [VERIFIED] (1 topic: Rebels and the Raj — The Revolt of 1857 and Its Representations)
+  - Ch 11. Mahatma Gandhi and the Nationalist Movement — Civil Disobedience and Beyond [VERIFIED] (1 topic: Mahatma Gandhi and the Nationalist Movement — Civil Disobedience and Beyond)
+  - Ch 12. Framing the Constitution — The Beginning of a New Era [VERIFIED] (1 topic: Framing the Constitution — The Beginning of a New Era)
+- **Geography** (*Fundamentals of Human Geography & India: People and Economy* | Rationalised NCERT (17 Chapters) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 029: Active rationalised Human Geography (8 ch) + India People & Economy (9 ch).
+  - Ch 1. Human Geography: Nature and Scope [VERIFIED] (1 topic: Human Geography: Nature and Scope)
+  - Ch 2. The World Population: Distribution, Density and Growth [VERIFIED] (1 topic: The World Population: Distribution, Density and Growth)
+  - Ch 3. Human Development [VERIFIED] (1 topic: Human Development)
+  - Ch 4. Primary Activities [VERIFIED] (1 topic: Primary Activities)
+  - Ch 5. Secondary Activities [VERIFIED] (1 topic: Secondary Activities)
+  - Ch 6. Tertiary and Quaternary Activities [VERIFIED] (1 topic: Tertiary and Quaternary Activities)
+  - Ch 7. Transport and Communication [VERIFIED] (1 topic: Transport and Communication)
+  - Ch 8. International Trade [VERIFIED] (1 topic: International Trade)
+  - Ch 9. India: Population — Distribution, Density, Growth and Composition [VERIFIED] (1 topic: India: Population — Distribution, Density, Growth and Composition)
+  - Ch 10. India: Human Settlements [VERIFIED] (1 topic: India: Human Settlements)
+  - Ch 11. India: Land Resources and Agriculture [VERIFIED] (1 topic: India: Land Resources and Agriculture)
+  - Ch 12. India: Water Resources [VERIFIED] (1 topic: India: Water Resources)
+  - Ch 13. India: Mineral and Energy Resources [VERIFIED] (1 topic: India: Mineral and Energy Resources)
+  - Ch 14. India: Planning and Sustainable Development in Indian Context [VERIFIED] (1 topic: India: Planning and Sustainable Development in Indian Context)
+  - Ch 15. India: Transport and Communication [VERIFIED] (1 topic: India: Transport and Communication)
+  - Ch 16. India: International Trade [VERIFIED] (1 topic: India: International Trade)
+  - Ch 17. India: Geographical Perspective on Selected Issues and Problems [VERIFIED] (1 topic: India: Geographical Perspective on Selected Issues and Problems)
+- **Political Science** (*Contemporary World Politics & Politics in India Since Independence* | Rationalised NCERT (15 Chapters) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 028: Both Class 12 rationalised Political Science books verified.
+  - Ch 1. World Politics: The End of Bipolarity [VERIFIED] (1 topic: World Politics: The End of Bipolarity)
+  - Ch 2. World Politics: Contemporary Centres of Power [VERIFIED] (1 topic: World Politics: Contemporary Centres of Power)
+  - Ch 3. World Politics: Contemporary South Asia [VERIFIED] (1 topic: World Politics: Contemporary South Asia)
+  - Ch 4. World Politics: International Organisations [VERIFIED] (1 topic: World Politics: International Organisations)
+  - Ch 5. World Politics: Security in the Contemporary World [VERIFIED] (1 topic: World Politics: Security in the Contemporary World)
+  - Ch 6. World Politics: Environment and Natural Resources [VERIFIED] (1 topic: World Politics: Environment and Natural Resources)
+  - Ch 7. World Politics: Globalisation [VERIFIED] (1 topic: World Politics: Globalisation)
+  - Ch 8. Indian Politics: Challenges of Nation Building [VERIFIED] (1 topic: Indian Politics: Challenges of Nation Building)
+  - Ch 9. Indian Politics: Era of One-Party Dominance [VERIFIED] (1 topic: Indian Politics: Era of One-Party Dominance)
+  - Ch 10. Indian Politics: Politics of Planned Development [VERIFIED] (1 topic: Indian Politics: Politics of Planned Development)
+  - Ch 11. Indian Politics: India's External Relations [VERIFIED] (1 topic: Indian Politics: India's External Relations)
+  - Ch 12. Indian Politics: Challenges to and Restoration of the Congress System [VERIFIED] (1 topic: Indian Politics: Challenges to and Restoration of the Congress System)
+  - Ch 13. Indian Politics: The Crisis of Democratic Order [VERIFIED] (1 topic: Indian Politics: The Crisis of Democratic Order)
+  - Ch 14. Indian Politics: Regional Aspirations [VERIFIED] (1 topic: Indian Politics: Regional Aspirations)
+  - Ch 15. Indian Politics: Recent Developments in Indian Politics [VERIFIED] (1 topic: Indian Politics: Recent Developments in Indian Politics)
+- **Psychology** (*NCERT Psychology Class XII (Rationalised)* | Rationalised NCERT (7 Chapters) | **VERIFIED** | https://ncert.nic.in/rationalised-content.php)
+  - *Note:* CBSE Code 037: Active rationalised 7 chapters verified.
+  - Ch 1. Variations in Psychological Attributes [VERIFIED] (1 topic: Variations in Psychological Attributes)
+  - Ch 2. Self and Personality [VERIFIED] (1 topic: Self and Personality)
+  - Ch 3. Meeting Life Challenges [VERIFIED] (1 topic: Meeting Life Challenges)
+  - Ch 4. Psychological Disorders [VERIFIED] (1 topic: Psychological Disorders)
+  - Ch 5. Therapeutic Approaches [VERIFIED] (1 topic: Therapeutic Approaches)
+  - Ch 6. Attitude and Social Cognition [VERIFIED] (1 topic: Attitude and Social Cognition)
+  - Ch 7. Social Influence and Group Processes [VERIFIED] (1 topic: Social Influence and Group Processes)
+- **Sociology** (*Indian Society & Social Change and Development in India* | Rationalised NCERT (14 Chapters) | **VERIFIED** | https://ncert.nic.in/textbook.php)
+  - *Note:* CBSE Code 039: Indian Society (6 ch) & Social Change and Development in India (8 ch) verified.
+  - Ch 1. Indian Society: Introducing Indian Society [VERIFIED] (1 topic: Indian Society: Introducing Indian Society)
+  - Ch 2. Indian Society: The Demographic Structure of the Indian Society [VERIFIED] (1 topic: Indian Society: The Demographic Structure of the Indian Society)
+  - Ch 3. Indian Society: Social Institutions — Continuity and Change [VERIFIED] (1 topic: Indian Society: Social Institutions — Continuity and Change)
+  - Ch 4. Indian Society: The Market as a Social Institution [VERIFIED] (1 topic: Indian Society: The Market as a Social Institution)
+  - Ch 5. Indian Society: Patterns of Social Inequality and Exclusion [VERIFIED] (1 topic: Indian Society: Patterns of Social Inequality and Exclusion)
+  - Ch 6. Indian Society: The Challenges of Cultural Diversity [VERIFIED] (1 topic: Indian Society: The Challenges of Cultural Diversity)
+  - Ch 7. Social Change: Structural Change [VERIFIED] (1 topic: Social Change: Structural Change)
+  - Ch 8. Social Change: Cultural Change [VERIFIED] (1 topic: Social Change: Cultural Change)
+  - Ch 9. Social Change: The Constitution and Social Change [VERIFIED] (1 topic: Social Change: The Constitution and Social Change)
+  - Ch 10. Social Change: Change and Development in Rural Society [VERIFIED] (1 topic: Social Change: Change and Development in Rural Society)
+  - Ch 11. Social Change: Change and Development in Industrial Society [VERIFIED] (1 topic: Social Change: Change and Development in Industrial Society)
+  - Ch 12. Social Change: Globalisation and Social Change [VERIFIED] (1 topic: Social Change: Globalisation and Social Change)
+  - Ch 13. Social Change: Mass Media and Communications [VERIFIED] (1 topic: Social Change: Mass Media and Communications)
+  - Ch 14. Social Change: Social Movements [VERIFIED] (1 topic: Social Change: Social Movements)
+- **Applied Mathematics** (*CBSE Applied Mathematics Class XII (Code 241)* | CBSE Academic Syllabus 2025–26 (8 Units) | **VERIFIED** | https://cbseacademic.nic.in/curriculum_2026.html)
+  - *Note:* CBSE Code 241: All 8 core CBSE Applied Mathematics Class 12 units verified.
+  - Ch 1. Numbers, Quantification and Numerical Applications [VERIFIED] (1 topic: Numbers, Quantification and Numerical Applications)
+  - Ch 2. Algebra [VERIFIED] (1 topic: Algebra)
+  - Ch 3. Calculus [VERIFIED] (1 topic: Calculus)
+  - Ch 4. Probability Distributions [VERIFIED] (1 topic: Probability Distributions)
+  - Ch 5. Inferential Statistics [VERIFIED] (1 topic: Inferential Statistics)
+  - Ch 6. Index Numbers and Time-Based Data [VERIFIED] (1 topic: Index Numbers and Time-Based Data)
+  - Ch 7. Financial Mathematics [VERIFIED] (1 topic: Financial Mathematics)
+  - Ch 8. Linear Programming [VERIFIED] (1 topic: Linear Programming)
+- **Physical Education** (*CBSE Physical Education Class XII (Code 048)* | CBSE Academic Syllabus 2025–26 (10 Units) | **VERIFIED** | https://cbseacademic.nic.in/curriculum_2026.html)
+  - *Note:* CBSE Code 048: All 10 CBSE Class 12 Theory Units verified.
+  - Ch 1. Management of Sporting Events [VERIFIED] (1 topic: Management of Sporting Events)
+  - Ch 2. Children and Women in Sports [VERIFIED] (1 topic: Children and Women in Sports)
+  - Ch 3. Yoga as Preventive Measure for Lifestyle Disease [VERIFIED] (1 topic: Yoga as Preventive Measure for Lifestyle Disease)
+  - Ch 4. Physical Education & Sports for CWSN (Divyang) [VERIFIED] (1 topic: Physical Education & Sports for CWSN (Divyang))
+  - Ch 5. Sports and Nutrition [VERIFIED] (1 topic: Sports and Nutrition)
+  - Ch 6. Test and Measurement in Sports [VERIFIED] (1 topic: Test and Measurement in Sports)
+  - Ch 7. Physiology and Injuries in Sport [VERIFIED] (1 topic: Physiology and Injuries in Sport)
+  - Ch 8. Biomechanics and Sports [VERIFIED] (1 topic: Biomechanics and Sports)
+  - Ch 9. Psychology and Sports [VERIFIED] (1 topic: Psychology and Sports)
+  - Ch 10. Training in Sports [VERIFIED] (1 topic: Training in Sports)
