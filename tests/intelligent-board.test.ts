@@ -5,6 +5,7 @@ import {
   clamp01,
   computeSpeechSyncProgress,
   evaluateSceneAtProgress,
+  getPrimitiveTipPoint,
   sampleLine,
   samplePolyline,
 } from "../src/lib/whiteboard/geometryMath";
@@ -216,6 +217,40 @@ function main() {
   });
   assert.equal(circuitScene.category, "science");
   assert.ok(circuitScene.items.some((i) => i.id === "cir-current-arrow"));
+
+  // 7. Verify pixel-accurate pen tracking on measured text boxes & perimeter highlightBox + non-overlapping calc lines
+  const hlTipQuarter = getPrimitiveTipPoint(
+    {
+      id: "hl-test",
+      startAt: 0,
+      endAt: 1,
+      primitive: { kind: "highlightBox", x: 100, y: 100, width: 200, height: 100, stroke: "#fff" },
+    },
+    0.5
+  );
+  assert.equal(Math.round(hlTipQuarter.x), 300);
+  assert.equal(Math.round(hlTipQuarter.y), 200);
+
+  const textTipExact = getPrimitiveTipPoint(
+    {
+      id: "txt-hindi",
+      startAt: 0,
+      endAt: 1,
+      primitive: { kind: "text", x: 400, y: 180, text: "परिमाप = 4 × भुजा", color: "#fff" },
+    },
+    0.5,
+    { "txt-hindi": { x: 320, y: 162, width: 160, height: 22 } }
+  );
+  assert.equal(textTipExact.x, 400, "Measured text tip must match half of exact SVG bbox width");
+
+  const calcLine0 = triScene.items.find((i) => i.id === "calc-line-0");
+  const calcHl0 = triScene.items.find((i) => i.id === "calc-op-hl-0");
+  if (calcLine0 && calcHl0) {
+    assert.ok(
+      calcHl0.startAt >= calcLine0.endAt - 0.001,
+      "Highlight box must run sequentially after equation line finishes writing"
+    );
+  }
 
   console.log("ALL INTELLIGENT TEACHING BOARD TESTS PASSED");
 }

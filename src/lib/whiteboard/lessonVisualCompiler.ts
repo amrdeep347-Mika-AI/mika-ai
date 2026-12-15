@@ -207,7 +207,7 @@ function buildSquareItems(
         stroke: "#22d3ee",
         strokeWidth: 4,
         label: sideLabels[0],
-        labelOffset: { x: 0, y: -16 },
+        labelOffset: { x: 0, y: emphasizeEqualSides ? 18 : -16 },
         tickCount: emphasizeEqualSides ? 1 : undefined,
       },
     },
@@ -866,14 +866,37 @@ function buildCalculationColumnItems(
   setupLines.forEach((line, idx) => {
     const lineY = startY + idx * 42;
     const itemStart = startTime + span * 0.12 + idx * perLine;
-    const itemEnd = itemStart + perLine * 0.9;
-
+    const itemEnd = Math.min(endTime, itemStart + perLine * 0.92);
     const isOperationLine = /[+\-×÷()]/.test(line);
+    const writeEnd = isOperationLine
+      ? itemStart + (itemEnd - itemStart) * 0.72
+      : itemEnd;
+
+    items.push({
+      id: `calc-line-${idx}`,
+      startAt: itemStart,
+      endAt: writeEnd,
+      caption: line,
+      primitive: {
+        kind: "text",
+        x: startX,
+        y: lineY,
+        text: line,
+        color: idx === 0 ? "#f8fafc" : "#cbd5e1",
+        fontSize: Math.max(
+          11,
+          Math.min(line.length > 34 ? 15 : 18, Math.floor((width * 1.68) / Math.max(12, line.length)))
+        ),
+        fontWeight: idx === 0 ? 800 : 700,
+        align,
+      },
+    });
+
     if (isOperationLine) {
       items.push({
         id: `calc-op-hl-${idx}`,
-        startAt: itemStart,
-        endAt: Math.min(endTime, itemEnd),
+        startAt: writeEnd,
+        endAt: itemEnd,
         caption: `Step ${idx + 1}: ${line}`,
         focusBox: {
           x: Math.max(0, (align === "middle" ? startX - width / 2 : startX) - 16),
@@ -893,37 +916,19 @@ function buildCalculationColumnItems(
         },
       });
     }
-
-    items.push({
-      id: `calc-line-${idx}`,
-      startAt: itemStart,
-      endAt: Math.min(endTime, itemEnd),
-      caption: line,
-      primitive: {
-        kind: "text",
-        x: startX,
-        y: lineY,
-        text: line,
-        color: idx === 0 ? "#f8fafc" : "#cbd5e1",
-        fontSize: Math.max(
-          11,
-          Math.min(line.length > 34 ? 15 : 18, Math.floor((width * 1.68) / Math.max(12, line.length)))
-        ),
-        fontWeight: idx === 0 ? 800 : 700,
-        align,
-      },
-    });
   });
 
   if (finalLine) {
     const ansY = startY + setupLines.length * 42 + 8;
     const ansStart = Math.max(startTime + span * 0.74, endTime - span * 0.24);
     const arrowY = ansY - 30;
+    const arrowEnd = Math.min(endTime, ansStart + (endTime - ansStart) * 0.16);
+    const textEnd = Math.min(endTime, ansStart + (endTime - ansStart) * 0.76);
 
     items.push({
       id: "calc-answer-arrow",
-      startAt: ansStart - 0.04,
-      endAt: ansStart + 0.04,
+      startAt: Math.max(startTime, ansStart - 0.04),
+      endAt: arrowEnd,
       primitive: {
         kind: "arrow",
         x1: align === "middle" ? startX : startX + 20,
@@ -936,26 +941,9 @@ function buildCalculationColumnItems(
     });
 
     items.push({
-      id: "calc-answer-box",
-      startAt: ansStart,
-      endAt: endTime,
-      caption: `${labelText("answer", language)}: ${finalLine}`,
-      primitive: {
-        kind: "highlightBox",
-        x: (align === "middle" ? startX - width / 2 : startX) - 6,
-        y: ansY - 24,
-        width: Math.min(width + 12, 360),
-        height: 36,
-        rx: 9,
-        stroke: "#34d399",
-        fill: "rgba(52, 211, 153, 0.14)",
-      },
-    });
-
-    items.push({
       id: "calc-answer-line",
-      startAt: ansStart,
-      endAt: endTime,
+      startAt: arrowEnd,
+      endAt: textEnd,
       caption: `${labelText("answer", language)}: ${finalLine}`,
       primitive: {
         kind: "text",
@@ -971,6 +959,23 @@ function buildCalculationColumnItems(
         align,
         underline: true,
         isAnswer: true,
+      },
+    });
+
+    items.push({
+      id: "calc-answer-box",
+      startAt: textEnd,
+      endAt: endTime,
+      caption: `${labelText("answer", language)}: ${finalLine}`,
+      primitive: {
+        kind: "highlightBox",
+        x: (align === "middle" ? startX - width / 2 : startX) - 6,
+        y: ansY - 24,
+        width: Math.min(width + 12, 360),
+        height: 36,
+        rx: 9,
+        stroke: "#34d399",
+        fill: "rgba(52, 211, 153, 0.14)",
       },
     });
   }

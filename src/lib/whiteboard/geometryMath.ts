@@ -1,4 +1,5 @@
 import type {
+  BoardStrokePrimitive,
   BoardVisualScene,
   EvaluatedBoardState,
   FocusBox,
@@ -190,6 +191,49 @@ export function computeTickMarkLines(
   });
 }
 
+export interface MeasuredTextBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function estimateTextBox(
+  p: Extract<BoardStrokePrimitive, { kind: "text" }>
+): MeasuredTextBox {
+  const fontSize = p.fontSize ?? 18;
+  // Wide fallback estimate before DOM measurement settles
+  const approxWidth = Math.max(24, p.text.length * (fontSize * 0.56));
+  const x =
+    p.align === "middle"
+      ? p.x - approxWidth / 2
+      : p.align === "end"
+        ? p.x - approxWidth
+        : p.x;
+  return {
+    x,
+    y: p.y - fontSize * 0.85,
+    width: approxWidth,
+    height: fontSize * 1.15,
+  };
+}
+
+export function computeRightAngleCornerPoints(
+  vx: number,
+  vy: number,
+  angle1Deg: number,
+  angle2Deg: number,
+  size = 14
+): Point2D[] {
+  const p1 = polarPoint(vx, vy, size, angle1Deg);
+  const p2 = polarPoint(vx, vy, size, angle2Deg);
+  const pCorner = {
+    x: p1.x + (p2.x - vx),
+    y: p1.y + (p2.y - vy),
+  };
+  return [p1, pCorner, p2];
+}
+
 export function computeRightAngleCornerPath(
   vx: number,
   vy: number,
@@ -197,12 +241,13 @@ export function computeRightAngleCornerPath(
   angle2Deg: number,
   size = 14
 ): string {
-  const p1 = polarPoint(vx, vy, size, angle1Deg);
-  const p2 = polarPoint(vx, vy, size, angle2Deg);
-  const pCorner = {
-    x: p1.x + (p2.x - vx),
-    y: p1.y + (p2.y - vy),
-  };
+  const [p1, pCorner, p2] = computeRightAngleCornerPoints(
+    vx,
+    vy,
+    angle1Deg,
+    angle2Deg,
+    size
+  );
   return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${pCorner.x.toFixed(1)} ${pCorner.y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
 }
 
@@ -284,16 +329,35 @@ export function computeSpeechSyncProgress(
     ? "speech-timeline"
     : "board-playback";
 
+  // Keep estimated cadence continuous across each spoken line & smoothly blend word boundary cues
+  const expectedLineMs = Math.max(1600, (activeLine.length / 13.5) * 1000) / rate;
+  const timeRatio = clamp01(elapsedLineMs / expectedLineMs);
+
   if (hasBoundaryEvents && words.length > 0 && speechWordIndex > 0) {
-    activeLineProgress = clamp01((speechWordIndex + 1) / wordCount);
+    const wordStart = clamp01(speechWordIndex / wordCount);
+    const wordEnd = clamp01((speechWordIndex + 1) / wordCount);
+    const softCeil = Math.min(1, wordEnd + 0.05);
+    const subWordFrac = clamp01(
+      (timeRatio - wordStart) / Math.max(0.05, wordEnd - wordStart)
+    );
+    const boundaryProg = clamp01(
+      lerp(wordStart, wordEnd, 0.2 + subWordFrac * 0.8)
+    );
+    activeLineProgress = clamp01(
+      Math.max(boundaryProg, Math.min(timeRatio, softCeil))
+    );
     syncSource = "speech-boundary";
-  } else if (voiceEnabled && !isSpeaking && elapsedLineMs <= 0 && safeLineIdx === speechLines.length - 1 && speechWordIndex >= wordCount - 1) {
+  } else if (
+    voiceEnabled &&
+    !isSpeaking &&
+    elapsedLineMs <= 0 &&
+    safeLineIdx === speechLines.length - 1 &&
+    speechWordIndex >= wordCount - 1
+  ) {
     activeLineProgress = 1;
   } else if (!voiceEnabled) {
     const totalBoardMs = Math.max(7000, Math.min(18000, totalWeight * 55)) / rate;
-    const overallProgress = isPaused
-      ? clamp01(elapsedLineMs / totalBoardMs)
-      : clamp01(elapsedLineMs / totalBoardMs);
+    const overallProgress = clamp01(elapsedLineMs / totalBoardMs);
     return {
       overallProgress,
       activeLineProgress: overallProgress,
@@ -301,15 +365,13 @@ export function computeSpeechSyncProgress(
       completed: overallProgress >= 1,
     };
   } else {
-    // ~13.5 chars/sec natural spoken pacing in English & Hindi at 1x speed
-    const expectedLineMs = Math.max(1600, (activeLine.length / 13.5) * 1000) / rate;
     const wordFloor =
       words.length > 1 && speechWordIndex > 0
         ? clamp01(speechWordIndex / wordCount)
         : 0;
-    const timeRatio = clamp01(elapsedLineMs / expectedLineMs);
     activeLineProgress = Math.max(wordFloor, timeRatio);
-    syncSource = speechWordIndex > 0 && hasBoundaryEvents ? "speech-boundary" : "speech-timeline";
+    syncSource =
+      speechWordIndex > 0 && hasBoundaryEvents ? "speech-boundary" : "speech-timeline";
   }
 
   // Never let an unfinished line overrun the boundary into the next line
@@ -331,7 +393,8 @@ export function computeSpeechSyncProgress(
 
 export function getPrimitiveTipPoint(
   item: TimedBoardItem,
-  localProgress: number
+  localProgress: number,
+  measuredBoxes?: Record<string, MeasuredTextBox>
 ): Point2D & { angleDeg?: number } {
   const p = item.primitive;
   const t = clamp01(localProgress);
@@ -362,34 +425,60 @@ export function getPrimitiveTipPoint(
       return { ...tip, angleDeg: -28 };
     }
     case "rightAngle": {
-      const s = p.size ?? 14;
-      const end = polarPoint(p.vx, p.vy, s, p.angle2Deg);
-      return { x: end.x, y: end.y, angleDeg: -34 };
+      const pts = computeRightAngleCornerPoints(
+        p.vx,
+        p.vy,
+        p.angle1Deg,
+        p.angle2Deg,
+        p.size ?? 14
+      );
+      const { tip } = samplePolyline(pts, false, t);
+      return { ...tip, angleDeg: -34 };
     }
     case "text": {
-      const approxWidth = Math.max(32, p.text.length * ((p.fontSize ?? 18) * 0.54));
-      const baseLeft =
-        p.align === "middle"
-          ? p.x - approxWidth / 2
-          : p.align === "end"
-            ? p.x - approxWidth
-            : p.x;
+      const box = measuredBoxes?.[item.id] ?? estimateTextBox(p);
+      if (p.underline && t >= 0.78) {
+        const ulT = clamp01((t - 0.78) / 0.22);
+        return {
+          x: box.x + box.width * ulT,
+          y: p.y + 8,
+          angleDeg: -28,
+        };
+      }
+      const writeT = p.underline ? clamp01(t / 0.78) : t;
       return {
-        x: baseLeft + approxWidth * t,
-        y: p.y - 4,
+        x: box.x + box.width * writeT,
+        y: p.y - 3,
         angleDeg: -30,
       };
     }
     case "highlightBox": {
-      return {
-        x: p.x + p.width * t,
-        y: p.y + (t > 0.5 ? p.height : 0),
-        angleDeg: -25,
-      };
+      // Exact clockwise perimeter match for SVG strokeDashoffset on <rect>
+      const { tip } = samplePolyline(
+        [
+          { x: p.x, y: p.y },
+          { x: p.x + p.width, y: p.y },
+          { x: p.x + p.width, y: p.y + p.height },
+          { x: p.x, y: p.y + p.height },
+        ],
+        true,
+        t
+      );
+      return { ...tip, angleDeg: -25 };
     }
     case "fractionBar": {
+      if (t <= 0.3) {
+        const frameT = clamp01(t / 0.3);
+        return {
+          x: p.x + p.width * frameT,
+          y: p.y,
+          angleDeg: -30,
+        };
+      }
+      const shadeT = clamp01((t - 0.3) / 0.7);
+      const shadedFraction = p.numerator / Math.max(1, p.denominator);
       return {
-        x: p.x + p.width * t,
+        x: p.x + p.width * shadedFraction * shadeT,
         y: p.y + p.height * 0.5,
         angleDeg: -30,
       };
@@ -403,7 +492,8 @@ export function getPrimitiveTipPoint(
 export function evaluateSceneAtProgress(
   scene: BoardVisualScene,
   rawProgress: number,
-  zoomEnabled = true
+  zoomEnabled = true,
+  measuredBoxes?: Record<string, MeasuredTextBox>
 ): EvaluatedBoardState {
   const progress = clamp01(rawProgress);
   const fullBox: FocusBox = {
@@ -457,7 +547,7 @@ export function evaluateSceneAtProgress(
   let cameraViewBox = fullBox;
 
   if (activeItem && progress > 0.005 && progress < 0.995) {
-    const tip = getPrimitiveTipPoint(activeItem, activeLocal);
+    const tip = getPrimitiveTipPoint(activeItem, activeLocal, measuredBoxes);
     const strokeColor =
       "stroke" in activeItem.primitive
         ? activeItem.primitive.stroke

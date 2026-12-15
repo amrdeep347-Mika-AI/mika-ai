@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Gauge,
   Maximize2,
@@ -17,14 +25,96 @@ import {
   buildArcSvgPath,
   clamp01,
   computeArrowheadPoints,
-  computeRightAngleCornerPath,
+  computeRightAngleCornerPoints,
   computeSpeechSyncProgress,
   computeTickMarkLines,
+  estimateTextBox,
   evaluateSceneAtProgress,
   sampleLine,
   samplePolyline,
+  type MeasuredTextBox,
 } from "@/lib/whiteboard/geometryMath";
-import type { BoardVisualScene, TimedBoardItem } from "@/lib/whiteboard/sceneTypes";
+import type {
+  BoardStrokePrimitive,
+  BoardVisualScene,
+  TimedBoardItem,
+} from "@/lib/whiteboard/sceneTypes";
+
+function ProgressiveSvgText({
+  boardUid,
+  itemId,
+  p,
+  localProgress,
+  measuredBox,
+  onMeasure,
+}: {
+  boardUid: string;
+  itemId: string;
+  p: Extract<BoardStrokePrimitive, { kind: "text" }>;
+  localProgress: number;
+  measuredBox?: MeasuredTextBox;
+  onMeasure: (id: string, box: MeasuredTextBox) => void;
+}) {
+  const textRef = useRef<SVGTextElement | null>(null);
+
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el || typeof el.getBBox !== "function") return;
+    const raw = el.getBBox();
+    if (!Number.isFinite(raw.width) || raw.width <= 0) return;
+    onMeasure(itemId, {
+      x: Math.round(raw.x * 10) / 10,
+      y: Math.round(raw.y * 10) / 10,
+      width: Math.round(raw.width * 10) / 10,
+      height: Math.round(raw.height * 10) / 10,
+    });
+  }, [itemId, p.text, p.fontSize, p.fontWeight, p.align, p.x, p.y, onMeasure]);
+
+  const box = measuredBox ?? estimateTextBox(p);
+  const t = clamp01(localProgress);
+  const writeT = p.underline ? clamp01(t / 0.78) : t;
+  const underlineT = p.underline ? clamp01((t - 0.78) / 0.22) : 0;
+  const safeId = `${boardUid}-${itemId}`.replace(/[^a-zA-Z0-9_-]/g, "");
+  const clipW = Math.max(0, (box.width + 4) * writeT);
+
+  return (
+    <g>
+      <defs>
+        <clipPath id={`txt-clip-${safeId}`}>
+          <rect
+            x={box.x - 2}
+            y={box.y - 6}
+            width={clipW}
+            height={box.height + 14}
+          />
+        </clipPath>
+      </defs>
+      <text
+        ref={textRef}
+        x={p.x}
+        y={p.y}
+        fill={p.color}
+        fontSize={p.fontSize ?? 18}
+        fontWeight={p.fontWeight ?? 700}
+        textAnchor={p.align ?? "start"}
+        clipPath={`url(#txt-clip-${safeId})`}
+      >
+        {p.text}
+      </text>
+      {p.underline && underlineT > 0.005 && (
+        <line
+          x1={box.x}
+          y1={p.y + 8}
+          x2={box.x + box.width * underlineT}
+          y2={p.y + 8}
+          stroke={p.isAnswer ? "#34d399" : "#22d3ee"}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+        />
+      )}
+    </g>
+  );
+}
 
 export interface IntelligentTeachingBoardProps {
   scene: BoardVisualScene;
@@ -49,7 +139,10 @@ export interface IntelligentTeachingBoardProps {
 function renderProgressivePrimitive(
   item: TimedBoardItem,
   localProgress: number,
-  isActive: boolean
+  isActive: boolean,
+  boardUid: string,
+  measuredBoxes: Record<string, MeasuredTextBox>,
+  onMeasureText: (id: string, box: MeasuredTextBox) => void
 ) {
   if (localProgress <= 0.002) return null;
   const p = item.primitive;
@@ -219,22 +312,25 @@ function renderProgressivePrimitive(
     }
 
     case "rightAngle": {
-      const path = computeRightAngleCornerPath(
+      const pts = computeRightAngleCornerPoints(
         p.vx,
         p.vy,
         p.angle1Deg,
         p.angle2Deg,
         p.size ?? 14
       );
+      const sampled = samplePolyline(pts, false, t);
       return (
-        <path
+        <polyline
           key={item.id}
-          d={path}
+          points={sampled.drawnPoints
+            .map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
+            .join(" ")}
           fill="none"
           stroke={p.stroke}
           strokeWidth={2.2}
           strokeLinecap="round"
-          opacity={Math.min(1, t * 1.4)}
+          strokeLinejoin="round"
         />
       );
     }
@@ -276,40 +372,16 @@ function renderProgressivePrimitive(
     }
 
     case "text": {
-      const charsVisible = Math.max(1, Math.round(p.text.length * t));
-      const shown = p.text.slice(0, charsVisible);
-      const estW = Math.max(36, shown.length * ((p.fontSize ?? 18) * 0.54));
-      const leftX =
-        p.align === "middle"
-          ? p.x - estW / 2
-          : p.align === "end"
-            ? p.x - estW
-            : p.x;
-
       return (
-        <g key={item.id}>
-          <text
-            x={p.x}
-            y={p.y}
-            fill={p.color}
-            fontSize={p.fontSize ?? 18}
-            fontWeight={p.fontWeight ?? 700}
-            textAnchor={p.align ?? "start"}
-          >
-            {shown}
-          </text>
-          {p.underline && t >= 0.75 && (
-            <line
-              x1={leftX}
-              y1={p.y + 8}
-              x2={leftX + estW * clamp01((t - 0.75) / 0.25)}
-              y2={p.y + 8}
-              stroke={p.isAnswer ? "#34d399" : "#22d3ee"}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-            />
-          )}
-        </g>
+        <ProgressiveSvgText
+          key={item.id}
+          boardUid={boardUid}
+          itemId={item.id}
+          p={p}
+          localProgress={t}
+          measuredBox={measuredBoxes[item.id]}
+          onMeasure={onMeasureText}
+        />
       );
     }
 
@@ -465,12 +537,28 @@ export function IntelligentTeachingBoard({
   showControls = true,
   compact = false,
 }: IntelligentTeachingBoardProps) {
+  const boardUid = useId();
   const boardContainerRef = useRef<HTMLDivElement | null>(null);
   const [boardFullscreen, setBoardFullscreen] = useState(false);
   const [zoomEnabled, setZoomEnabled] = useState(true);
   const [localSpeed, setLocalSpeed] = useState<number>(playbackRate);
   const [localPaused, setLocalPaused] = useState<boolean>(false);
   const [localReplayCount, setLocalReplayCount] = useState<number>(0);
+  const [measuredBoxes, setMeasuredBoxes] = useState<Record<string, MeasuredTextBox>>({});
+  const handleMeasureText = useCallback((id: string, box: MeasuredTextBox) => {
+    setMeasuredBoxes((prev) => {
+      const existing = prev[id];
+      if (
+        existing &&
+        Math.abs(existing.x - box.x) < 0.4 &&
+        Math.abs(existing.y - box.y) < 0.4 &&
+        Math.abs(existing.width - box.width) < 0.4
+      ) {
+        return prev;
+      }
+      return { ...prev, [id]: box };
+    });
+  }, []);
   const syncKey = `${scene.sceneId}:${speechLineIndex}:${replayTrigger}:${localReplayCount}`;
   const [clock, setClock] = useState<{ key: string; elapsedMs: number }>({
     key: syncKey,
@@ -587,8 +675,14 @@ export function IntelligentTeachingBoard({
   }, [timeline.completed, scene.sceneId, replayTrigger, localReplayCount, onBoardComplete]);
 
   const evaluated = useMemo(
-    () => evaluateSceneAtProgress(scene, timeline.overallProgress, zoomEnabled),
-    [scene, timeline.overallProgress, zoomEnabled]
+    () =>
+      evaluateSceneAtProgress(
+        scene,
+        timeline.overallProgress,
+        zoomEnabled,
+        measuredBoxes
+      ),
+    [scene, timeline.overallProgress, zoomEnabled, measuredBoxes]
   );
 
   async function handleToggleBoardFullscreen() {
@@ -725,7 +819,14 @@ export function IntelligentTeachingBoard({
 
           {/* Progressive Strokes */}
           {evaluated.visibleItems.map(({ item, localProgress, isActive }) =>
-            renderProgressivePrimitive(item, localProgress, isActive)
+            renderProgressivePrimitive(
+              item,
+              localProgress,
+              isActive,
+              boardUid,
+              measuredBoxes,
+              handleMeasureText
+            )
           )}
 
           {/* Realistic Moving Stylus / Marker Pen */}
