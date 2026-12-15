@@ -94,7 +94,7 @@ export function findLessonStepVideo(
       entry.chapterSlug === chapterToken &&
       entry.topicSlug === topicToken &&
       entry.stepIndex === params.stepIndex &&
-      entry.language === params.language &&
+      (entry.language === params.language || entry.language === "English") &&
       entry.normalizedSpeech === normalizedSpeech
     ) {
       return entry;

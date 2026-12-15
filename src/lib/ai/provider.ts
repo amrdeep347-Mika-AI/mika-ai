@@ -71,6 +71,24 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
   });
 }
 
+const FALLBACK_GEMINI_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+] as const;
+
+function isModelCapacityError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("503") ||
+    lower.includes("unavailable") ||
+    lower.includes("high demand") ||
+    lower.includes("overloaded") ||
+    lower.includes("429") ||
+    lower.includes("resource_exhausted")
+  );
+}
+
 export async function generateStructuredGeminiJson<T>({
   taskName,
   prompt,
@@ -82,16 +100,23 @@ export async function generateStructuredGeminiJson<T>({
 }: GenerateStructuredOptions<T>): Promise<T> {
   const ai = getGeminiClient();
   let lastError: Error | null = null;
+  const modelChain = [model, ...FALLBACK_GEMINI_MODELS].filter(
+    (m, i, arr) => arr.indexOf(m) === i
+  );
+  let activeModelIndex = 0;
+  const maxAttempts = Math.max(retries + 1, modelChain.length);
 
-  for (let attempt = 0; attempt <= retries; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const startedAt = Date.now();
+    const activeModel =
+      modelChain[Math.min(activeModelIndex, modelChain.length - 1)];
     telemetry.requestsTotal += 1;
     telemetry.lastUpdatedAt = new Date().toISOString();
 
     try {
       const response = await withTimeout(
         ai.models.generateContent({
-          model,
+          model: activeModel,
           contents: prompt,
           config: {
             responseMimeType: "application/json",
@@ -130,7 +155,7 @@ export async function generateStructuredGeminiJson<T>({
       }
 
       console.info(
-        `[AI] task=${taskName} model=${model} status=ok latencyMs=${Date.now() - startedAt} promptTokens=${usage?.promptTokenCount ?? 0} outputTokens=${usage?.candidatesTokenCount ?? 0}`
+        `[AI] task=${taskName} model=${activeModel} status=ok latencyMs=${Date.now() - startedAt} promptTokens=${usage?.promptTokenCount ?? 0} outputTokens=${usage?.candidatesTokenCount ?? 0}`
       );
 
       return validated.data;
@@ -139,11 +164,20 @@ export async function generateStructuredGeminiJson<T>({
       lastError = err instanceof Error ? err : new Error("Unknown AI generation error.");
 
       console.warn(
-        `[AI] task=${taskName} attempt=${attempt + 1}/${retries + 1} status=error latencyMs=${Date.now() - startedAt} message=${lastError.message}`
+        `[AI] task=${taskName} model=${activeModel} attempt=${attempt + 1}/${maxAttempts} status=error latencyMs=${Date.now() - startedAt} message=${lastError.message}`
       );
+
+      const capacityFailure = isModelCapacityError(lastError.message);
+      if (capacityFailure && activeModelIndex + 1 < modelChain.length) {
+        activeModelIndex += 1;
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
 
       if (attempt < retries) {
         await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      } else {
+        break;
       }
     }
   }

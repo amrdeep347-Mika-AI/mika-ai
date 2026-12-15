@@ -84,24 +84,45 @@ export async function getLesson(params: LessonRequest): Promise<Lesson> {
       return doubleChecked;
     }
 
-    const lesson = await generateLesson({
-      classNumber: normalized.classNumber,
-      subject: normalized.subject,
-      chapter: normalized.chapter,
-      topic: normalized.topic,
-      language,
-    });
+    try {
+      const lesson = await generateLesson({
+        classNumber: normalized.classNumber,
+        subject: normalized.subject,
+        chapter: normalized.chapter,
+        topic: normalized.topic,
+        language,
+      });
 
-    await saveLesson(
-      normalized.classNumber,
-      normalized.subject,
-      normalized.chapter,
-      normalized.topic,
-      lesson,
-      language
-    );
+      await saveLesson(
+        normalized.classNumber,
+        normalized.subject,
+        normalized.chapter,
+        normalized.topic,
+        lesson,
+        language
+      );
 
-    return lesson;
+      return lesson;
+    } catch (generationError) {
+      if (language !== "English") {
+        const englishFallback = await getStoredLesson(
+          normalized.classNumber,
+          normalized.subject,
+          normalized.chapter,
+          normalized.topic,
+          "English"
+        );
+        if (englishFallback) {
+          console.warn(
+            `[LessonCache] Serving cached English lesson after ${language} generation failure:`,
+            generationError instanceof Error ? generationError.message : generationError
+          );
+          recordLessonCacheHit();
+          return englishFallback;
+        }
+      }
+      throw generationError;
+    }
   })();
 
   inFlightLessons.set(key, generationPromise);
