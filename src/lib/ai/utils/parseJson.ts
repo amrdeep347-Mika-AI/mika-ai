@@ -36,10 +36,15 @@ export function parseJson<T>(text: string): T {
     );
 
     // --------------------------------------------------
-    // Parse JSON
+    // Parse JSON (with safe trailing-comma fallback)
     // --------------------------------------------------
 
-    return JSON.parse(cleaned) as T;
+    try {
+      return JSON.parse(cleaned) as T;
+    } catch {
+      const repaired = cleaned.replace(/,\s*([}\]])/g, "$1");
+      return JSON.parse(repaired) as T;
+    }
   } catch (error) {
     console.error(
       "❌ Failed to parse Gemini response:"

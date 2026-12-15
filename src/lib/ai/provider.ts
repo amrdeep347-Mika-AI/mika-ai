@@ -42,6 +42,25 @@ export function getAiUsageSnapshot(): AiUsageTelemetry {
   return { ...telemetry };
 }
 
+export interface GeminiLikeClient {
+  models: {
+    generateContent: (params: {
+      model: string;
+      contents: string;
+      config?: {
+        responseMimeType?: string;
+        temperature?: number;
+      };
+    }) => Promise<{
+      text?: string | null;
+      usageMetadata?: {
+        promptTokenCount?: number;
+        candidatesTokenCount?: number;
+      };
+    }>;
+  };
+}
+
 export interface GenerateStructuredOptions<T> {
   taskName: string;
   prompt: string;
@@ -50,6 +69,7 @@ export interface GenerateStructuredOptions<T> {
   temperature?: number;
   timeoutMs?: number;
   retries?: number;
+  client?: GeminiLikeClient;
 }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
@@ -73,19 +93,33 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
 
 const FALLBACK_GEMINI_MODELS = [
   "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
 ] as const;
 
-function isModelCapacityError(message: string): boolean {
+function shouldAdvanceModel(message: string): boolean {
   const lower = message.toLowerCase();
   return (
     lower.includes("503") ||
+    lower.includes("404") ||
+    lower.includes("not_found") ||
+    lower.includes("no longer available") ||
     lower.includes("unavailable") ||
     lower.includes("high demand") ||
     lower.includes("overloaded") ||
     lower.includes("429") ||
-    lower.includes("resource_exhausted")
+    lower.includes("resource_exhausted") ||
+    lower.includes("timed out")
+  );
+}
+
+function isFatalAuthOrConfigError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("api_key_invalid") ||
+    lower.includes("permission_denied") ||
+    lower.includes("missing gemini_api_key")
   );
 }
 
@@ -97,14 +131,15 @@ export async function generateStructuredGeminiJson<T>({
   temperature = 0.4,
   timeoutMs = 28_000,
   retries = 1,
+  client,
 }: GenerateStructuredOptions<T>): Promise<T> {
-  const ai = getGeminiClient();
+  const ai = client ?? getGeminiClient();
   let lastError: Error | null = null;
   const modelChain = [model, ...FALLBACK_GEMINI_MODELS].filter(
     (m, i, arr) => arr.indexOf(m) === i
   );
   let activeModelIndex = 0;
-  const maxAttempts = Math.max(retries + 1, modelChain.length);
+  const maxAttempts = Math.max(retries + 1, modelChain.length + 1);
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const startedAt = Date.now();
@@ -167,15 +202,21 @@ export async function generateStructuredGeminiJson<T>({
         `[AI] task=${taskName} model=${activeModel} attempt=${attempt + 1}/${maxAttempts} status=error latencyMs=${Date.now() - startedAt} message=${lastError.message}`
       );
 
-      const capacityFailure = isModelCapacityError(lastError.message);
-      if (capacityFailure && activeModelIndex + 1 < modelChain.length) {
+      if (isFatalAuthOrConfigError(lastError.message)) {
+        break;
+      }
+
+      const advanceModel = shouldAdvanceModel(lastError.message);
+      if (advanceModel && activeModelIndex + 1 < modelChain.length) {
         activeModelIndex += 1;
-        await new Promise((r) => setTimeout(r, 350));
+        await new Promise((r) => setTimeout(r, 250));
         continue;
       }
 
       if (attempt < retries) {
         await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      } else if (advanceModel && attempt + 1 < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 500));
       } else {
         break;
       }

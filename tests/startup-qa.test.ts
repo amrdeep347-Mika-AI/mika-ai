@@ -178,6 +178,61 @@ async function main() {
     moduleAny._load = originalLoad;
   }
 
+  // 5. Gemini provider fallback advances past 503 capacity and 404 retired models
+  const { generateStructuredGeminiJson } = await import("../src/lib/ai/provider");
+  const { z } = await import("zod");
+  const triedModels: string[] = [];
+  const res = await generateStructuredGeminiJson({
+    taskName: "test-fallback",
+    prompt: "test",
+    schema: z.object({ ok: z.boolean() }),
+    client: {
+      models: {
+        generateContent: async ({ model }) => {
+          triedModels.push(model);
+          if (model === "gemini-2.5-flash") {
+            throw new Error('{"error":{"code":503,"status":"UNAVAILABLE"}}');
+          }
+          if (model === "gemini-3.5-flash") {
+            throw new Error(
+              '{"error":{"code":404,"status":"NOT_FOUND","message":"This model is no longer available"}}'
+            );
+          }
+          return {
+            text: JSON.stringify({ ok: true }),
+            usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },
+          };
+        },
+      },
+    },
+  });
+  assert.equal(res.ok, true);
+  assert.deepEqual(triedModels, [
+    "gemini-2.5-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+  ]);
+
+  const authAttempts: string[] = [];
+  await assert.rejects(
+    () =>
+      generateStructuredGeminiJson({
+        taskName: "test-fatal-auth",
+        prompt: "test",
+        schema: z.object({ ok: z.boolean() }),
+        client: {
+          models: {
+            generateContent: async ({ model }) => {
+              authAttempts.push(model);
+              throw new Error("API_KEY_INVALID");
+            },
+          },
+        },
+      }),
+    /API_KEY_INVALID/
+  );
+  assert.deepEqual(authAttempts, ["gemini-2.5-flash"]);
+
   console.log("ALL STARTUP QA UNIT CHECKS PASSED");
 }
 

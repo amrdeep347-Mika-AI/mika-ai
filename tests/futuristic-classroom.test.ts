@@ -47,14 +47,14 @@ function main() {
   assert.ok(speakSrc.includes("rate?: number"), "Expected SpeechCallbacks.rate option");
   assert.ok(speakSrc.includes("utterance.rate = clampedRate"), "Expected rate clamping in speak.ts");
 
-  // 4. Verify Gemini capacity model fallback chain in provider.ts
+  // 4. Verify Gemini capacity/retired-model fallback chain in provider.ts
   const providerSrc = fs.readFileSync(
     path.join(process.cwd(), "src/lib/ai/provider.ts"),
     "utf8"
   );
-  assert.ok(providerSrc.includes("gemini-2.5-flash-lite"), "Expected gemini-2.5-flash-lite fallback");
-  assert.ok(providerSrc.includes("gemini-2.0-flash"), "Expected gemini-2.0-flash fallback");
-  assert.ok(providerSrc.includes("isModelCapacityError"), "Expected capacity error classification");
+  assert.ok(providerSrc.includes("gemini-3.5-flash"), "Expected gemini-3.5-flash fallback");
+  assert.ok(providerSrc.includes("gemini-3.5-flash-lite"), "Expected gemini-3.5-flash-lite fallback");
+  assert.ok(providerSrc.includes("shouldAdvanceModel"), "Expected fallback classification in provider.ts");
 
   // 5. Verify reduced-motion and non-spoiler quiz protections in new components
   const hudSrc = fs.readFileSync(

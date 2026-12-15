@@ -11,6 +11,8 @@ import {
   sanitizePromptInput,
 } from "@/lib/security/request";
 
+export const maxDuration = 60;
+
 const MAX_CHAT_BODY_BYTES = 16 * 1024;
 
 const chatRequestSchema = z

@@ -11,6 +11,8 @@ import {
   sanitizePromptInput,
 } from "@/lib/security/request";
 
+export const maxDuration = 60;
+
 const MAX_CLASSROOM_CHAT_BODY_BYTES = 32 * 1024;
 
 const classroomChatRequestSchema = z
