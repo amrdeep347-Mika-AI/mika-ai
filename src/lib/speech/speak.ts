@@ -1,5 +1,6 @@
 export interface SpeechCallbacks {
   lang?: "en-IN" | "hi-IN";
+  rate?: number;
   onStart?: () => void;
   onEnd?: () => void;
   onPause?: () => void;
@@ -86,7 +87,11 @@ export async function speak(text: string, callbacks: SpeechCallbacks = {}) {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = targetLang;
-    utterance.rate = 0.95;
+    const clampedRate =
+      typeof callbacks.rate === "number" && Number.isFinite(callbacks.rate)
+        ? Math.min(1.4, Math.max(0.55, callbacks.rate))
+        : 0.95;
+    utterance.rate = clampedRate;
     utterance.pitch = 1.06;
     utterance.volume = 1;
 

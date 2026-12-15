@@ -158,10 +158,10 @@ teacherSpeech:
 What Mika says to the student.
 
 boardInstruction:
-Exactly what Mika should do on the classroom whiteboard.
+Exactly what Mika should draw or write progressively on the classroom whiteboard (for example: draw shapes side by side, mark vertices and equal sides, construct angles step by step, underline/highlight active calculation terms, and show solution steps before revealing the final answer).
 
 boardContent:
-The actual content visible on the whiteboard.
+Structured visual steps or formulas shown on the whiteboard, with one clear line per calculation step or label.
 
 animation:
 Use ONLY one of:

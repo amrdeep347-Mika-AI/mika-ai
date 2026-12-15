@@ -9,6 +9,7 @@ interface MikaVideoPresenterProps {
   voiceEnabled: boolean;
   isPaused: boolean;
   replayKey: number;
+  playbackRate?: number;
   statusLabel?: string;
   onStart?: () => void;
   onCueProgress?: (lineIndex: number, wordIndex: number) => void;
@@ -24,6 +25,7 @@ export function MikaVideoPresenter({
   voiceEnabled,
   isPaused,
   replayKey,
+  playbackRate = 1,
   statusLabel,
   onStart,
   onCueProgress,
@@ -83,6 +85,7 @@ export function MikaVideoPresenter({
     }, 0);
 
     video.muted = !voiceEnabled;
+    video.playbackRate = Math.min(1.5, Math.max(0.6, playbackRate));
 
     if (!voiceEnabled || isPaused) {
       video.pause();
@@ -117,7 +120,7 @@ export function MikaVideoPresenter({
     return () => {
       window.clearTimeout(uiSyncTimer);
     };
-  }, [entry.id, entry.videoUrl, replayKey, voiceEnabled, isPaused]);
+  }, [entry.id, entry.videoUrl, replayKey, voiceEnabled, isPaused, playbackRate]);
 
   // High-frequency subtitle cue synchronization locked to video.currentTime.
   useEffect(() => {

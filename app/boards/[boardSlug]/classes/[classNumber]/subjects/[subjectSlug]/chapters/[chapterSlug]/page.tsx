@@ -10,6 +10,17 @@ import { useParams, useRouter } from "next/navigation";
 import { pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "@/lib/speech/speak";
 
 import {
+  FuturisticHudBar,
+  type ClassroomJourneyStage,
+} from "@/components/classroom/futuristic/FuturisticHudBar";
+import { InteractiveLearningCanvas } from "@/components/classroom/futuristic/InteractiveLearningCanvas";
+import {
+  PracticeLab,
+  WorkedExamplesLab,
+} from "@/components/classroom/futuristic/WorkedExamplesAndPractice";
+import { FuturisticQuizPanel } from "@/components/classroom/futuristic/FuturisticQuizPanel";
+import { FuturisticAskMika } from "@/components/classroom/futuristic/FuturisticAskMika";
+import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -27,8 +38,7 @@ import {
   VolumeX,
   Maximize2,
   Minimize2,
-  MessageCircle,
-  Send,
+  Gauge,
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
@@ -188,6 +198,13 @@ export default function ChapterTopicsPage() {
   const [isPaused, setIsPaused] =
     useState(false);
 
+  const isPausedRef = useRef(false);
+  const pendingNextLineRef = useRef(false);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
+
   const [isFullscreen, setIsFullscreen] =
     useState(false);
 
@@ -234,6 +251,32 @@ export default function ChapterTopicsPage() {
   const [failedVideoIds, setFailedVideoIds] = useState<Record<string, true>>({});
 
   // ======================================================
+  // FUTURISTIC CLASSROOM STATE
+  // ======================================================
+
+  const [slowMode, setSlowMode] = useState(false);
+  const [boardSpeed, setBoardSpeed] = useState<number>(1);
+  const [hasBoundaryEvents, setHasBoundaryEvents] = useState(false);
+  const [classroomTab, setClassroomTab] = useState<
+    "concept" | "examples" | "practice"
+  >("concept");
+  const [topicsMobileOpen, setTopicsMobileOpen] = useState(false);
+  const [bonusXp, setBonusXp] = useState(0);
+  const [exploredSteps, setExploredSteps] = useState<Record<string, true>>({});
+  const [mikaBanner, setMikaBanner] = useState<string | null>(null);
+  const [studentStats, setStudentStats] = useState<{
+    xp: number;
+    coins: number;
+    streakDays: number;
+    completedTopics: string[];
+  }>({
+    xp: 0,
+    coins: 0,
+    streakDays: 1,
+    completedTopics: [],
+  });
+
+  // ======================================================
   // DEMO & PREFERENCE INITIALIZATION
   // ======================================================
 
@@ -254,9 +297,80 @@ export default function ChapterTopicsPage() {
       } catch {
         // ignore invalid localStorage JSON
       }
+
+      try {
+        const usedIds = JSON.parse(
+          localStorage.getItem("mika_demo_used_topic_ids") ?? "[]"
+        ) as string[];
+        const today = new Date().toISOString().slice(0, 10);
+        const storedStreak = JSON.parse(
+          localStorage.getItem("mika_learning_streak") ?? "{}"
+        ) as { lastDate?: string; days?: number };
+        let streakDays = Math.max(1, Number(storedStreak.days ?? 1));
+        if (storedStreak.lastDate && storedStreak.lastDate !== today) {
+          const prevTime = Date.parse(storedStreak.lastDate);
+          const nowTime = Date.parse(today);
+          const diffDays = Math.round((nowTime - prevTime) / 86_400_000);
+          streakDays = diffDays === 1 ? streakDays + 1 : 1;
+        }
+        localStorage.setItem(
+          "mika_learning_streak",
+          JSON.stringify({ lastDate: today, days: streakDays })
+        );
+        setStudentStats((prev) => ({
+          ...prev,
+          streakDays,
+          completedTopics: Array.from(
+            new Set([...prev.completedTopics, ...(Array.isArray(usedIds) ? usedIds : [])])
+          ),
+        }));
+      } catch {
+        // ignore localStorage errors
+      }
     }, 0);
 
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    async function loadStudentStats() {
+      try {
+        const res = await fetch("/api/progress", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const rows = (await res.json()) as Array<{
+          topic_id?: string | null;
+          xp?: number | null;
+          coins?: number | null;
+          completed_at?: string | null;
+        }>;
+        if (!Array.isArray(rows) || cancelled) return;
+        const totalXp = rows.reduce((s, r) => s + Number(r.xp ?? 0), 0);
+        const totalCoins = rows.reduce((s, r) => s + Number(r.coins ?? 0), 0);
+        const completed = rows
+          .map((r) => r.topic_id)
+          .filter((id): id is string => Boolean(id));
+        const uniqueDates = Array.from(
+          new Set(
+            rows
+              .map((r) => (r.completed_at ?? "").slice(0, 10))
+              .filter(Boolean)
+          )
+        );
+        setStudentStats((prev) => ({
+          xp: totalXp,
+          coins: totalCoins,
+          streakDays: Math.max(prev.streakDays, uniqueDates.length || 1),
+          completedTopics: Array.from(
+            new Set([...prev.completedTopics, ...completed])
+          ),
+        }));
+      } catch {
+        // silently ignore offline/unauthenticated progress fetch
+      }
+    }
+    void loadStudentStats();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   // ======================================================
@@ -610,6 +724,8 @@ export default function ChapterTopicsPage() {
     setQuizAnswers({});
     setProgressSaveStatus("idle");
     setEarnedReward(null);
+    setClassroomTab("concept");
+    setMikaBanner(null);
     setAskMessages([]);
     setAskError("");
     setAskInput("");
@@ -632,6 +748,7 @@ export default function ChapterTopicsPage() {
       : null;
 
   function changeTeachingLanguage(nextLang: LessonLanguage) {
+    const prevLang = language;
     setLanguage(nextLang);
     try {
       const existing = JSON.parse(
@@ -643,6 +760,10 @@ export default function ChapterTopicsPage() {
       );
     } catch {
       // ignore localStorage failure
+    }
+
+    if (mikaVisible && lesson && !lessonLoading && nextLang !== prevLang) {
+      void loadTopicLesson(nextLang, true);
     }
   }
 
@@ -747,11 +868,20 @@ export default function ChapterTopicsPage() {
   // ======================================================
 
   async function startLearning() {
+    await loadTopicLesson(language, false);
+  }
+
+  async function loadTopicLesson(
+    targetLanguage: LessonLanguage,
+    preserveStep: boolean
+  ) {
+    const savedStepIndex = preserveStep ? currentStep : 0;
     stopSpeaking();
 
     speechRunRef.current += 1;
 
     setIsSpeaking(false);
+    setHasBoundaryEvents(false);
 
     if (
       !selectedTopic ||
@@ -823,7 +953,7 @@ export default function ChapterTopicsPage() {
       );
 
       setCurrentStep(
-        0
+        preserveStep ? savedStepIndex : 0
       );
 
       setSpeechLineIndex(
@@ -931,7 +1061,7 @@ export default function ChapterTopicsPage() {
 
               topicKey: demoMode ? topicKey : undefined,
 
-              language,
+              language: targetLanguage,
             }),
           }
         );
@@ -953,9 +1083,13 @@ export default function ChapterTopicsPage() {
         );
       }
 
-      setLesson(
-        data as Lesson
-      );
+      const nextLesson = data as Lesson;
+      if (preserveStep && nextLesson.teachingSteps?.length) {
+        setCurrentStep(
+          Math.min(savedStepIndex, nextLesson.teachingSteps.length - 1)
+        );
+      }
+      setLesson(nextLesson);
     } catch (err) {
       console.error(
         "Mika lesson failed:",
@@ -1179,15 +1313,17 @@ export default function ChapterTopicsPage() {
 
       setSpeechFinished(false);
       setSpeechWordIndex(0);
+      setHasBoundaryEvents(false);
       setIsSpeaking(false);
 
       void speak(
         line,
         {
           lang: language === "Hindi" ? "hi-IN" : "en-IN",
+          rate: slowMode ? 0.76 : boardSpeed >= 1.2 ? 1.15 : 0.96,
           onStart: () => {
             if (speechRunRef.current === runId) {
-              lipSyncDriver.start(line, 0.95);
+              lipSyncDriver.start(line, slowMode ? 0.76 : 0.96);
               setIsSpeaking(true);
             }
           },
@@ -1206,7 +1342,8 @@ export default function ChapterTopicsPage() {
           ) => {
             if (
               speechRunRef.current !==
-              runId
+              runId ||
+              isPausedRef.current
             ) {
               return;
             }
@@ -1215,6 +1352,7 @@ export default function ChapterTopicsPage() {
               event.charIndex ??
               0;
 
+            setHasBoundaryEvents(true);
             lipSyncDriver.onBoundary(charIndex);
 
             const before =
@@ -1245,6 +1383,11 @@ export default function ChapterTopicsPage() {
               speechRunRef.current !==
               runId
             ) {
+              return;
+            }
+
+            if (isPausedRef.current) {
+              pendingNextLineRef.current = true;
               return;
             }
 
@@ -1280,8 +1423,11 @@ export default function ChapterTopicsPage() {
                 if (
                   speechRunRef.current !==
                     runId ||
-                  isPaused
+                  isPausedRef.current
                 ) {
+                  if (isPausedRef.current && speechRunRef.current === runId) {
+                    pendingNextLineRef.current = true;
+                  }
                   return;
                 }
 
@@ -1323,6 +1469,7 @@ export default function ChapterTopicsPage() {
     speechLineIndex,
     speechLines.length,
     voiceEnabled,
+    slowMode,
     speechReplayKey,
     showUnderstandingCheck,
     lessonComplete,
@@ -1348,8 +1495,15 @@ export default function ChapterTopicsPage() {
       pauseSpeaking();
       lipSyncDriver.pause();
     } else {
-      resumeSpeaking();
-      lipSyncDriver.resume();
+      if (pendingNextLineRef.current) {
+        pendingNextLineRef.current = false;
+        setSpeechLineIndex((index) => index + 1);
+        setSpeechWordIndex(0);
+        setHasBoundaryEvents(false);
+      } else {
+        resumeSpeaking();
+        lipSyncDriver.resume();
+      }
     }
   }, [
     isPaused,
@@ -1393,10 +1547,7 @@ export default function ChapterTopicsPage() {
   // ======================================================
 
   function replaySpeech() {
-    if (
-      !currentSpeechLine ||
-      !voiceEnabled
-    ) {
+    if (!currentSpeechLine) {
       return;
     }
 
@@ -1406,22 +1557,43 @@ export default function ChapterTopicsPage() {
     speechRunRef.current +=
       1;
 
-    if (stepHasStudioVideo) {
-      setSpeechLineIndex(0);
+    setSpeechLineIndex(0);
+    setSpeechWordIndex(0);
+    setHasBoundaryEvents(false);
+    setSpeechFinished(false);
+    setIsPaused(false);
+    setSpeechReplayKey((key) => key + 1);
+    setMikaBanner("Repeating this step cleanly from the start!");
+  }
+
+  function toggleSlowMode() {
+    setSlowMode((prev) => {
+      const next = !prev;
+      setBoardSpeed(next ? 0.75 : 1);
+      setMikaBanner(
+        next
+          ? "Slow Explanation Mode (0.75x) is ON — take your time!"
+          : "Normal Explanation Speed restored."
+      );
+      return next;
+    });
+  }
+
+  function handleBoardSpeedChange(nextSpeed: number) {
+    setBoardSpeed(nextSpeed);
+    setSlowMode(nextSpeed < 0.9);
+  }
+
+  function awardExplorationXp(amount: number, reason: string, stepKey?: string) {
+    if (stepKey) {
+      if (exploredSteps[stepKey]) {
+        setMikaBanner(reason);
+        return;
+      }
+      setExploredSteps((prev) => ({ ...prev, [stepKey]: true }));
     }
-
-    setSpeechWordIndex(
-      0
-    );
-
-    setSpeechFinished(
-      false
-    );
-
-    setSpeechReplayKey(
-      (key) =>
-        key + 1
-    );
+    setBonusXp((prev) => prev + amount);
+    setMikaBanner(`${reason} (+${amount} XP)`);
   }
 
   // ======================================================
@@ -1626,14 +1798,21 @@ export default function ChapterTopicsPage() {
       }
 
       setProgressSaveStatus("saved");
+      setStudentStats((prev) => ({
+        xp: prev.xp + (payload?.xpAwarded ?? (payload?.duplicatePrevented ? 0 : xp)),
+        coins: prev.coins + (payload?.coinsAwarded ?? (payload?.duplicatePrevented ? 0 : coins)),
+        streakDays: prev.streakDays,
+        completedTopics: selectedTopic
+          ? Array.from(new Set([...prev.completedTopics, selectedTopic.slug, selectedTopic.id]))
+          : prev.completedTopics,
+      }));
     } catch {
       setProgressSaveStatus("error");
     }
   }
 
-  async function handleAskMikaSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const question = askInput.trim();
+  async function sendAskMikaPrompt(rawQuestion: string) {
+    const question = rawQuestion.trim();
     if (!question || !selectedTopic || !chapter || !subjectData || !classData) {
       return;
     }
@@ -1682,9 +1861,10 @@ export default function ChapterTopicsPage() {
         setAskSpeakingActive(true);
         void speak(replyText, {
           lang: language === "Hindi" ? "hi-IN" : "en-IN",
+          rate: slowMode ? 0.76 : 0.96,
           onStart: () => {
             if (speechRunRef.current === replyRunId) {
-              lipSyncDriver.start(replyText, 0.95);
+              lipSyncDriver.start(replyText, slowMode ? 0.76 : 0.96);
               setIsSpeaking(true);
             }
           },
@@ -1707,6 +1887,11 @@ export default function ChapterTopicsPage() {
     } finally {
       setAskLoading(false);
     }
+  }
+
+  function handleAskMikaSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    void sendAskMikaPrompt(askInput);
   }
 
   // ======================================================
@@ -1912,6 +2097,8 @@ export default function ChapterTopicsPage() {
     setQuizAnswers({});
     setProgressSaveStatus("idle");
     setEarnedReward(null);
+    setClassroomTab("concept");
+    setMikaBanner("Welcome back! Let's review this topic step by step.");
   }
 
   // ======================================================
@@ -1997,6 +2184,85 @@ export default function ChapterTopicsPage() {
           ) ?? "0"
         )
       : 0;
+
+  const completedInChapterCount = topics.filter(
+    (t) =>
+      studentStats.completedTopics.includes(t.slug) ||
+      studentStats.completedTopics.includes(t.id)
+  ).length;
+
+  const hasExamples = Boolean(
+    lesson &&
+      ((lesson.detailedExamples?.length ?? 0) > 0 ||
+        (lesson.examples?.length ?? 0) > 0)
+  );
+  const hasPractice = Boolean(
+    lesson &&
+      ((lesson.practice?.length ?? 0) > 0 ||
+        (lesson.masteryCheck?.length ?? 0) > 0)
+  );
+
+  const currentJourneyStage: ClassroomJourneyStage = lessonComplete
+    ? "complete"
+    : showUnderstandingCheck
+      ? "quiz"
+      : !lesson
+        ? "welcome"
+        : classroomTab === "examples"
+          ? "examples"
+          : classroomTab === "practice"
+            ? "practice"
+            : "concept";
+
+  function handleSelectJourneyStage(stage: ClassroomJourneyStage) {
+    if (!lesson) return;
+    if (stage === "quiz") {
+      stopSpeaking();
+      lipSyncDriver.stop();
+      setIsSpeaking(false);
+      setLessonComplete(false);
+      setShowUnderstandingCheck(true);
+      setMikaBanner("Take your time — you've got this!");
+      return;
+    }
+    if (stage === "examples" && hasExamples) {
+      stopSpeaking();
+      lipSyncDriver.stop();
+      setIsSpeaking(false);
+      setShowUnderstandingCheck(false);
+      setLessonComplete(false);
+      setClassroomTab("examples");
+      setMikaBanner("Explore each worked solution step by step!");
+      return;
+    }
+    if (stage === "practice" && hasPractice) {
+      stopSpeaking();
+      lipSyncDriver.stop();
+      setIsSpeaking(false);
+      setShowUnderstandingCheck(false);
+      setLessonComplete(false);
+      setClassroomTab("practice");
+      setMikaBanner("Test yourself with guided hints — mistakes help you learn!");
+      return;
+    }
+    if (stage === "concept") {
+      setShowUnderstandingCheck(false);
+      setLessonComplete(false);
+      setClassroomTab("concept");
+    }
+  }
+
+  const effectiveBanner =
+    mikaBanner ??
+    (lessonComplete
+      ? "Amazing effort! Mika is proud of how you completed this topic!"
+      : showUnderstandingCheck && understandingResult
+        ? quizAnswerOutcome === "correct"
+          ? "Fantastic job! Every answer matched — click Finish Topic to claim your XP!"
+          : "Great effort! Review any highlighted explanation or retry for a higher score!"
+        : lesson?.welcomeMessage && currentStep === 0 && !showUnderstandingCheck
+          ? lesson.welcomeMessage
+          : null);
 
   // ======================================================
   // MAIN
@@ -2120,36 +2386,58 @@ export default function ChapterTopicsPage() {
         <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
 
           {/* ==================================================
-              TOPICS
+              TOPICS (COLLAPSIBLE ON MOBILE/TABLET)
           ================================================== */}
 
           <section className="min-w-0">
 
-            <div className="mb-2 flex items-center gap-2">
+            <div className="mb-2 flex items-center justify-between gap-2">
 
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-400/10 text-cyan-300">
-                <BookOpen size={16} />
+              <div className="flex items-center gap-2">
+
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-400/10 text-cyan-300">
+                  <BookOpen size={16} />
+                </div>
+
+                <div>
+
+                  <h2 className="text-base font-bold">
+                    Topics
+                  </h2>
+
+                  <p className="text-[10px] text-slate-400">
+                    {completedInChapterCount}/{topics.length} completed
+                  </p>
+
+                </div>
+
               </div>
 
-              <div>
-
-                <h2 className="text-base font-bold">
-                  Topics
-                </h2>
-
-                <p className="text-[10px] text-slate-500">
-                  {topics.length} topics
-                </p>
-
-              </div>
+              <button
+                type="button"
+                onClick={() => setTopicsMobileOpen((o) => !o)}
+                aria-expanded={topicsMobileOpen}
+                className="inline-flex items-center gap-1 rounded-xl border border-cyan-300/25 bg-cyan-400/10 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 lg:hidden"
+              >
+                {topicsMobileOpen ? "Hide Topics" : "Switch Topic"}
+                {topicsMobileOpen ? (
+                  <ChevronDown size={13} />
+                ) : (
+                  <ChevronRight size={13} />
+                )}
+              </button>
 
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#101d39]/80 backdrop-blur-xl">
+            <div
+              className={`overflow-hidden rounded-2xl border border-white/10 bg-[#101d39]/80 backdrop-blur-xl ${
+                topicsMobileOpen ? "block" : "hidden lg:block"
+              }`}
+            >
 
               {topics.length > 0 ? (
 
-                <div className="max-h-[560px] overflow-y-auto">
+                <div className="max-h-[420px] overflow-y-auto lg:max-h-[580px]">
 
                   {topics.map(
                     (
@@ -2160,6 +2448,9 @@ export default function ChapterTopicsPage() {
                       const isSelected =
                         selectedTopicId ===
                         topic.id;
+                      const isDone =
+                        studentStats.completedTopics.includes(topic.slug) ||
+                        studentStats.completedTopics.includes(topic.id);
 
                       return (
                         <div
@@ -2171,11 +2462,10 @@ export default function ChapterTopicsPage() {
 
                           <button
                             type="button"
-                            onClick={() =>
-                              handleTopicSelect(
-                                topic.id
-                              )
-                            }
+                            onClick={() => {
+                              handleTopicSelect(topic.id);
+                              setTopicsMobileOpen(false);
+                            }}
                             className={`group flex w-full items-center gap-3 px-3 py-3 text-left transition ${
                               isSelected
                                 ? "bg-cyan-400/10"
@@ -2200,13 +2490,18 @@ export default function ChapterTopicsPage() {
 
                             <div
                               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-black ${
-                                isSelected
-                                  ? "bg-cyan-400 text-slate-950"
-                                  : "bg-white/5 text-slate-400"
+                                isDone
+                                  ? "bg-emerald-400/20 text-emerald-300"
+                                  : isSelected
+                                    ? "bg-cyan-400 text-slate-950"
+                                    : "bg-white/5 text-slate-400"
                               }`}
                             >
-                              {index +
-                                1}
+                              {isDone ? (
+                                <CheckCircle2 size={14} />
+                              ) : (
+                                index + 1
+                              )}
                             </div>
 
                             <div className="min-w-0 flex-1">
@@ -2432,17 +2727,35 @@ export default function ChapterTopicsPage() {
                           onClick={
                             replaySpeech
                           }
-                          disabled={
-                            !voiceEnabled ||
-                            !currentSpeechLine
-                          }
-                          aria-label="Replay Mika"
-                          title="Replay Mika"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-cyan-300/20 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                          disabled={!currentSpeechLine}
+                          aria-label="Repeat explanation"
+                          title="Repeat this step from start"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[10px] font-bold text-slate-200 transition hover:border-cyan-300/25 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <RotateCcw
-                            size={13}
+                            size={12}
                           />
+                          <span className="hidden sm:inline">Repeat</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={toggleSlowMode}
+                          aria-pressed={slowMode}
+                          aria-label={
+                            slowMode
+                              ? "Disable slow explanation"
+                              : "Slow explanation 0.75x"
+                          }
+                          title="Toggle slow 0.75x explanation speed"
+                          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[10px] font-bold transition ${
+                            slowMode
+                              ? "border-amber-300/40 bg-amber-400/20 text-amber-200"
+                              : "border-white/10 bg-white/[0.04] text-slate-200 hover:border-cyan-300/25 hover:text-white"
+                          }`}
+                        >
+                          <Gauge size={12} />
+                          <span>{slowMode ? "0.75x Slow" : "1x"}</span>
                         </button>
 
                         <button
@@ -2512,85 +2825,104 @@ export default function ChapterTopicsPage() {
                 </div>
 
                 {/* ==================================================
-                    READY STATE
+                    FUTURISTIC HUD + LESSON JOURNEY STEPPER
+                ================================================== */}
+
+                <div className="px-4 pt-3">
+                  <FuturisticHudBar
+                    completedTopicCount={completedInChapterCount}
+                    totalTopicsCount={topics.length}
+                    xp={studentStats.xp + bonusXp}
+                    coins={studentStats.coins}
+                    streakDays={studentStats.streakDays}
+                    lessonLoaded={Boolean(lesson)}
+                    hasExamples={hasExamples}
+                    hasPractice={hasPractice}
+                    currentStage={currentJourneyStage}
+                    currentStep={currentStep}
+                    totalSteps={totalSteps}
+                    mikaPromptBanner={effectiveBanner}
+                    onSelectStage={handleSelectJourneyStage}
+                  />
+                </div>
+
+                {/* ==================================================
+                    READY STATE (WELCOME TO MIKA'S FUTURISTIC LAB)
                 ================================================== */}
 
                 {!mikaVisible && (
 
-                  <div className="flex min-h-[220px] flex-col items-center justify-center px-6 text-center">
+                  <div className="p-4">
 
                     {selectedTopic ? (
-                      <>
-
-                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-400/10">
-
-                          <Sparkles
-                            size={26}
-                            className="text-cyan-300"
+                      <div className="grid items-center gap-5 lg:grid-cols-[310px_minmax(0,1fr)]">
+                        <div className="relative mx-auto aspect-[3/4] w-full max-w-[310px] overflow-hidden rounded-3xl border border-cyan-300/15 bg-[#07111f] shadow-[0_0_40px_rgba(34,211,238,0.1)] lg:mx-0">
+                          <MikaClassroomLive
+                            autoWalk={true}
+                            lessonContext={{
+                              subject: subjectData?.name,
+                              chapter: chapter?.name,
+                              topic: selectedTopic.name,
+                              isIntroStep: true,
+                              language,
+                            }}
+                            lipSyncDriver={lipSyncDriver}
+                            isSpeaking={false}
+                            isPaused={false}
                           />
-
                         </div>
 
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-cyan-300">
-                          Ready to teach
-                        </p>
+                        <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#0b1f3d]/85 to-[#08152b]/95 p-6 text-left backdrop-blur-xl">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-cyan-200">
+                            <Sparkles size={11} />
+                            Welcome to Mika&apos;s Class
+                          </span>
 
-                        <h3 className="max-w-lg text-xl font-black">
-                          {
-                            selectedTopic.name
-                          }
-                        </h3>
+                          <h3 className="mt-3 text-2xl font-black tracking-tight text-white">
+                            {selectedTopic.name}
+                          </h3>
 
-                        <p className="mt-3 max-w-md text-xs leading-5 text-slate-400">
-                          Hi! I&apos;m Mika. I&apos;ll teach you this topic
-                          step by step with explanations, examples and
-                          practice.
-                        </p>
+                          <p className="mt-2.5 max-w-xl text-sm leading-6 text-slate-300">
+                            Hi! I&apos;m <span className="font-bold text-cyan-200">Mika</span>, your personal AI teacher. Today we&apos;ll learn{" "}
+                            <span className="font-semibold text-white">{selectedTopic.name}</span>{" "}
+                            through visual interactive labs, real examples, practice hints, and a quick quiz challenge!
+                          </p>
 
-                        <button
-                          type="button"
-                          onClick={
-                            startLearning
-                          }
-                          disabled={
-                            lessonLoading
-                          }
-                          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-xs font-black text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {lessonLoading
-                            ? "Preparing..."
-                            : "Start Learning"}
+                          <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold text-slate-300">
+                            <span className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5">
+                              Visual Concept Lab
+                            </span>
+                            <span className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5">
+                              Hindi / English / Hinglish
+                            </span>
+                            <span className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5">
+                              Earn XP &amp; Coins
+                            </span>
+                          </div>
 
-                          <ArrowRight
-                            size={14}
-                          />
-                        </button>
-
-                      </>
+                          <button
+                            type="button"
+                            onClick={startLearning}
+                            disabled={lessonLoading}
+                            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_0_28px_rgba(34,211,238,0.3)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {lessonLoading ? "Preparing Lesson..." : "Start Learning with Mika"}
+                            <ArrowRight size={16} />
+                          </button>
+                        </div>
+                      </div>
                     ) : (
-
-                      <>
-
+                      <div className="flex min-h-[260px] flex-col items-center justify-center px-6 text-center">
                         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5">
-
-                          <BookOpen
-                            size={26}
-                            className="text-slate-500"
-                          />
-
+                          <BookOpen size={26} className="text-slate-500" />
                         </div>
-
                         <h3 className="text-lg font-black">
                           Choose a topic
                         </h3>
-
-                        <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
-                          Select a topic from the list and Mika will be
-                          ready to teach you.
+                        <p className="mt-2 max-w-sm text-xs leading-5 text-slate-400">
+                          Select a topic from the list and Mika will welcome you into the futuristic classroom.
                         </p>
-
-                      </>
-
+                      </div>
                     )}
 
                   </div>
@@ -2714,6 +3046,7 @@ export default function ChapterTopicsPage() {
                                     voiceEnabled={voiceEnabled}
                                     isPaused={isPaused}
                                     replayKey={speechReplayKey}
+                                    playbackRate={slowMode ? 0.78 : 1}
                                     statusLabel={
                                       selectedTopic?.name
                                         ? `Studio Teacher · ${selectedTopic.name}`
@@ -2724,6 +3057,9 @@ export default function ChapterTopicsPage() {
                                       setIsSpeaking(true);
                                     }}
                                     onCueProgress={(lineIndex, wordIndex) => {
+                                      if (wordIndex > 0) {
+                                        setHasBoundaryEvents(true);
+                                      }
                                       setSpeechLineIndex(lineIndex);
                                       setSpeechWordIndex(wordIndex);
                                     }}
@@ -2754,66 +3090,93 @@ export default function ChapterTopicsPage() {
                             </div>
 
                             {/* ==================================================
-                                RIGHT PANE: WHITEBOARD / QUIZ / COMPLETE
+                                RIGHT PANE: INTERACTIVE CANVAS / LABS / QUIZ / COMPLETE
                             ================================================== */}
 
                             <div className="min-w-0">
 
                               {currentTeachingStep &&
+                                classroomTab === "concept" &&
                                 !showUnderstandingCheck &&
                                 !lessonComplete && (
 
-                              <div className="relative min-h-[440px] min-w-0 overflow-hidden rounded-3xl border border-white/15 bg-white/[0.055] p-4 text-left shadow-[0_0_45px_rgba(34,211,238,0.06),inset_0_0_70px_rgba(255,255,255,0.025)] backdrop-blur-2xl">
+                              <div className="relative min-h-[440px] min-w-0 overflow-hidden rounded-3xl border border-white/15 bg-white/[0.05] p-4 text-left shadow-[0_0_45px_rgba(34,211,238,0.06),inset_0_0_70px_rgba(255,255,255,0.025)] backdrop-blur-2xl">
 
-                                <div className="relative z-10 mb-3 flex items-center justify-between">
+                                <div className="relative z-10 mb-2.5 flex flex-wrap items-center justify-between gap-2">
 
-                                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-100/65">
-                                    Mika Whiteboard
+                                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
+                                    Mika Interactive Board
                                   </span>
 
-                                  <span className="rounded-full border border-cyan-200/10 bg-white/[0.08] px-2.5 py-1 text-[8px] font-semibold text-cyan-100/60 backdrop-blur-md">
-                                    {
-                                      currentTeachingStep.animation
-                                    }
-                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    {hasExamples && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSelectJourneyStage("examples")}
+                                        className="rounded-lg border border-cyan-300/25 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold text-cyan-100 hover:bg-cyan-400/20"
+                                      >
+                                        Examples Lab
+                                      </button>
+                                    )}
+                                    {hasPractice && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSelectJourneyStage("practice")}
+                                        className="rounded-lg border border-emerald-300/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-100 hover:bg-emerald-400/20"
+                                      >
+                                        Practice
+                                      </button>
+                                    )}
+                                  </div>
 
                                 </div>
 
-                                <p className="relative z-10 text-sm font-semibold leading-6 text-slate-100/85">
+                                <p className="relative z-10 mb-3 text-sm font-semibold leading-6 text-slate-100/90">
                                   {
                                     currentTeachingStep.boardInstruction
                                   }
                                 </p>
 
-                                {/* BOARD CONTENT */}
+                                {/* INTERACTIVE SUBJECT-AWARE CANVAS */}
 
-                                <div className="relative mt-3 flex min-h-[335px] items-center justify-center overflow-hidden rounded-2xl border border-cyan-100/10 bg-[#07172f]/30 p-5 text-center text-2xl font-black text-white shadow-[inset_0_0_45px_rgba(34,211,238,0.035)] backdrop-blur-xl">
-
-                                  <div className="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(103,232,249,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,0.08)_1px,transparent_1px)] [background-size:32px_32px]" />
-
-                                  <div className="pointer-events-none absolute left-3 top-3 h-6 w-6 border-l border-t border-cyan-300/30" />
-
-                                  <div className="pointer-events-none absolute right-3 top-3 h-6 w-6 border-r border-t border-cyan-300/30" />
-
-                                  <div className="pointer-events-none absolute bottom-3 left-3 h-6 w-6 border-b border-l border-cyan-300/30" />
-
-                                  <div className="pointer-events-none absolute bottom-3 right-3 h-6 w-6 border-b border-r border-cyan-300/30" />
-
-                                  <div className="relative z-10 whitespace-pre-wrap drop-shadow-[0_0_14px_rgba(103,232,249,0.18)]">
-                                    {
-                                      currentTeachingStep.boardContent
-                                    }
-                                  </div>
-
-                                </div>
+                                <InteractiveLearningCanvas
+                                  key={`${selectedTopic?.id ?? "topic"}-${currentStep}-${language}`}
+                                  subjectName={subjectData?.name}
+                                  chapterName={chapter?.name}
+                                  topicName={selectedTopic?.name}
+                                  step={currentTeachingStep}
+                                  stepIndex={currentStep}
+                                  totalSteps={totalSteps}
+                                  lesson={lesson}
+                                  language={language}
+                                  speechLines={speechLines}
+                                  speechLineIndex={speechLineIndex}
+                                  speechWordIndex={speechWordIndex}
+                                  isSpeaking={isSpeaking}
+                                  isPaused={isPaused}
+                                  voiceEnabled={voiceEnabled}
+                                  playbackRate={boardSpeed}
+                                  replayTrigger={speechReplayKey}
+                                  hasBoundaryEvents={hasBoundaryEvents}
+                                  onTogglePause={() => setIsPaused((p) => !p)}
+                                  onReplayExplanation={replaySpeech}
+                                  onSpeedChange={handleBoardSpeedChange}
+                                  onExplore={(detail) =>
+                                    awardExplorationXp(
+                                      5,
+                                      `Great discovery: ${detail}!`,
+                                      `${selectedTopic?.id ?? "t"}-${currentStep}`
+                                    )
+                                  }
+                                />
 
                                 {/* ==================================================
                                     SUBTITLE
                                 ================================================== */}
 
-                                <div className="relative z-10 mt-3 rounded-2xl border border-white/10 bg-white/[0.045] px-4 py-3 backdrop-blur-xl">
+                                <div className="relative z-10 mt-3 rounded-2xl border border-cyan-300/15 bg-[#07152a]/85 px-4 py-3 backdrop-blur-xl">
 
-                                  <div className="flex items-start gap-2">
+                                  <div className="flex items-start gap-2.5">
 
                                     <GraduationCap
                                       size={16}
@@ -2919,135 +3282,83 @@ export default function ChapterTopicsPage() {
 
                               )}
 
+                              {classroomTab === "examples" &&
+                                !showUnderstandingCheck &&
+                                !lessonComplete && (
+                                  <WorkedExamplesLab
+                                    lesson={lesson}
+                                    language={language}
+                                    onGainXp={(amt, msg) =>
+                                      awardExplorationXp(amt, msg)
+                                    }
+                                    onBackToConcept={() =>
+                                      handleSelectJourneyStage("concept")
+                                    }
+                                    onGoToPractice={
+                                      hasPractice
+                                        ? () => handleSelectJourneyStage("practice")
+                                        : undefined
+                                    }
+                                    onGoToQuiz={() =>
+                                      handleSelectJourneyStage("quiz")
+                                    }
+                                  />
+                                )}
+
+                              {classroomTab === "practice" &&
+                                !showUnderstandingCheck &&
+                                !lessonComplete && (
+                                  <PracticeLab
+                                    lesson={lesson}
+                                    onGainXp={(amt, msg) =>
+                                      awardExplorationXp(amt, msg)
+                                    }
+                                    onBackToConcept={() =>
+                                      handleSelectJourneyStage("concept")
+                                    }
+                                    onGoToQuiz={() =>
+                                      handleSelectJourneyStage("quiz")
+                                    }
+                                  />
+                                )}
+
                               {showUnderstandingCheck && !lessonComplete && (
-                                <div className="relative overflow-hidden rounded-3xl border border-cyan-100/15 bg-white/[0.075] p-5 text-left shadow-[0_0_45px_rgba(34,211,238,0.06),inset_0_0_70px_rgba(255,255,255,0.025)] backdrop-blur-2xl">
-                                  <div className="mb-3 flex items-center justify-between">
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                                      Mika Whiteboard
-                                    </span>
-                                    <span className="rounded-full bg-cyan-100 px-2 py-1 text-[8px] font-bold text-cyan-700">
-                                      Understanding Check
-                                    </span>
-                                  </div>
-
-                                  {activeQuizQuestions.length > 0 ? (
-                                    <div className="space-y-4 rounded-xl bg-white p-4">
-                                      {activeQuizQuestions.map((q, qIndex) => {
-                                        const picked = quizAnswers[qIndex] ?? null;
-                                        return (
-                                          <div key={`${qIndex}-${q.question}`} className="border-b border-slate-100 pb-4 last:border-b-0 last:pb-0">
-                                            <p className="text-sm font-black leading-6 text-slate-900">
-                                              {activeQuizQuestions.length > 1 ? `${qIndex + 1}. ` : ""}
-                                              {q.question}
-                                            </p>
-
-                                            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                              {q.options?.map((option) => {
-                                                const isSelected = picked === option;
-                                                const isCorrect =
-                                                  understandingResult && option === q.answer;
-                                                const isWrong =
-                                                  understandingResult &&
-                                                  isSelected &&
-                                                  option !== q.answer;
-
-                                                return (
-                                                  <button
-                                                    key={option}
-                                                    type="button"
-                                                    onClick={() => {
-                                                      if (!understandingResult) {
-                                                        setQuizAnswers((prev) => ({
-                                                          ...prev,
-                                                          [qIndex]: option,
-                                                        }));
-                                                        if (qIndex === 0) {
-                                                          setUnderstandingAnswer(option);
-                                                        }
-                                                      }
-                                                    }}
-                                                    className={`rounded-xl border px-3 py-3 text-left text-xs font-bold transition ${
-                                                      isCorrect
-                                                        ? "border-emerald-400 bg-emerald-50 text-emerald-700"
-                                                        : isWrong
-                                                          ? "border-red-400 bg-red-50 text-red-700"
-                                                          : isSelected
-                                                            ? "border-cyan-400 bg-cyan-50 text-cyan-700"
-                                                            : "border-slate-200 bg-slate-50 text-slate-700 hover:border-cyan-300 hover:bg-cyan-50"
-                                                    }`}
-                                                  >
-                                                    {option}
-                                                  </button>
-                                                );
-                                              })}
-                                            </div>
-
-                                            {understandingResult && picked !== q.answer && (
-                                              <p className="mt-2 text-[11px] text-slate-600">
-                                                Correct answer:{" "}
-                                                <span className="font-black text-cyan-700">
-                                                  {q.answer}
-                                                </span>
-                                              </p>
-                                            )}
-                                          </div>
-                                        );
-                                      })}
-
-                                      {!understandingResult && (
-                                        <button
-                                          type="button"
-                                          disabled={!allQuizAnswered}
-                                          onClick={checkUnderstanding}
-                                          className="mt-2 w-full rounded-xl bg-cyan-400 px-4 py-3 text-xs font-black text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
-                                        >
-                                          Check Answer{activeQuizQuestions.length > 1 ? "s" : ""}
-                                        </button>
-                                      )}
-
-                                      {understandingResult && (
-                                        <div className="mt-2 rounded-xl border border-cyan-300 bg-cyan-50 p-3">
-                                          <div className="flex items-center gap-2">
-                                            <CheckCircle2 size={18} className="text-emerald-600" />
-                                            <p className="text-xs font-black text-slate-900">
-                                              Quiz Score:{" "}
-                                              {
-                                                activeQuizQuestions.filter(
-                                                  (q, i) => quizAnswers[i] === q.answer
-                                                ).length
-                                              }{" "}
-                                              / {activeQuizQuestions.length}
-                                            </p>
-                                          </div>
-                                          <button
-                                            type="button"
-                                            onClick={finishUnderstandingCheck}
-                                            className="mt-3 w-full rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-black text-slate-950 transition hover:bg-cyan-300"
-                                          >
-                                            Finish Topic &amp; Save Progress
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  ) : (
-                                    <div className="rounded-xl bg-white p-6 text-center">
-                                      <p className="text-xs font-semibold text-slate-500">
-                                        No understanding question was provided for this lesson.
-                                      </p>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setLessonComplete(true);
-                                          setShowUnderstandingCheck(false);
-                                          void persistStudentProgress(1, 1);
-                                        }}
-                                        className="mt-4 rounded-xl bg-cyan-400 px-5 py-2.5 text-xs font-black text-slate-950"
-                                      >
-                                        Finish Topic
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
+                                <FuturisticQuizPanel
+                                  questions={activeQuizQuestions}
+                                  quizAnswers={quizAnswers}
+                                  understandingResult={understandingResult}
+                                  allQuizAnswered={allQuizAnswered}
+                                  onSelectAnswer={(qIndex, option) => {
+                                    if (!understandingResult) {
+                                      setQuizAnswers((prev) => ({
+                                        ...prev,
+                                        [qIndex]: option,
+                                      }));
+                                      if (qIndex === 0) {
+                                        setUnderstandingAnswer(option);
+                                      }
+                                    }
+                                  }}
+                                  onCheckAnswers={checkUnderstanding}
+                                  onRetryQuiz={() => {
+                                    setQuizAnswers({});
+                                    setUnderstandingAnswer(null);
+                                    setUnderstandingResult(false);
+                                    setMikaBanner("Fresh round! Take your time on each question.");
+                                  }}
+                                  onFinishTopic={() => {
+                                    if (activeQuizQuestions.length > 0) {
+                                      finishUnderstandingCheck();
+                                    } else {
+                                      setLessonComplete(true);
+                                      setShowUnderstandingCheck(false);
+                                      void persistStudentProgress(1, 1);
+                                    }
+                                  }}
+                                  onBackToLesson={() =>
+                                    handleSelectJourneyStage("concept")
+                                  }
+                                />
                               )}
 
                               {lessonComplete && (
@@ -3152,6 +3463,7 @@ export default function ChapterTopicsPage() {
                               CONTROLS & PROGRESS (TEACHING PHASE ONLY)
                           ================================================== */}
                           {currentTeachingStep &&
+                            classroomTab === "concept" &&
                             !showUnderstandingCheck &&
                             !lessonComplete && (
                             <>
@@ -3357,24 +3669,9 @@ export default function ChapterTopicsPage() {
                 {lesson && (
                   <div className="grid gap-4 border-t border-white/5 px-5 py-4 lg:grid-cols-2">
                     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-cyan-300">
-                        Key Takeaways
-                      </p>
-                      <ul className="mt-2 space-y-1.5 text-xs leading-5 text-slate-300">
-                        {(lesson.keyPoints ?? []).slice(0, 4).map((point, idx) => (
-                          <li key={idx} className="flex items-start gap-2">
-                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
-                            <span>{point}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-cyan-300">
-                          <MessageCircle size={12} />
-                          Ask Mika Follow-Up
+                        <p className="text-[10px] font-black uppercase tracking-widest text-cyan-300">
+                          Key Takeaways
                         </p>
                         <div className="flex items-center gap-2 text-[10px]">
                           {prevTopic && (
@@ -3383,7 +3680,7 @@ export default function ChapterTopicsPage() {
                               onClick={() => jumpToAdjacentTopic(prevTopic)}
                               className="rounded-lg border border-white/10 px-2 py-1 text-slate-300 hover:text-white"
                             >
-                              ← Prev
+                              ← Prev Topic
                             </button>
                           )}
                           {nextTopic && !demoMode && (
@@ -3392,55 +3689,32 @@ export default function ChapterTopicsPage() {
                               onClick={() => jumpToAdjacentTopic(nextTopic)}
                               className="rounded-lg border border-cyan-400/20 bg-cyan-400/10 px-2 py-1 text-cyan-200 hover:bg-cyan-400/20"
                             >
-                              Next →
+                              Next Topic →
                             </button>
                           )}
                         </div>
                       </div>
-
-                      {askMessages.length > 0 && (
-                        <div className="mt-2 max-h-28 space-y-1.5 overflow-y-auto pr-1 text-xs">
-                          {askMessages.map((msg, i) => (
-                            <div
-                              key={i}
-                              className={`rounded-xl px-3 py-1.5 ${
-                                msg.role === "student"
-                                  ? "ml-6 bg-cyan-400/15 text-cyan-100"
-                                  : "mr-6 bg-white/5 text-slate-200"
-                              }`}
-                            >
-                              <span className="font-bold">
-                                {msg.role === "student" ? "You: " : "Mika: "}
-                              </span>
-                              {msg.text}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {askError && (
-                        <p className="mt-2 text-[11px] text-amber-300">{askError}</p>
-                      )}
-
-                      <form onSubmit={(e) => void handleAskMikaSubmit(e)} className="mt-2.5 flex gap-2">
-                        <input
-                          type="text"
-                          value={askInput}
-                          onChange={(e) => setAskInput(e.target.value)}
-                          placeholder="Have a doubt about this step? Ask Mika..."
-                          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-cyan-400/40 focus:outline-none"
-                        />
-                        <button
-                          type="submit"
-                          disabled={askLoading || !askInput.trim()}
-                          aria-label="Send question to Mika"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40"
-                        >
-                          <Send size={13} />
-                          Ask
-                        </button>
-                      </form>
+                      <ul className="mt-2.5 space-y-1.5 text-xs leading-5 text-slate-300">
+                        {(lesson.keyPoints ?? []).slice(0, 4).map((point, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
+
+                    <FuturisticAskMika
+                      messages={askMessages}
+                      inputValue={askInput}
+                      loading={askLoading}
+                      error={askError}
+                      onChangeInput={setAskInput}
+                      onSubmit={(e) => handleAskMikaSubmit(e)}
+                      onQuickPrompt={(promptText) => {
+                        void sendAskMikaPrompt(promptText);
+                      }}
+                    />
                   </div>
                 )}
 
