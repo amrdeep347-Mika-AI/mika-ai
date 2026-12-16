@@ -25,6 +25,12 @@ export interface StudentAchievement {
   title: string;
   description: string;
   unlocked: boolean;
+  category?: "milestone" | "streak" | "subject" | "mastery";
+}
+
+export interface AchievementContext {
+  completedChaptersCount?: number;
+  bestStreakDays?: number;
 }
 
 function toUtcDateKey(isoString: string): string | null {
@@ -106,15 +112,54 @@ export function computeSubjectBreakdown(
     .sort((a, b) => b.lessonsCompleted - a.lessonsCompleted);
 }
 
+export function computeBestLearningStreak(records: StudentProgressRecord[]): number {
+  if (records.length === 0) return 0;
+  const days = Array.from(
+    new Set(
+      records
+        .map((r) => toUtcDateKey(r.completed_at))
+        .filter((d): d is string => Boolean(d))
+    )
+  ).sort();
+  if (days.length === 0) return 0;
+
+  let best = 1;
+  let current = 1;
+  for (let i = 1; i < days.length; i++) {
+    const prev = Date.parse(`${days[i - 1]}T00:00:00Z`);
+    const next = Date.parse(`${days[i]}T00:00:00Z`);
+    const diffDays = Math.round((next - prev) / 86_400_000);
+    if (diffDays === 1) {
+      current += 1;
+      if (current > best) best = current;
+    } else if (diffDays > 1) {
+      current = 1;
+    }
+  }
+  return best;
+}
+
 export function computeAchievements(
   records: StudentProgressRecord[],
-  streakDays: number
+  streakDays: number,
+  context: AchievementContext = {}
 ): StudentAchievement[] {
   const totalLessons = records.length;
-  const hasHighScore = records.some(
+  const highScoreCount = records.filter(
     (r) => r.total_questions > 0 && r.score / r.total_questions >= 0.8
-  );
+  ).length;
+  const perfectOrMasterCount = records.filter(
+    (r) => r.total_questions > 0 && r.score / r.total_questions >= 0.9
+  ).length;
   const totalXp = records.reduce((s, r) => s + Number(r.xp || 0), 0);
+  const mathCount = records.filter((r) =>
+    /math|ganita/i.test(r.subject_id ?? "")
+  ).length;
+  const scienceCount = records.filter((r) =>
+    /science|physics|chemistry|biology|curiosity/i.test(r.subject_id ?? "")
+  ).length;
+  const effectiveBestStreak = Math.max(streakDays, context.bestStreakDays ?? 0);
+  const completedChapters = context.completedChaptersCount ?? 0;
 
   return [
     {
@@ -122,24 +167,63 @@ export function computeAchievements(
       title: "First Lesson Complete",
       description: "Complete your first topic with Professor Mika.",
       unlocked: totalLessons >= 1,
+      category: "milestone",
     },
     {
       id: "quiz-ace",
       title: "Quiz Ace",
       description: "Score 80% or higher on a topic check.",
-      unlocked: hasHighScore,
+      unlocked: highScoreCount >= 1,
+      category: "mastery",
     },
     {
       id: "streak-3",
       title: "3-Day Learning Streak",
       description: "Practice on 3 consecutive days.",
-      unlocked: streakDays >= 3,
+      unlocked: effectiveBestStreak >= 3,
+      category: "streak",
     },
     {
       id: "scholar-5",
       title: "Rising Scholar",
       description: "Complete 5 topics or earn 150 XP.",
       unlocked: totalLessons >= 5 || totalXp >= 150,
+      category: "milestone",
+    },
+    {
+      id: "chapter-complete",
+      title: "First Chapter Completed",
+      description: "Finish every topic inside an NCERT chapter.",
+      unlocked: completedChapters >= 1,
+      category: "milestone",
+    },
+    {
+      id: "streak-7",
+      title: "7-Day Learning Streak",
+      description: "Maintain daily study momentum for 7 straight days.",
+      unlocked: effectiveBestStreak >= 7,
+      category: "streak",
+    },
+    {
+      id: "math-explorer",
+      title: "Mathematics Explorer",
+      description: "Complete 3 Mathematics lessons with Professor Mika.",
+      unlocked: mathCount >= 3,
+      category: "subject",
+    },
+    {
+      id: "science-achiever",
+      title: "Science Achiever",
+      description: "Complete 3 Science, Physics, Chemistry, or Biology lessons.",
+      unlocked: scienceCount >= 3,
+      category: "subject",
+    },
+    {
+      id: "quiz-master",
+      title: "Quiz Master",
+      description: "Achieve 90%+ accuracy across 3 or more topic assessments.",
+      unlocked: perfectOrMasterCount >= 3,
+      category: "mastery",
     },
   ];
 }

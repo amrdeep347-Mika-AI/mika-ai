@@ -15,6 +15,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "@/lib/speech/speak";
+import {
+  addRecordedStudySeconds,
+  clearTopicCheckpoint,
+  recordLessonCheckpoint,
+} from "@/lib/dashboard/learningTracker";
 
 import {
   FuturisticHudBar,
@@ -291,6 +296,13 @@ export default function ChapterTopicsPage() {
   const [classroomTab, setClassroomTab] = useState<
     "concept" | "examples" | "practice"
   >("concept");
+  const [requestedTab, setRequestedTab] = useState<
+    "examples" | "practice" | "quiz" | null
+  >(null);
+  const [requestedResumeStep, setRequestedResumeStep] = useState<number | null>(
+    null
+  );
+  const [activeStudentId, setActiveStudentId] = useState<string>("guest");
   const [topicsMobileOpen, setTopicsMobileOpen] = useState(false);
   const [bonusXp, setBonusXp] = useState(0);
   const [exploredSteps, setExploredSteps] = useState<Record<string, true>>({});
@@ -317,6 +329,14 @@ export default function ChapterTopicsPage() {
 
       setDemoMode(query.get("demo") === "1");
       setDemoTopicSlug(query.get("topic"));
+      const rawStep = query.get("resumeStep");
+      if (rawStep !== null && /^\d+$/.test(rawStep)) {
+        setRequestedResumeStep(Number(rawStep));
+      }
+      const rawTab = query.get("tab");
+      if (rawTab === "examples" || rawTab === "practice" || rawTab === "quiz") {
+        setRequestedTab(rawTab);
+      }
       const sc = query.get("showcase");
       if (
         sc === "class6-fractions" ||
@@ -372,6 +392,12 @@ export default function ChapterTopicsPage() {
     async function loadStudentStats() {
       if (demoMode) return;
       try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+        if (user?.id && !cancelled) {
+          setActiveStudentId(user.id);
+        }
         const res = await fetch("/api/progress", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const rows = (await res.json().catch(() => null)) as Array<{
@@ -1415,20 +1441,46 @@ export default function ChapterTopicsPage() {
           Math.min(savedStepIndex, nextLesson.teachingSteps.length - 1)
         );
       } else if (typeof window !== "undefined") {
-        // Restore previously visited step on accidental reload when available
-        try {
-          const savedPos = Number(
-            sessionStorage.getItem(`mika_step_${chapter.slug}_${selectedTopic.slug}`)
-          );
-          if (
-            Number.isInteger(savedPos) &&
-            savedPos > 0 &&
-            savedPos < nextLesson.teachingSteps.length
-          ) {
-            setCurrentStep(savedPos);
+        if (
+          requestedResumeStep !== null &&
+          requestedResumeStep >= 0 &&
+          requestedResumeStep < (nextLesson.teachingSteps?.length ?? 0)
+        ) {
+          setCurrentStep(requestedResumeStep);
+          setRequestedResumeStep(null);
+        } else {
+          // Restore previously visited step on accidental reload when available
+          try {
+            const savedPos = Number(
+              sessionStorage.getItem(`mika_step_${chapter.slug}_${selectedTopic.slug}`)
+            );
+            if (
+              Number.isInteger(savedPos) &&
+              savedPos > 0 &&
+              savedPos < nextLesson.teachingSteps.length
+            ) {
+              setCurrentStep(savedPos);
+            }
+          } catch {
+            // ignore sessionStorage error
           }
-        } catch {
-          // ignore sessionStorage error
+        }
+        if (requestedTab === "quiz") {
+          setShowUnderstandingCheck(true);
+          setRequestedTab(null);
+        } else if (
+          requestedTab === "examples" &&
+          ((nextLesson.detailedExamples?.length ?? 0) > 0 ||
+            (nextLesson.examples?.length ?? 0) > 0)
+        ) {
+          setClassroomTab("examples");
+          setRequestedTab(null);
+        } else if (
+          requestedTab === "practice" &&
+          (nextLesson.practice?.length ?? 0) > 0
+        ) {
+          setClassroomTab("practice");
+          setRequestedTab(null);
         }
       }
       setLesson(nextLesson);
@@ -2106,7 +2158,50 @@ export default function ChapterTopicsPage() {
     } catch {
       // ignore sessionStorage errors
     }
-  }, [chapter?.slug, selectedTopic?.slug, lesson, currentStep]);
+    if (!demoMode && !lessonComplete && classData && subjectData) {
+      recordLessonCheckpoint(activeStudentId, {
+        boardSlug: board?.slug || "cbse",
+        classNumber: classData.class_number,
+        subjectSlug: subjectData.slug,
+        subjectName: subjectData.name,
+        chapterSlug: chapter.slug || chapter.id,
+        chapterName: chapter.name,
+        topicSlug: selectedTopic.slug,
+        topicName: selectedTopic.name,
+        stepIndex: currentStep,
+        totalSteps: lesson.teachingSteps?.length || 1,
+        language,
+      });
+    }
+  }, [
+    chapter?.slug,
+    chapter?.id,
+    chapter?.name,
+    selectedTopic?.slug,
+    selectedTopic?.name,
+    lesson,
+    currentStep,
+    demoMode,
+    lessonComplete,
+    classData,
+    subjectData,
+    board?.slug,
+    activeStudentId,
+    language,
+  ]);
+
+  useEffect(() => {
+    if (demoMode || !lesson || lessonLoading || isPaused || lessonComplete) {
+      return;
+    }
+    const interval = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      addRecordedStudySeconds(activeStudentId, 5);
+    }, 5000);
+    return () => window.clearInterval(interval);
+  }, [demoMode, lesson, lessonLoading, isPaused, lessonComplete, activeStudentId]);
 
   async function persistStudentProgress(score: number, totalQuestions: number) {
     if (progressSaveStatus === "saving") return;
@@ -2166,6 +2261,14 @@ export default function ChapterTopicsPage() {
       }
 
       setProgressSaveStatus("saved");
+      if (classData && subjectData && chapter && selectedTopic) {
+        clearTopicCheckpoint(activeStudentId, {
+          classNumber: classData.class_number,
+          subjectSlug: subjectData.slug,
+          chapterSlug: chapter.slug || chapter.id,
+          topicSlug: selectedTopic.slug,
+        });
+      }
       setStudentStats((prev) => ({
         xp: prev.xp + (payload?.xpAwarded ?? (payload?.duplicatePrevented ? 0 : xp)),
         coins: prev.coins + (payload?.coinsAwarded ?? (payload?.duplicatePrevented ? 0 : coins)),
