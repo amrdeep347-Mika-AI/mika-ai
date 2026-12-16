@@ -3,6 +3,8 @@ import type {
   MikaSubjectMood,
   MikaTeacherBehavior,
 } from "../types/teacher";
+import { resolveTeacherExpression } from "../controllers/TeacherExpressionController";
+import { analyzeSpeechCueForSync } from "./speechAnimationSync";
 
 const MATH_KEYWORDS =
   /\b(math|mathematics|algebra|geometry|fraction|number|equation|triangle|shape|circle|angle|formula|multiply|divide|subtract|add|ratio|decimal|percent|area|perimeter|integer|mensuration)\b|गणित|भिन्न|संख्या|आकार|कोण|समीकरण/i;
@@ -36,11 +38,17 @@ export function detectSubjectMood(
 
 /**
  * Derives Mika's real-time state, facial expression, gaze target, and gesture
- * from live classroom state and lesson content.
+ * from live classroom state, active board timeline, and lesson script cues.
  */
 export function resolveTeacherBehavior(
   ctx: MikaLessonContext
 ): MikaTeacherBehavior {
+  const withExpr = (base: MikaTeacherBehavior): MikaTeacherBehavior => ({
+    ...base,
+    boardFocus: ctx.boardFocus ?? null,
+    expression: resolveTeacherExpression(base.state, base.emotion, base.lookTarget),
+  });
+
   const subjectMood = detectSubjectMood(
     ctx.subject,
     ctx.topic,
@@ -50,10 +58,16 @@ export function resolveTeacherBehavior(
   const title = (ctx.stepTitle ?? "").trim();
   const animCue = (ctx.stepAnimation ?? "").trim().toLowerCase();
   const boardCue = (ctx.boardInstruction ?? "").trim();
+  const speechSync = analyzeSpeechCueForSync(
+    speech,
+    boardCue,
+    ctx.boardCaption,
+    ctx.speechLineIndex ?? 0
+  );
 
   // 1. Highest-priority interactive states (loading, typing, lesson complete, quiz reaction)
   if (ctx.isLoading || ctx.askStatus === "loading") {
-    return {
+    return withExpr({
       state: "thinking",
       emotion: "thinking",
       gesture: "thinking",
@@ -62,11 +76,11 @@ export function resolveTeacherBehavior(
       pace: "calm",
       statusLabel:
         ctx.askStatus === "loading" ? "Thinking about your question" : "Preparing lesson",
-    };
+    });
   }
 
   if (ctx.isLessonComplete) {
-    return {
+    return withExpr({
       state: "lesson_complete",
       emotion: "proud",
       gesture: "celebrate",
@@ -74,11 +88,11 @@ export function resolveTeacherBehavior(
       subjectMood,
       pace: "energetic",
       statusLabel: "Lesson complete",
-    };
+    });
   }
 
   if (ctx.answerOutcome === "correct") {
-    return {
+    return withExpr({
       state: "celebrating",
       emotion: "celebrating",
       gesture: "celebrate",
@@ -86,11 +100,23 @@ export function resolveTeacherBehavior(
       subjectMood,
       pace: "energetic",
       statusLabel: "Great answer!",
-    };
+    });
+  }
+
+  if (ctx.isCorrectiveFeedback) {
+    return withExpr({
+      state: "correcting",
+      emotion: "encouraging",
+      gesture: "openHands",
+      lookTarget: "student",
+      subjectMood,
+      pace: "calm",
+      statusLabel: "Let's gently correct that",
+    });
   }
 
   if (ctx.answerOutcome === "incorrect") {
-    return {
+    return withExpr({
       state: "encouraging",
       emotion: "encouraging",
       gesture: "openHands",
@@ -98,11 +124,11 @@ export function resolveTeacherBehavior(
       subjectMood,
       pace: "calm",
       statusLabel: "Let's review together",
-    };
+    });
   }
 
   if (ctx.askStatus === "typing") {
-    return {
+    return withExpr({
       state: "listening",
       emotion: "curious",
       gesture: "nod",
@@ -110,11 +136,11 @@ export function resolveTeacherBehavior(
       subjectMood,
       pace: "calm",
       statusLabel: "Listening to you",
-    };
+    });
   }
 
   if (ctx.isQuestionScreen) {
-    return {
+    return withExpr({
       state: "asking_question",
       emotion: "curious",
       gesture: "openHands",
@@ -122,24 +148,24 @@ export function resolveTeacherBehavior(
       subjectMood,
       pace: "calm",
       statusLabel: "Checking understanding",
-    };
+    });
   }
 
   if (ctx.isPaused) {
-    return {
-      state: "idle",
+    return withExpr({
+      state: ctx.stepIndex !== undefined ? "paused" : "idle",
       emotion: "neutral",
       gesture: "none",
       lookTarget: "student",
       subjectMood,
       pace: "calm",
       statusLabel: "Paused",
-    };
+    });
   }
 
   // 2. Spoken question cue -> pause gesturing toward board and look attentively at student
   if (speech && QUESTION_KEYWORDS.test(speech)) {
-    return {
+    return withExpr({
       state: "asking_question",
       emotion: "curious",
       gesture: "openHands",
@@ -147,12 +173,12 @@ export function resolveTeacherBehavior(
       subjectMood,
       pace: "calm",
       statusLabel: "Asking you a question",
-    };
+    });
   }
 
   // 3. Student Q&A reply
   if (ctx.askStatus === "answering") {
-    return {
+    return withExpr({
       state: ctx.isSpeaking ? "speaking" : "explaining",
       emotion: "happy",
       gesture: "explain",
@@ -160,15 +186,15 @@ export function resolveTeacherBehavior(
       subjectMood,
       pace: "normal",
       statusLabel: "Answering your doubt",
-    };
+    });
   }
 
   // 4. Intro / welcome step
   if (
     ctx.isIntroStep ||
-    ctx.stepIndex === 0 && GREETING_KEYWORDS.test(`${title} ${speech}`)
+    (ctx.stepIndex === 0 && GREETING_KEYWORDS.test(`${title} ${speech}`))
   ) {
-    return {
+    return withExpr({
       state: "greeting",
       emotion: "happy",
       gesture: "wave",
@@ -176,7 +202,7 @@ export function resolveTeacherBehavior(
       subjectMood,
       pace: "normal",
       statusLabel: "Welcoming you",
-    };
+    });
   }
 
   // 5. Key / difficult concept emphasis
@@ -184,7 +210,7 @@ export function resolveTeacherBehavior(
     DIFFICULT_CONCEPT_KEYWORDS.test(`${title} ${speech} ${boardCue}`) ||
     /highlight|focus|formula|diagram/i.test(animCue)
   ) {
-    return {
+    return withExpr({
       state: "emphasizing",
       emotion: subjectMood === "science" ? "excited" : "thinking",
       gesture: subjectMood === "mathematics" ? "pointToBoard" : "nod",
@@ -195,47 +221,79 @@ export function resolveTeacherBehavior(
         subjectMood === "mathematics"
           ? "Emphasizing key math step"
           : "Highlighting key concept",
-    };
+    });
   }
 
-  // 6. Active teaching / speaking adapted to subject
+  // 6. Live synchronized pointing / demonstrating when active board drawing aligns with speech cue
+  const boardDrawingActive =
+    ctx.boardProgress !== undefined &&
+    ctx.boardProgress > 0.04 &&
+    ctx.boardProgress < 0.82;
+
+  if (boardDrawingActive && speechSync.isPointingCue) {
+    return withExpr({
+      state: "pointing",
+      emotion: "happy",
+      gesture: "pointToBoard",
+      lookTarget: "board",
+      subjectMood,
+      pace: "normal",
+      statusLabel: "Pointing to the board",
+    });
+  }
+
+  if (boardDrawingActive && speechSync.isCountingCue) {
+    return withExpr({
+      state: "demonstrating",
+      emotion: "excited",
+      gesture: "explain",
+      lookTarget: "board",
+      subjectMood,
+      pace: "normal",
+      countingBeat: speechSync.countingIndex,
+      statusLabel: "Demonstrating step by step",
+    });
+  }
+
+  // 7. Active teaching / speaking adapted to subject
   if (ctx.isSpeaking || speech.length > 0) {
     if (subjectMood === "mathematics") {
-      return {
+      return withExpr({
         state: "explaining",
         emotion: /\d|=|\+|-|×|÷/.test(`${speech} ${boardCue}`) ? "thinking" : "happy",
         gesture: boardCue ? "pointToBoard" : "explain",
         lookTarget: boardCue && !ctx.isSpeaking ? "board" : "student",
         subjectMood,
         pace: "normal",
+        countingBeat: speechSync.countingIndex,
         statusLabel: ctx.isSpeaking ? "Explaining Maths" : "Ready on Maths step",
-      };
+      });
     }
 
     if (subjectMood === "science") {
-      return {
+      return withExpr({
         state: ctx.isSpeaking ? "explaining" : "speaking",
         emotion: "excited",
         gesture: /board|diagram|draw/i.test(animCue) ? "pointToBoard" : "openHands",
-        lookTarget: "student",
+        lookTarget: boardCue ? "board" : "student",
         subjectMood,
         pace: "energetic",
         statusLabel: ctx.isSpeaking ? "Exploring Science" : "Science concept ready",
-      };
+      });
     }
 
-    return {
+    return withExpr({
       state: ctx.isSpeaking ? "speaking" : "explaining",
       emotion: "happy",
       gesture: boardCue ? "pointToBoard" : "explain",
-      lookTarget: "student",
+      lookTarget: boardCue ? "board" : "student",
       subjectMood,
       pace: "normal",
       statusLabel: ctx.isSpeaking ? "Teaching" : "Ready",
-    };
+    });
   }
 
-  return {
+  return withExpr({
     state: "idle",
     emotion: "neutral",
     gesture: "none",
@@ -243,5 +301,5 @@ export function resolveTeacherBehavior(
     subjectMood,
     pace: "calm",
     statusLabel: "Ready",
-  };
+  });
 }

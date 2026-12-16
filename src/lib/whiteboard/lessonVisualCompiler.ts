@@ -6,6 +6,7 @@ import type {
   Point2D,
   TimedBoardItem,
 } from "./sceneTypes";
+import { detectSimulationSpec } from "./simulationEngines";
 
 export interface CompileStepSceneInput {
   subjectName?: string;
@@ -1803,6 +1804,17 @@ export function compileStepToVisualScene(
     });
   }
 
+  const simulationSpec = detectSimulationSpec({
+    subjectName,
+    chapterName,
+    topicName,
+    stepTitle: step.title,
+    boardInstruction: step.boardInstruction,
+    boardContent: step.boardContent,
+    teacherSpeech: step.teacherSpeech,
+    language,
+  });
+
   return {
     sceneId: `step-${stepIndex}-${diagramKind ?? category}`,
     category,
@@ -1811,6 +1823,7 @@ export function compileStepToVisualScene(
     viewBox: { width: 800, height: 440 },
     items,
     language,
+    simulationSpec,
     interactiveShapeKind,
   };
 }

@@ -148,6 +148,41 @@ export type BoardSceneCategory =
   | "history"
   | "general";
 
+export type SimulationKind =
+  | "square-draw"
+  | "angle-rotate"
+  | "fraction-split"
+  | "multiplication-array"
+  | "number-transform"
+  | "graph-plot"
+  | "circuit-current"
+  | "electrostatics-field"
+  | "motion-kinematics"
+  | "heart-pump"
+  | "matter-phases"
+  | "planetary-orbit"
+  | "plant-photosynthesis"
+  | "cell-diagram"
+  | "chemistry-reaction"
+  | "geography-climate"
+  | "history-timeline"
+  | "english-sentence";
+
+export interface BoardSimulationSpec {
+  kind: SimulationKind;
+  title: string;
+  subtitle?: string;
+  primaryMetric?: string;
+  rows?: number;
+  cols?: number;
+  numerator?: number;
+  denominator?: number;
+  angleDeg?: number;
+  terms?: string[];
+  years?: string[];
+  equation?: string;
+}
+
 export interface BoardVisualScene {
   sceneId: string;
   category: BoardSceneCategory;
@@ -158,6 +193,7 @@ export interface BoardVisualScene {
   language?: LessonLanguage;
   diagramLabel?: string;
   attribution?: string;
+  simulationSpec?: BoardSimulationSpec;
   interactiveShapeKind?:
     | "square"
     | "rectangle"

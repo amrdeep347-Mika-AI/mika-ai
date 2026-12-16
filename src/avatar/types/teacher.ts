@@ -6,13 +6,17 @@ import type {
 
 export type MikaTeacherState =
   | "idle"
+  | "paused"
   | "greeting"
   | "listening"
   | "thinking"
   | "explaining"
+  | "pointing"
+  | "demonstrating"
   | "emphasizing"
   | "asking_question"
   | "encouraging"
+  | "correcting"
   | "celebrating"
   | "speaking"
   | "lesson_complete";
@@ -57,6 +61,16 @@ export const SILENT_VISEME_FRAME: MikaVisemeFrame = {
   isActive: false,
 };
 
+export interface TeacherExpressionProfile {
+  eyebrowLift: number; // -1 (knit/thinking) .. +1 (curious/raised)
+  eyebrowAsymmetry: number;
+  eyeGazeX: number; // -1 (left) .. 0 (student) .. +1 (right toward board)
+  eyeGazeY: number; // -1 (down) .. +1 (up thinking)
+  smileStrength: number; // 0 .. 1
+  warmthAura: number; // 0 .. 1
+  blinkIntervalMs: number;
+}
+
 export interface MikaTeacherBehavior {
   state: MikaTeacherState;
   emotion: MikaEmotion;
@@ -65,6 +79,9 @@ export interface MikaTeacherBehavior {
   subjectMood: MikaSubjectMood;
   pace: MikaTeachingPace;
   statusLabel: string;
+  countingBeat?: number;
+  boardFocus?: { x: number; y: number } | null;
+  expression?: TeacherExpressionProfile;
 }
 
 export interface MikaLessonContext {
@@ -74,7 +91,11 @@ export interface MikaLessonContext {
   stepTitle?: string;
   stepAnimation?: string;
   boardInstruction?: string;
+  boardCaption?: string;
+  boardProgress?: number;
+  boardFocus?: { x: number; y: number } | null;
   speechText?: string;
+  speechLineIndex?: number;
   stepIndex?: number;
   totalSteps?: number;
   isLoading?: boolean;
@@ -83,6 +104,7 @@ export interface MikaLessonContext {
   isIntroStep?: boolean;
   isQuestionScreen?: boolean;
   isLessonComplete?: boolean;
+  isCorrectiveFeedback?: boolean;
   answerOutcome?: "correct" | "incorrect" | null;
   askStatus?: "idle" | "typing" | "loading" | "answering";
   language?: "English" | "Hindi" | "Hinglish";

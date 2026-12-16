@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { enhanceMikaPbrMaterial } from "../engine/pbrMaterials";
 import type {
   MikaTeacherBehavior,
   MikaVisemeFrame,
@@ -297,6 +298,39 @@ function attachEducatorAccessories(
   return { collarCoreMat, disposables };
 }
 
+function poseFingerChain(
+  bones: Record<string, SkeletalBoneEntry>,
+  side: "Left" | "Right",
+  curls: { thumb: number; index: number; middle: number; ring: number; pinky: number },
+  lambda: number,
+  dt: number
+) {
+  const sign = side === "Left" ? -1 : 1;
+  const fingers: Array<{ key: keyof typeof curls; name: string }> = [
+    { key: "index", name: "Index" },
+    { key: "middle", name: "Middle" },
+    { key: "ring", name: "Ring" },
+    { key: "pinky", name: "Pinky" },
+  ];
+  for (const f of fingers) {
+    const c = curls[f.key];
+    for (let seg = 1; seg <= 3; seg++) {
+      const b = bones[`${side}Hand${f.name}${seg}`];
+      if (b) {
+        dampWorldBoneRotation(b, c * 0.65, 0, c * 0.38 * sign, lambda, dt);
+      }
+    }
+  }
+  const t1 = bones[`${side}HandThumb1`];
+  const t2 = bones[`${side}HandThumb2`];
+  if (t1) dampWorldBoneRotation(t1, curls.thumb * 0.4, 0, curls.thumb * 0.3 * sign, lambda, dt);
+  if (t2) dampWorldBoneRotation(t2, curls.thumb * 0.45, 0, 0, lambda, dt);
+}
+
+function organic3DWave(t: number, f1: number, f2: number, phase = 0): number {
+  return Math.sin(t * f1 + phase) * 0.62 + Math.sin(t * f2 + phase * 1.37) * 0.38;
+}
+
 function animateRigFrame(
   rig: RigRuntime,
   behavior: MikaTeacherBehavior,
@@ -307,9 +341,11 @@ function animateRigFrame(
   dt: number,
   blinkState: { nextAt: number; closingUntil: number; doubleScheduled: boolean }
 ) {
-  // 1. Advance MoCap animations when present, or drive smooth skeletal teacher choreography on MPFB2 rig
+  const pausedFlag = isPaused || behavior.state === "paused";
+
+  // 1. Advance MoCap animations when present, or drive smooth full-skeleton teacher choreography
   if (rig.mixer) {
-    const targetClip = selectClipName(rig.actions, behavior, isSpeaking, isPaused);
+    const targetClip = selectClipName(rig.actions, behavior, isSpeaking, pausedFlag);
     if (targetClip && targetClip !== rig.activeClip && rig.actions[targetClip]) {
       const nextAction = rig.actions[targetClip];
       const prevAction = rig.activeClip ? rig.actions[rig.activeClip] : null;
@@ -325,55 +361,133 @@ function animateRigFrame(
       rig.activeClip = targetClip;
     }
 
-    // Keep blend transitions responsive even when paused so avatar faces student calmly
-    rig.mixer.update(isPaused ? Math.min(dt, 0.03) : dt);
+    rig.mixer.update(pausedFlag ? Math.min(dt, 0.03) : dt);
   } else {
     const speed =
       behavior.pace === "energetic" ? 1.25 : behavior.pace === "calm" ? 0.78 : 1.0;
-    const breath = isPaused ? 0 : Math.sin(t * 1.45);
-    const sway = isPaused ? 0 : Math.sin(t * 0.55) * 0.018;
-    const waveA = isPaused ? 0 : Math.sin(t * 2.2 * speed);
-    const waveB = isPaused ? 0 : Math.cos(t * 1.65 * speed);
+    const breath = pausedFlag ? 0 : organic3DWave(t, 1.37, 2.09);
+    const sway = pausedFlag ? 0 : organic3DWave(t, 0.49, 0.89) * 0.022;
+    const waveA = pausedFlag ? 0 : organic3DWave(t, 2.1 * speed, 3.3 * speed);
+    const waveB = pausedFlag ? 0 : organic3DWave(t, 1.65 * speed, 2.55 * speed, 0.9);
+    const lookBoard = behavior.lookTarget === "board" || behavior.state === "pointing";
 
-    // Calm teacher base targets (world-space Euler deltas relative to A-pose rest)
-    let spineX = 0.015 + breath * 0.012;
-    let spineY = behavior.lookTarget === "board" ? 0.09 : sway;
-    const spineZ = sway * 0.5;
-    const neckY = behavior.lookTarget === "board" ? 0.09 : Math.sin(t * 0.4) * 0.015;
+    // Grounded full-body posture targets (hips + spine + head + shoulders + arms + wrists + fingers)
+    let hipsY = 0;
+    let hipsYaw = sway * 1.1;
+    let lLegPitch = -sway * 0.6;
+    let rLegPitch = sway * 0.6;
+
+    let spineX = 0.015 + breath * 0.014;
+    let spineY = lookBoard ? 0.16 : sway;
+    const spineZ = sway * 0.45;
+    let neckY = lookBoard ? 0.09 : organic3DWave(t, 0.4, 0.7) * 0.018;
     let headX = breath * 0.012;
-    let headY = behavior.lookTarget === "board" ? 0.14 : Math.sin(t * 0.48) * 0.035;
-    let headZ = Math.sin(t * 0.6) * 0.015;
+    let headY = lookBoard ? 0.22 : organic3DWave(t, 0.48, 0.82) * 0.04;
+    let headZ = organic3DWave(t, 0.58, 0.97) * 0.018;
 
-    let lArmX = 0.06;
+    let lShoulderZ = -0.02;
+    let rShoulderZ = 0.02;
+
+    let lArmX = 0.05;
     let lArmY = 0;
-    let lArmZ = -0.6;
-    let lForeX = -0.26 - breath * 0.02;
+    let lArmZ = -0.58;
+    let lForeX = -0.28 - breath * 0.02;
     let lForeY = -0.14;
     let lForeZ = 0.08;
+    const lHandY = 0;
+    let lHandZ = 0;
 
-    let rArmX = 0.06;
+    let rArmX = 0.05;
     let rArmY = 0;
-    let rArmZ = 0.6;
-    let rForeX = -0.26 - breath * 0.02;
+    let rArmZ = 0.58;
+    let rForeX = -0.28 - breath * 0.02;
     let rForeY = 0.14;
     let rForeZ = -0.08;
+    let rHandY = 0;
+    const rHandZ = 0;
 
-    if (!isPaused) {
+    let leftFingers = { thumb: 0.18, index: 0.22, middle: 0.28, ring: 0.34, pinky: 0.38 };
+    let rightFingers = { thumb: 0.18, index: 0.22, middle: 0.28, ring: 0.34, pinky: 0.38 };
+
+    if (!pausedFlag) {
       switch (behavior.state) {
         case "greeting":
         case "lesson_complete":
+          hipsYaw = 0.04;
           headX = -0.02 + Math.sin(t * 2.0) * 0.025;
           headZ = 0.045;
-          rArmX = -0.62;
-          rArmY = -0.1;
-          rArmZ = 0.42;
-          rForeX = -1.24;
-          rForeY = 0.22;
-          rForeZ = -0.18 + Math.sin(t * 5.0) * 0.18;
+          lShoulderZ = -0.06;
+          lArmX = -0.45;
+          lArmY = 0.12;
+          lArmZ = -0.42;
+          lForeX = -1.05;
+          lForeY = -0.25;
+          lForeZ = 0.18 + Math.sin(t * 4.8) * 0.16;
+          rArmX = -0.35;
+          rArmZ = 0.48;
+          rForeX = -0.82;
+          leftFingers = { thumb: 0.05, index: 0.06, middle: 0.07, ring: 0.08, pinky: 0.08 };
+          rightFingers = { thumb: 0.05, index: 0.08, middle: 0.1, ring: 0.12, pinky: 0.14 };
           break;
+
+        case "pointing": {
+          // Track exact spatial Y focus of the active board stroke/formula with shoulder, elbow, head, and eyes
+          const focusY = Math.max(0.1, Math.min(0.95, behavior.boardFocus?.y ?? 0.48));
+          const focusPitch = (0.48 - focusY) * 0.42;
+          hipsYaw = 0.14;
+          hipsY = Math.sin(t * 1.4) * 0.015;
+          lLegPitch = -0.04;
+          rLegPitch = 0.04;
+          spineX = 0.025;
+          spineY = 0.24;
+          neckY = 0.11;
+          headX = -0.04 - focusPitch * 0.38;
+          headY = 0.27;
+          lShoulderZ = -0.09;
+          lArmX = -0.38 - focusPitch * 0.45;
+          lArmY = 0.2;
+          lArmZ = -0.22;
+          lForeX = -0.42 - focusPitch * 0.25 + Math.sin(t * 2.1) * 0.045;
+          lForeY = -0.18;
+          lForeZ = 0.06;
+          lHandZ = -0.1;
+          // Distinct pointing hand silhouette: index extended straight, others relaxed curled
+          leftFingers = { thumb: 0.45, index: 0.03, middle: 0.94, ring: 0.98, pinky: 1.02 };
+          rArmX = -0.18;
+          rArmZ = 0.44;
+          rForeX = -0.68;
+          rForeY = 0.22;
+          break;
+        }
+
+        case "demonstrating": {
+          // Counting fingers or interactive visual demonstration facing board + camera alternately
+          hipsYaw = 0.08;
+          spineY = 0.14;
+          headY = 0.16 + waveB * 0.05;
+          lShoulderZ = -0.06;
+          lArmX = -0.34;
+          lArmZ = -0.36;
+          lForeX = -0.84 + waveA * 0.1;
+          rArmX = -0.34;
+          rArmZ = 0.42;
+          rForeX = -0.86 + waveB * 0.12;
+          rHandY = 0.25;
+          const countIdx = (behavior.countingBeat ?? 1) % 3;
+          rightFingers =
+            countIdx === 1
+              ? { thumb: 0.4, index: 0.05, middle: 0.9, ring: 0.95, pinky: 1.0 }
+              : countIdx === 2
+                ? { thumb: 0.4, index: 0.05, middle: 0.06, ring: 0.95, pinky: 1.0 }
+                : { thumb: 0.08, index: 0.05, middle: 0.06, ring: 0.08, pinky: 0.95 };
+          leftFingers = { thumb: 0.12, index: 0.15, middle: 0.2, ring: 0.25, pinky: 0.28 };
+          break;
+        }
 
         case "listening":
           spineX = 0.04;
+          spineY = 0;
+          headY = 0;
           headX = 0.02 + Math.sin(t * 1.8) * 0.022;
           headZ = -0.055;
           lArmX = -0.12;
@@ -388,75 +502,91 @@ function animateRigFrame(
 
         case "thinking":
           spineY = 0.04;
-          headX = -0.03;
-          headY = 0.08;
-          headZ = -0.065;
-          rArmX = -0.32;
+          headX = -0.035;
+          headY = -0.08;
+          headZ = -0.07;
+          rShoulderZ = 0.06;
+          rArmX = -0.36;
           rArmY = 0.12;
           rArmZ = 0.48;
-          rForeX = -1.08;
+          rForeX = -1.16;
           rForeY = 0.26;
           rForeZ = -0.22;
           lArmX = -0.08;
           lForeX = -0.45;
           lForeY = -0.2;
+          rightFingers = { thumb: 0.22, index: 0.15, middle: 0.35, ring: 0.55, pinky: 0.65 };
           break;
 
         case "asking_question":
-          spineX = 0.03;
-          headX = 0.02;
-          headY = 0.04;
-          headZ = -0.075;
-          rArmX = -0.26;
-          rArmY = 0.12;
-          rArmZ = 0.46;
-          rForeX = -0.88 + waveA * 0.07;
-          rForeY = 0.28;
+          // Face student directly (spineY=0, headY=0), inquisitive tilt + open palms
+          hipsYaw = 0;
+          spineX = 0.035;
+          spineY = 0;
+          neckY = 0;
+          headX = 0.025;
+          headY = 0;
+          headZ = -0.082;
+          rShoulderZ = 0.05;
+          rArmX = -0.3;
+          rArmY = 0.14;
+          rArmZ = 0.44;
+          rForeX = -0.9 + waveA * 0.07;
+          rForeY = 0.32;
           rForeZ = -0.24;
+          lArmX = -0.24;
+          lArmZ = -0.44;
+          lForeX = -0.78 + waveB * 0.06;
+          lForeY = -0.28;
+          rightFingers = { thumb: 0.05, index: 0.08, middle: 0.1, ring: 0.12, pinky: 0.14 };
+          leftFingers = { thumb: 0.05, index: 0.08, middle: 0.1, ring: 0.12, pinky: 0.14 };
           break;
 
         case "emphasizing":
-          spineX = 0.035;
-          headX = Math.sin(t * 3.0) * 0.045;
-          rArmX = -0.28;
+          spineX = 0.038;
+          headX = Math.sin(t * 2.8) * 0.045;
+          rArmX = -0.3;
           rArmY = 0.14;
-          rArmZ = 0.45;
-          rForeX = -0.86 + waveA * 0.12;
+          rArmZ = 0.44;
+          rForeX = -0.88 + waveA * 0.12;
           rForeY = 0.26;
           rForeZ = -0.2;
-          lArmX = -0.14;
-          lForeX = -0.58 + waveB * 0.08;
-          lForeY = -0.26;
+          lArmX = -0.26;
+          lArmZ = -0.34;
+          lForeX = -0.66 + waveB * 0.1;
+          lForeY = -0.24;
           lForeZ = 0.16;
           break;
 
         case "explaining":
         case "speaking":
-          if (isSpeaking) {
+          if (isSpeaking || behavior.lookTarget === "board") {
+            hipsYaw = lookBoard ? 0.08 : sway;
             if (behavior.subjectMood === "science") {
-              // Enthusiastic open two-hand science gesture
               rArmX = -0.3 + waveA * 0.04;
               rArmY = 0.14;
               rArmZ = 0.44;
               rForeX = -0.92 + waveA * 0.14;
               rForeY = 0.28;
               rForeZ = -0.24 + waveB * 0.06;
-              lArmX = -0.22 + waveB * 0.04;
-              lArmY = -0.14;
-              lArmZ = -0.46;
+              lShoulderZ = lookBoard ? -0.06 : -0.02;
+              lArmX = -0.28 + waveB * 0.05;
+              lArmY = -0.12;
+              lArmZ = lookBoard ? -0.32 : -0.44;
               lForeX = -0.78 - waveA * 0.12;
               lForeY = -0.26;
               lForeZ = 0.22;
             } else if (behavior.subjectMood === "mathematics") {
-              // Precise methodical math explanation gesture
               rArmX = -0.34;
               rArmY = 0.14;
               rArmZ = 0.46;
               rForeX = -0.94 + waveA * 0.1;
               rForeY = 0.26;
               rForeZ = -0.24;
-              lArmX = 0.02;
-              lForeX = -0.48 + waveB * 0.05;
+              lShoulderZ = -0.05;
+              lArmX = lookBoard ? -0.24 : 0.02;
+              lArmZ = lookBoard ? -0.3 : -0.36;
+              lForeX = -0.58 + waveB * 0.08;
               lForeY = -0.22;
               lForeZ = 0.14;
             } else {
@@ -466,8 +596,8 @@ function animateRigFrame(
               rForeX = -0.88 + waveA * 0.1;
               rForeY = 0.25;
               rForeZ = -0.22;
-              lArmX = -0.06;
-              lForeX = -0.46 + waveB * 0.06;
+              lArmX = -0.08;
+              lForeX = -0.48 + waveB * 0.06;
               lForeY = -0.22;
               lForeZ = 0.14;
             }
@@ -475,32 +605,49 @@ function animateRigFrame(
           }
           break;
 
+        case "correcting":
         case "encouraging":
-          spineX = 0.035;
-          headX = Math.sin(t * 2.0) * 0.03;
-          headZ = 0.03;
-          rArmX = -0.22;
-          rArmZ = 0.48;
-          rForeX = -0.76 + waveA * 0.06;
-          rForeY = 0.26;
+          hipsYaw = 0;
+          spineY = 0;
+          headY = 0;
+          spineX = 0.04;
+          headX = Math.sin(t * 2.0) * 0.032;
+          headZ = 0.035;
+          rArmX = -0.24;
+          rArmZ = 0.46;
+          rForeX = -0.8 + waveA * 0.06;
+          rForeY = 0.28;
           rForeZ = -0.2;
+          lArmX = -0.22;
+          lArmZ = -0.46;
+          lForeX = -0.76 + waveB * 0.06;
+          lForeY = -0.28;
+          rightFingers = { thumb: 0.05, index: 0.08, middle: 0.1, ring: 0.12, pinky: 0.14 };
+          leftFingers = { thumb: 0.05, index: 0.08, middle: 0.1, ring: 0.12, pinky: 0.14 };
           break;
 
         case "celebrating":
+          hipsYaw = 0;
+          spineY = 0;
+          headY = 0;
           spineX = -0.02;
           headX = -0.03 + Math.sin(t * 4.0) * 0.035;
+          lShoulderZ = -0.06;
+          rShoulderZ = 0.06;
           lArmX = -0.5;
           lArmY = 0.08;
-          lArmZ = -0.44;
+          lArmZ = -0.42;
           lForeX = -1.14;
           lForeY = -0.18;
           lForeZ = 0.18 + Math.sin(t * 4.6) * 0.1;
           rArmX = -0.5;
           rArmY = -0.08;
-          rArmZ = 0.44;
+          rArmZ = 0.42;
           rForeX = -1.14;
           rForeY = 0.18;
           rForeZ = -0.18 - Math.sin(t * 4.6) * 0.1;
+          leftFingers = { thumb: 0.05, index: 0.05, middle: 0.06, ring: 0.07, pinky: 0.08 };
+          rightFingers = { thumb: 0.05, index: 0.05, middle: 0.06, ring: 0.07, pinky: 0.08 };
           break;
 
         default:
@@ -508,15 +655,25 @@ function animateRigFrame(
       }
     }
 
+    dampWorldBoneRotation(rig.bones.Hips, 0, hipsYaw, hipsY, 3.8, dt);
+    dampWorldBoneRotation(rig.bones.LeftUpLeg, lLegPitch, 0, 0, 3.8, dt);
+    dampWorldBoneRotation(rig.bones.RightUpLeg, rLegPitch, 0, 0, 3.8, dt);
     dampWorldBoneRotation(rig.bones.Spine2, spineX, spineY, spineZ, 4.5, dt);
     dampWorldBoneRotation(rig.bones.Neck, headX * 0.35, neckY, headZ * 0.3, 5, dt);
     dampWorldBoneRotation(rig.bones.Head, headX * 0.65, headY, headZ * 0.7, 5.5, dt);
+    dampWorldBoneRotation(rig.bones.LeftShoulder, 0, 0, lShoulderZ, 4.5, dt);
+    dampWorldBoneRotation(rig.bones.RightShoulder, 0, 0, rShoulderZ, 4.5, dt);
     dampWorldBoneRotation(rig.bones.LeftArm, lArmX, lArmY, lArmZ, 5, dt);
     dampWorldBoneRotation(rig.bones.LeftForeArm, lForeX, lForeY, lForeZ, 5.5, dt);
+    dampWorldBoneRotation(rig.bones.LeftHand, 0, lHandY, lHandZ, 6, dt);
     dampWorldBoneRotation(rig.bones.RightArm, rArmX, rArmY, rArmZ, 5, dt);
     dampWorldBoneRotation(rig.bones.RightForeArm, rForeX, rForeY, rForeZ, 5.5, dt);
+    dampWorldBoneRotation(rig.bones.RightHand, 0, rHandY, rHandZ, 6, dt);
 
-    const eyeYaw = behavior.lookTarget === "board" ? 0.09 : Math.sin(t * 0.75) * 0.015;
+    poseFingerChain(rig.bones, "Left", leftFingers, 7, dt);
+    poseFingerChain(rig.bones, "Right", rightFingers, 7, dt);
+
+    const eyeYaw = lookBoard ? 0.12 : Math.sin(t * 0.75) * 0.015;
     dampWorldBoneRotation(rig.bones.LeftEye, 0, eyeYaw, 0, 8, dt);
     dampWorldBoneRotation(rig.bones.RightEye, 0, eyeYaw, 0, 8, dt);
   }
@@ -568,22 +725,22 @@ function animateRigFrame(
   }
   const blinkVal = t <= blinkState.closingUntil ? 0.96 : 0;
 
-  // 4. Semantic facial expression weights (happy celebration, supportive, curious)
+  // 4. Semantic facial expression weights (warm approachable educator smile, curious, supportive)
   const smileVal =
     behavior.emotion === "celebrating" || behavior.state === "lesson_complete"
-      ? 0.48
+      ? 0.56
       : behavior.state === "greeting"
-        ? 0.38
+        ? 0.44
         : behavior.emotion === "encouraging" || behavior.emotion === "happy"
-          ? 0.26
-          : 0.15;
+          ? 0.34
+          : 0.26;
 
   const browInnerVal =
     behavior.state === "asking_question" || behavior.state === "thinking"
       ? 0.42
       : behavior.emotion === "encouraging"
-        ? 0.25
-        : 0.08;
+        ? 0.24
+        : 0.06;
 
   const gazeRight = behavior.lookTarget === "board" ? 0.24 : 0;
   const activeLipSync = isSpeaking && !isPaused && viseme.isActive;
@@ -781,8 +938,12 @@ export default function ExternalAvatarRig({
             return;
           }
 
+          // Prevent self-shadow acne while enhancing tailored blazer fabric & warm skin PBR materials
           mesh.castShadow = true;
-          mesh.receiveShadow = true;
+          mesh.receiveShadow = false;
+          if (mat) {
+            enhanceMikaPbrMaterial(mat);
+          }
 
           if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
             morphMeshes.push({
@@ -798,15 +959,50 @@ export default function ExternalAvatarRig({
         const hasBip01 = Boolean(findBone(avatarGltf.scene, [/^Bip01/i]));
 
         const skeletalNames = [
+          "Hips",
+          "LeftUpLeg",
+          "RightUpLeg",
           "Spine",
           "Spine1",
           "Spine2",
           "Neck",
           "Head",
+          "LeftShoulder",
           "LeftArm",
           "LeftForeArm",
+          "LeftHand",
+          "LeftHandThumb1",
+          "LeftHandThumb2",
+          "LeftHandIndex1",
+          "LeftHandIndex2",
+          "LeftHandIndex3",
+          "LeftHandMiddle1",
+          "LeftHandMiddle2",
+          "LeftHandMiddle3",
+          "LeftHandRing1",
+          "LeftHandRing2",
+          "LeftHandRing3",
+          "LeftHandPinky1",
+          "LeftHandPinky2",
+          "LeftHandPinky3",
+          "RightShoulder",
           "RightArm",
           "RightForeArm",
+          "RightHand",
+          "RightHandThumb1",
+          "RightHandThumb2",
+          "RightHandIndex1",
+          "RightHandIndex2",
+          "RightHandIndex3",
+          "RightHandMiddle1",
+          "RightHandMiddle2",
+          "RightHandMiddle3",
+          "RightHandRing1",
+          "RightHandRing2",
+          "RightHandRing3",
+          "RightHandPinky1",
+          "RightHandPinky2",
+          "RightHandPinky3",
           "LeftEye",
           "RightEye",
         ];

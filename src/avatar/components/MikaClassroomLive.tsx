@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveTeacherBehavior } from "@/avatar/engine/lessonBehavior";
 import type { SpeechLipSyncDriver } from "@/avatar/engine/visemeSync";
-import type { MikaLessonContext, MikaTeacherState } from "@/avatar/types/teacher";
+import type { MikaLessonContext } from "@/avatar/types/teacher";
+import {
+  computeCanvasTeacherPose,
+  type TeacherCanvasPoseChannels,
+} from "@/avatar/controllers/TeacherGestureController";
+import { LessonTimelineController } from "@/lib/whiteboard/timelineController";
 import atlasMeta from "@/../public/avatars/mika-futuristic-atlas/atlas.json";
 import rigMeta from "@/../public/avatars/mika-futuristic-rig/rig.json";
 
@@ -62,156 +67,38 @@ function drawRigLayer(
   ctx.restore();
 }
 
-interface PoseChannels {
-  bx: number;
-  by: number;
-  headDeg: number;
-  torsoDeg: number;
-  armLeftDeg: number;
-  armRightDeg: number;
-  legLeftDeg: number;
-  legRightDeg: number;
-  legLeftY: number;
-  legRightY: number;
-}
-
-function computeTargetPose(
-  state: MikaTeacherState,
-  isSpeaking: boolean,
-  isPaused: boolean,
-  autoWalk: boolean,
-  tSec: number,
-  walkElapsedSec: number,
-  speechEnergy: number
-): PoseChannels {
-  if (isPaused) {
-    return {
-      bx: 0,
-      by: 0,
-      headDeg: 0,
-      torsoDeg: 0,
-      armLeftDeg: 0,
-      armRightDeg: 0,
-      legLeftDeg: 0,
-      legRightDeg: 0,
-      legLeftY: 0,
-      legRightY: 0,
-    };
-  }
-
-  // Smooth walk-in stride onto the glowing floor octagon (1.5s entrance)
-  const walkDur = 1.5;
-  const walkT = autoWalk ? Math.min(1, walkElapsedSec / walkDur) : 1;
-  const walkEase = 1 - Math.pow(1 - walkT, 3);
-  const walkRemaining = 1 - walkEase;
-  const walkCycle = walkElapsedSec * Math.PI * 3.4;
-
-  let bx = -44 * walkRemaining;
-  let by = -Math.abs(Math.sin(tSec * 1.5)) * 2.2;
-  let legLeftDeg = 0;
-  let legRightDeg = 0;
-  let legLeftY = 0;
-  let legRightY = 0;
-
-  if (walkRemaining > 0.02) {
-    const stride = Math.sin(walkCycle) * walkRemaining;
-    by -= Math.abs(Math.sin(walkCycle)) * 4.5 * walkRemaining;
-    legLeftDeg = Math.max(-1.5, stride * 3.6);
-    legRightDeg = Math.min(1.5, stride * 3.0);
-    legLeftY = -Math.max(0, Math.sin(walkCycle)) * 13 * walkRemaining;
-    legRightY = -Math.max(0, -Math.sin(walkCycle)) * 13 * walkRemaining;
-  } else if (autoWalk) {
-    // Gentle educator weight-shift / mini-step pacing across the platform
-    const pacePhase = tSec * 0.55;
-    const shift = Math.sin(pacePhase) * 9.5;
-    const stepWave = Math.cos(pacePhase);
-    bx += shift;
-    legLeftDeg = Math.max(-1.2, stepWave * 1.6);
-    legRightDeg = Math.min(1.2, stepWave * 1.6);
-    legLeftY = -Math.max(0, stepWave) * 3.5;
-    legRightY = -Math.max(0, -stepWave) * 3.5;
-  }
-
-  let headDeg = Math.sin(tSec * 1.2) * 1.1;
-  let torsoDeg = Math.sin(tSec * 0.7) * 0.45;
-  let armLeftDeg = 2 + Math.sin(tSec * 1.6) * 2.5;
-  let armRightDeg = -3 - Math.sin(tSec * 1.3) * 2.5;
-
-  switch (state) {
-    case "greeting":
-      headDeg = Math.sin(tSec * 3.4) * 3.2;
-      armLeftDeg = 12 + Math.sin(tSec * 4.2) * 8;
-      armRightDeg = -6 - Math.sin(tSec * 2.6) * 4;
-      break;
-    case "celebrating":
-      by -= Math.abs(Math.sin(tSec * 4.2)) * 4.5;
-      headDeg = Math.sin(tSec * 4.0) * 3.5;
-      armLeftDeg = 17 + Math.sin(tSec * 5.0) * 5;
-      armRightDeg = -22 - Math.sin(tSec * 5.0) * 5;
-      break;
-    case "asking_question":
-      headDeg = 3.6 + Math.sin(tSec * 1.4) * 1.2;
-      torsoDeg = 0.5;
-      armLeftDeg = 10 + Math.sin(tSec * 2.0) * 3.5;
-      armRightDeg = -7 - Math.sin(tSec * 1.5) * 2;
-      break;
-    case "listening":
-      headDeg = 3.2 + Math.sin(tSec * 1.2) * 0.9;
-      armLeftDeg = 4 + Math.sin(tSec * 1.2) * 1.5;
-      armRightDeg = -3;
-      break;
-    case "thinking":
-      headDeg = -3.4 + Math.sin(tSec * 1.1) * 1.0;
-      armLeftDeg = 14 + Math.sin(tSec * 1.4) * 2.2;
-      armRightDeg = -3;
-      break;
-    case "encouraging":
-      headDeg = Math.sin(tSec * 2.5) * 2.8;
-      armLeftDeg = 11 + Math.sin(tSec * 2.4) * 5;
-      armRightDeg = -13 - Math.sin(tSec * 2.0) * 4;
-      break;
-    case "emphasizing":
-      headDeg = Math.sin(tSec * 2.8) * 2.6;
-      armLeftDeg = 12 + Math.sin(tSec * 2.5) * 6 + speechEnergy * 5;
-      armRightDeg = -16 - Math.sin(tSec * 2.2 + 0.8) * 5 - speechEnergy * 4;
-      break;
-    case "explaining":
-    case "speaking":
-      headDeg =
-        Math.sin(tSec * 2.2) * 2.4 +
-        (isSpeaking ? Math.sin(tSec * 4.8) * (1.2 + speechEnergy * 1.5) : 0);
-      torsoDeg = Math.sin(tSec * 1.1) * 0.7;
-      armLeftDeg =
-        7 + Math.sin(tSec * 3.0) * 7.5 + (isSpeaking ? speechEnergy * 6 : 0);
-      armRightDeg =
-        -10 -
-        Math.sin(tSec * 2.3 + 1.0) * 6.5 -
-        (isSpeaking ? speechEnergy * 5 : 0);
-      break;
-    default:
-      // Idle calm presence with gentle breathing
-      armLeftDeg = 2 + Math.sin(tSec * 1.4) * 2.0;
-      armRightDeg = -3 - Math.sin(tSec * 1.4) * 1.8;
-      break;
-  }
-
-  return {
-    bx,
-    by,
-    headDeg,
-    torsoDeg,
-    armLeftDeg,
-    armRightDeg,
-    legLeftDeg,
-    legRightDeg,
-    legLeftY,
-    legRightY,
-  };
+function createRadialStamp(
+  radius: number,
+  innerColor: string,
+  outerColor: string
+): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const stamp = document.createElement("canvas");
+  const size = Math.ceil(radius * 2);
+  stamp.width = size;
+  stamp.height = size;
+  const sctx = stamp.getContext("2d");
+  if (!sctx) return null;
+  const grad = sctx.createRadialGradient(
+    radius,
+    radius,
+    Math.max(2, radius * 0.1),
+    radius,
+    radius,
+    radius
+  );
+  grad.addColorStop(0, innerColor);
+  grad.addColorStop(1, outerColor);
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, size, size);
+  return stamp;
 }
 
 /**
- * Articulated full-body futuristic AI teacher presenter built over the exact futuristic academy
- * backdrop with stepping/walk-in motion, bionic forearm gestures, head nods, blinking, and viseme lip-sync.
+ * Expressive full-body futuristic AI teacher presenter with offscreen-baked
+ * glow stamps, dt-independent spring damping, visibility/offscreen auto-pause,
+ * purposeful board-vs-student eye gaze, eyebrow emotions, bionic arm gestures,
+ * natural variable blinking, and live viseme lip-sync.
  */
 export function MikaClassroomLive({
   lessonContext,
@@ -220,6 +107,7 @@ export function MikaClassroomLive({
   isPaused = false,
   autoWalk = true,
 }: MikaClassroomLiveProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const [rigReady, setRigReady] = useState(false);
@@ -239,6 +127,12 @@ export function MikaClassroomLive({
     mid?: HTMLImageElement;
   }>({});
 
+  const stampsRef = useRef<{
+    holo: HTMLCanvasElement | null;
+    collar: HTMLCanvasElement | null;
+    shadow: HTMLCanvasElement | null;
+  }>({ holo: null, collar: null, shadow: null });
+
   const behavior = useMemo(
     () =>
       resolveTeacherBehavior({
@@ -249,18 +143,21 @@ export function MikaClassroomLive({
     [lessonContext, isSpeaking, isPaused]
   );
 
-  const walkStartRef = useRef<number>(0);
+  const timelineRef = useRef<LessonTimelineController>(
+    new LessonTimelineController("avatar-clock")
+  );
   const walkTriggerKey = `${lessonContext?.topic ?? ""}:${lessonContext?.isIntroStep ? "intro" : "step"}`;
+  const walkStartAnimSecRef = useRef<number>(0);
 
   useEffect(() => {
-    walkStartRef.current = performance.now();
+    walkStartAnimSecRef.current = 0;
   }, [walkTriggerKey]);
 
   const stateRef = useRef({
     isSpeaking,
     isPaused,
     autoWalk,
-    behaviorState: behavior.state,
+    behavior,
     lipSyncDriver,
   });
 
@@ -269,12 +166,40 @@ export function MikaClassroomLive({
       isSpeaking,
       isPaused,
       autoWalk,
-      behaviorState: behavior.state,
+      behavior,
       lipSyncDriver,
     };
-  }, [isSpeaking, isPaused, autoWalk, behavior.state, lipSyncDriver]);
+    timelineRef.current.setPaused(isPaused);
+  }, [isSpeaking, isPaused, autoWalk, behavior, lipSyncDriver]);
 
-  // Preload clean futuristic room plate, articulated body layers, and facial viseme atlas
+  // Pause avatar RAF automatically when scrolled offscreen or browser tab hidden
+  useEffect(() => {
+    const el = containerRef.current;
+    let observer: IntersectionObserver | null = null;
+    if (el && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          timelineRef.current.setInView(
+            entries.some((entry) => entry.isIntersecting)
+          );
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(el);
+    }
+
+    const onVisibility = () => {
+      timelineRef.current.setTabVisible(document.visibilityState === "visible");
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  // Preload & pre-decode rig plates and viseme patches off main render path
   useEffect(() => {
     let cancelled = false;
     const sources: Record<keyof typeof imagesRef.current, string> = {
@@ -295,21 +220,39 @@ export function MikaClassroomLive({
     const entries = Object.entries(sources) as Array<
       [keyof typeof imagesRef.current, string]
     >;
-    let loaded = 0;
 
-    for (const [key, url] of entries) {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => {
-        if (cancelled) return;
-        imagesRef.current[key] = img;
-        loaded += 1;
-        if (loaded === entries.length) {
-          setRigReady(true);
-        }
-      };
-      img.src = url;
-    }
+    Promise.all(
+      entries.map(
+        ([key, url]) =>
+          new Promise<void>((resolve) => {
+            const img = new Image();
+            img.decoding = "async";
+            img.onload = async () => {
+              if (cancelled) {
+                resolve();
+                return;
+              }
+              try {
+                if (typeof img.decode === "function") {
+                  await img.decode();
+                }
+              } catch {
+                // ignore decode rejection on cached/svg frames
+              }
+              if (!cancelled) {
+                imagesRef.current[key] = img;
+              }
+              resolve();
+            };
+            img.onerror = () => resolve();
+            img.src = url;
+          })
+      )
+    ).then(() => {
+      if (!cancelled) {
+        setRigReady(true);
+      }
+    });
 
     return () => {
       cancelled = true;
@@ -326,17 +269,33 @@ export function MikaClassroomLive({
       return;
     }
 
-    let cancelled = false;
-    if (walkStartRef.current === 0) {
-      walkStartRef.current = performance.now();
+    // Pre-bake reusable offscreen gradient stamps once (zero per-frame gradient alloc!)
+    if (!stampsRef.current.holo) {
+      stampsRef.current.holo = createRadialStamp(
+        240,
+        "rgba(56, 189, 248, 0.35)",
+        "rgba(56, 189, 248, 0)"
+      );
+      stampsRef.current.collar = createRadialStamp(
+        Math.round(rigMeta.imageWidth * 0.048),
+        "rgba(56, 189, 248, 0.85)",
+        "rgba(56, 189, 248, 0)"
+      );
+      stampsRef.current.shadow = createRadialStamp(
+        82,
+        "rgba(3, 8, 20, 0.65)",
+        "rgba(3, 8, 20, 0)"
+      );
     }
 
-    let nextBlinkAt = performance.now() + 2400 + Math.random() * 2000;
+    let cancelled = false;
+    let nextBlinkAt = performance.now() + 2400 + Math.random() * 1900;
     let blinkEndAt = 0;
     let smoothedMouthAlpha = 0;
     let activeSpriteKey: VisemeSpriteKey = "mid";
+    let lastPerfWriteAt = performance.now();
 
-    const currentPose: PoseChannels = {
+    const currentPose: TeacherCanvasPoseChannels = {
       bx: -44,
       by: 0,
       headDeg: 0,
@@ -347,6 +306,10 @@ export function MikaClassroomLive({
       legRightDeg: 0,
       legLeftY: 0,
       legRightY: 0,
+      eyebrowOffsetPx: 0,
+      eyeGazePx: 0,
+      eyeGazePy: 0,
+      smileGlow: 0.2,
     };
 
     const renderFrame = (now: number) => {
@@ -355,13 +318,16 @@ export function MikaClassroomLive({
       }
 
       const imgs = imagesRef.current;
+      const tick = timelineRef.current.tick(now, 1);
+
       if (imgs.bg && imgs.bg.complete && imgs.torso && imgs.head) {
         const w = rigMeta.imageWidth;
         const h = rigMeta.imageHeight;
-        const tSec = now * 0.001;
         const st = stateRef.current;
+        const tSec = tick.totalAnimationSec;
+        const dt = Math.max(0.008, tick.dtSec || 0.016);
 
-        // Sample speech energy + viseme first so gesture amplitude reacts to voice
+        // Live speech viseme sampling
         let targetMouthAlpha = 0;
         let speechEnergy = 0;
         let nextSpriteKey: VisemeSpriteKey = activeSpriteKey;
@@ -381,7 +347,7 @@ export function MikaClassroomLive({
               );
             }
           } else {
-            const wave = (Math.sin(now * 0.016) + 1) * 0.5;
+            const wave = (Math.sin(tSec * 16) + 1) * 0.5;
             speechEnergy = wave * 0.7;
             nextSpriteKey = wave > 0.65 ? "aa" : wave > 0.3 ? "mid" : "e";
             targetMouthAlpha = 0.35 + wave * 0.5;
@@ -389,11 +355,12 @@ export function MikaClassroomLive({
         }
 
         activeSpriteKey = nextSpriteKey;
-        smoothedMouthAlpha += (targetMouthAlpha - smoothedMouthAlpha) * 0.38;
+        const mouthBlend = 1 - Math.exp(-22 * dt);
+        smoothedMouthAlpha += (targetMouthAlpha - smoothedMouthAlpha) * mouthBlend;
 
-        const walkElapsedSec = Math.max(0, (now - walkStartRef.current) * 0.001);
-        const target = computeTargetPose(
-          st.behaviorState,
+        const walkElapsedSec = Math.max(0, tSec - walkStartAnimSecRef.current);
+        const target = computeCanvasTeacherPose(
+          st.behavior,
           st.isSpeaking,
           st.isPaused,
           st.autoWalk,
@@ -402,58 +369,42 @@ export function MikaClassroomLive({
           speechEnergy
         );
 
-        // Smooth interpolation across state transitions
-        const k = st.isPaused ? 0.08 : 0.16;
-        (Object.keys(currentPose) as Array<keyof PoseChannels>).forEach((ch) => {
-          currentPose[ch] += (target[ch] - currentPose[ch]) * k;
-        });
+        // Frame-rate-independent exponential spring damping (identical feel on 60Hz & 120Hz)
+        const lambda = st.isPaused ? 5.5 : 10.5;
+        const k = 1 - Math.exp(-lambda * dt);
+        (Object.keys(currentPose) as Array<keyof TeacherCanvasPoseChannels>).forEach(
+          (ch) => {
+            currentPose[ch] += (target[ch] - currentPose[ch]) * k;
+          }
+        );
 
         ctx.clearRect(0, 0, w, h);
 
-        // Layer 0: Clean futuristic academy backdrop + subtle holographic ceiling/podium shimmer
+        // Layer 0: Clean futuristic classroom backdrop + stamped holographic shimmer
         ctx.drawImage(imgs.bg, 0, 0, w, h);
-        if (!st.isPaused) {
-          const holoPulse = 0.09 + 0.05 * Math.sin(tSec * 2.1);
-          const holoGrad = ctx.createRadialGradient(
-            w * 0.72,
-            h * 0.35,
-            20,
-            w * 0.72,
-            h * 0.35,
-            240
-          );
-          holoGrad.addColorStop(0, `rgba(56, 189, 248, ${holoPulse.toFixed(3)})`);
-          holoGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+        const holoStamp = stampsRef.current.holo;
+        if (holoStamp && !st.isPaused) {
+          const holoAlpha = 0.25 + 0.15 * Math.sin(tSec * 2.1);
           ctx.save();
           ctx.globalCompositeOperation = "screen";
-          ctx.fillStyle = holoGrad;
-          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = holoAlpha;
+          ctx.drawImage(holoStamp, w * 0.72 - 240, h * 0.35 - 240);
           ctx.restore();
         }
 
-        // Floor contact shadow tracking Mika's walking position
-        const footCx = 440 + currentPose.bx;
-        const footCy = rigMeta.floorBaselineY;
-        ctx.save();
-        const shadowGrad = ctx.createRadialGradient(
-          footCx,
-          footCy,
-          10,
-          footCx,
-          footCy,
-          82
-        );
-        shadowGrad.addColorStop(0, "rgba(3, 8, 20, 0.62)");
-        shadowGrad.addColorStop(1, "rgba(3, 8, 20, 0)");
-        ctx.fillStyle = shadowGrad;
-        ctx.translate(footCx, footCy);
-        ctx.scale(1, 0.24);
-        ctx.beginPath();
-        ctx.arc(0, 0, 82, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        // Stamped floor contact shadow tracking posture horizontally
+        const shadowStamp = stampsRef.current.shadow;
+        if (shadowStamp) {
+          const footCx = 440 + currentPose.bx;
+          const footCy = rigMeta.floorBaselineY;
+          ctx.save();
+          ctx.translate(footCx, footCy);
+          ctx.scale(1, 0.24);
+          ctx.drawImage(shadowStamp, -82, -82);
+          ctx.restore();
+        }
 
-        // Layer 1: Articulated legs beneath white coat skirt
+        // Layer 1: Articulated legs beneath coat skirt
         drawRigLayer(
           ctx,
           imgs.legLeft,
@@ -471,7 +422,7 @@ export function MikaClassroomLive({
           currentPose.by + currentPose.legRightY
         );
 
-        // Layer 2: Bionic forearms seated smoothly inside short sleeve elbow sockets
+        // Layer 2: Articulated forearms inside elbow sockets
         drawRigLayer(
           ctx,
           imgs.armLeftFore,
@@ -489,7 +440,7 @@ export function MikaClassroomLive({
           currentPose.by
         );
 
-        // Layer 3: Coat torso & glowing collar
+        // Layer 3: Torso & glowing collar core stamp
         drawRigLayer(
           ctx,
           imgs.torso,
@@ -499,30 +450,24 @@ export function MikaClassroomLive({
           currentPose.by
         );
 
-        // Cyan neck collar AI medallion pulse
-        if (!st.isPaused && st.behaviorState !== "idle") {
-          const coreStrength =
-            st.behaviorState === "thinking" || st.behaviorState === "listening"
-              ? 0.30 + 0.14 * Math.sin(tSec * 5.2)
-              : st.behaviorState === "celebrating"
-                ? 0.38 + 0.16 * Math.sin(tSec * 8.0)
-                : 0.18 + 0.08 * Math.sin(tSec * 3.8);
+        const collarStamp = stampsRef.current.collar;
+        if (collarStamp && !st.isPaused && st.behavior.state !== "idle") {
+          const auraBase = st.behavior.expression?.warmthAura ?? 0.25;
+          const coreAlpha = Math.min(
+            0.7,
+            auraBase * 0.65 + 0.16 * Math.sin(tSec * 4.4)
+          );
           const gx = atlasMeta.neckCoreNormalized.x * w + currentPose.bx;
           const gy = atlasMeta.neckCoreNormalized.y * h + currentPose.by;
-          const r = w * 0.045;
-          const cGrad = ctx.createRadialGradient(gx, gy, r * 0.1, gx, gy, r);
-          cGrad.addColorStop(0, `rgba(56, 189, 248, ${coreStrength.toFixed(3)})`);
-          cGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+          const half = collarStamp.width / 2;
           ctx.save();
           ctx.globalCompositeOperation = "screen";
-          ctx.fillStyle = cGrad;
-          ctx.beginPath();
-          ctx.arc(gx, gy, r, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = coreAlpha;
+          ctx.drawImage(collarStamp, gx - half, gy - half);
           ctx.restore();
         }
 
-        // Layer 4: Head + locked eye-blink + locked mouth viseme inside identical head transform
+        // Layer 4: Head + purpose-driven iris gaze + expressive eyebrows + blink + mouth visemes
         const headLayer = rigMeta.layers.head;
         const headRad = (currentPose.headDeg * Math.PI) / 180;
         ctx.save();
@@ -541,33 +486,69 @@ export function MikaClassroomLive({
           headLayer.h
         );
 
-        // Blink schedule
+        // Subtle animated iris catchlights shifting behind Mika's glasses toward board vs student
+        const eyeRoi = atlasMeta.eyeRoi;
+        const leftPupilX = eyeRoi.x + eyeRoi.w * 0.25 + currentPose.eyeGazePx;
+        const rightPupilX = eyeRoi.x + eyeRoi.w * 0.75 + currentPose.eyeGazePx;
+        const pupilY = eyeRoi.y + eyeRoi.h * 0.52 + currentPose.eyeGazePy;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.32)";
+        ctx.beginPath();
+        ctx.arc(leftPupilX, pupilY, 2.2, 0, Math.PI * 2);
+        ctx.arc(rightPupilX, pupilY, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(224, 242, 254, 0.72)";
+        ctx.beginPath();
+        ctx.arc(leftPupilX + 0.8, pupilY - 0.8, 0.9, 0, Math.PI * 2);
+        ctx.arc(rightPupilX + 0.8, pupilY - 0.8, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Expressive brow accent curves locked inside head coordinates
+        if (Math.abs(currentPose.eyebrowOffsetPx) > 0.25) {
+          const browY = eyeRoi.y - 2 - currentPose.eyebrowOffsetPx;
+          ctx.strokeStyle = "rgba(30, 20, 18, 0.42)";
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(eyeRoi.x + 6, browY + 1);
+          ctx.quadraticCurveTo(eyeRoi.x + eyeRoi.w * 0.25, browY - 2, eyeRoi.x + eyeRoi.w * 0.42, browY);
+          ctx.moveTo(eyeRoi.x + eyeRoi.w * 0.58, browY);
+          ctx.quadraticCurveTo(eyeRoi.x + eyeRoi.w * 0.75, browY - 2, eyeRoi.x + eyeRoi.w - 6, browY + 1);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Natural variable-interval blink
+        const blinkInterval = st.behavior.expression?.blinkIntervalMs ?? 3200;
         if (!st.isPaused && now >= nextBlinkAt && blinkEndAt === 0) {
-          blinkEndAt = now + 150;
+          blinkEndAt = now + 145;
         }
         if (imgs.blink && imgs.blink.complete && blinkEndAt > 0) {
           if (now <= blinkEndAt) {
-            const p = (now - (blinkEndAt - 150)) / 150;
+            const p = (now - (blinkEndAt - 145)) / 145;
             const blinkAlpha = Math.sin(Math.max(0, Math.min(1, p)) * Math.PI);
             if (blinkAlpha > 0.02) {
               ctx.save();
               ctx.globalAlpha = blinkAlpha;
               ctx.drawImage(
                 imgs.blink,
-                atlasMeta.eyeRoi.x,
-                atlasMeta.eyeRoi.y,
-                atlasMeta.eyeRoi.w,
-                atlasMeta.eyeRoi.h
+                eyeRoi.x,
+                eyeRoi.y,
+                eyeRoi.w,
+                eyeRoi.h
               );
               ctx.restore();
             }
           } else {
             blinkEndAt = 0;
-            nextBlinkAt = now + 2800 + Math.random() * 2200;
+            nextBlinkAt =
+              now + Math.max(1800, blinkInterval * 0.7 + Math.random() * 1800);
           }
         }
 
-        // Mouth viseme overlay locked to head transform
+        // Mouth viseme overlay locked inside head coordinates
         const mouthPatch = imgs[activeSpriteKey];
         if (mouthPatch && mouthPatch.complete && smoothedMouthAlpha > 0.02) {
           ctx.save();
@@ -585,6 +566,12 @@ export function MikaClassroomLive({
         ctx.restore();
       }
 
+      if (now - lastPerfWriteAt >= 1000 && containerRef.current) {
+        lastPerfWriteAt = now;
+        const perf = timelineRef.current.getPerfSummary();
+        containerRef.current.dataset.avatarFps = String(perf.avgFps);
+      }
+
       rafRef.current = window.requestAnimationFrame(renderFrame);
     };
 
@@ -599,13 +586,14 @@ export function MikaClassroomLive({
 
   return (
     <div
+      ref={containerRef}
       className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-3xl bg-[#07111f]"
       data-avatar-mode="futuristic-live"
       data-avatar-ready={rigReady ? "true" : "false"}
       data-avatar-state={behavior.state}
+      data-avatar-look={behavior.lookTarget}
       data-speaking={isSpeaking && !isPaused ? "true" : "false"}
     >
-      {/* Ambient full-height futuristic classroom backdrop prevents hard letterbox bars while keeping hands uncropped */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={rigMeta.bgImageUrl}
@@ -614,7 +602,7 @@ export function MikaClassroomLive({
         className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover object-center opacity-70 blur-[2px]"
       />
 
-      {/* Crisp static fallback while multi-layer assets hydrate */}
+      {/* Crisp static fallback while multi-layer assets decode */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={atlasMeta.baseImageUrl}
@@ -639,7 +627,9 @@ export function MikaClassroomLive({
           className={`h-2 w-2 rounded-full ${
             behavior.state === "celebrating"
               ? "bg-emerald-400"
-              : behavior.state === "listening" || behavior.state === "thinking"
+              : behavior.state === "listening" ||
+                  behavior.state === "thinking" ||
+                  behavior.state === "correcting"
                 ? "animate-pulse bg-cyan-300"
                 : isSpeaking && !isPaused
                   ? "animate-pulse bg-emerald-400"

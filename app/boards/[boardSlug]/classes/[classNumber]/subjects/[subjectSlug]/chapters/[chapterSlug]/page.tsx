@@ -1,10 +1,16 @@
 "use client";
 
+import Mika3D from "@/avatar/components/Mika3D";
 import MikaClassroomLive from "@/avatar/components/MikaClassroomLive";
 import { MikaVideoPresenter } from "@/avatar/components/MikaVideoPresenter";
 import { SpeechLipSyncDriver } from "@/avatar/engine/visemeSync";
 import type { MikaLessonContext } from "@/avatar/types/teacher";
 import { findLessonStepVideo } from "@/lib/avatar/lessonVideos";
+import {
+  findShowcaseSampleForChapter,
+  SHOWCASE_SAMPLE_LESSONS,
+  type ShowcaseSampleMeta,
+} from "@/lib/curriculum/showcaseSampleLessons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -202,6 +208,12 @@ export default function ChapterTopicsPage() {
   const [isSpeaking, setIsSpeaking] =
     useState(false);
 
+  const [boardFocus, setBoardFocus] =
+    useState<{ x: number; y: number } | null>(null);
+
+  const [showSidebarInLesson, setShowSidebarInLesson] =
+    useState(false);
+
   const [isPaused, setIsPaused] =
     useState(false);
 
@@ -265,6 +277,13 @@ export default function ChapterTopicsPage() {
   const [boardSpeed, setBoardSpeed] = useState<number>(1);
   const [hasBoundaryEvents, setHasBoundaryEvents] = useState(false);
   const [translatingLanguage, setTranslatingLanguage] = useState<LessonLanguage | null>(null);
+  const [avatarEngineMode, setAvatarEngineMode] = useState<"3d" | "studio">("3d");
+  const [requestedShowcaseId, setRequestedShowcaseId] = useState<
+    ShowcaseSampleMeta["id"] | null
+  >(null);
+  const [activeShowcaseId, setActiveShowcaseId] = useState<
+    ShowcaseSampleMeta["id"] | null
+  >(null);
   const lessonByLangRef = useRef<Record<string, Partial<Record<LessonLanguage, Lesson>>>>({});
   const langSwitchRunRef = useRef(0);
   const [stepCheckAnswers, setStepCheckAnswers] = useState<Record<number, string>>({});
@@ -298,6 +317,14 @@ export default function ChapterTopicsPage() {
 
       setDemoMode(query.get("demo") === "1");
       setDemoTopicSlug(query.get("topic"));
+      const sc = query.get("showcase");
+      if (
+        sc === "class6-fractions" ||
+        sc === "class10-electricity" ||
+        sc === "class12-electrostatics"
+      ) {
+        setRequestedShowcaseId(sc);
+      }
 
       try {
         const saved = JSON.parse(
@@ -802,6 +829,7 @@ export default function ChapterTopicsPage() {
     setQuizAnswers({});
     setStepCheckAnswers({});
     setStepCheckSubmitted({});
+    setActiveShowcaseId(null);
     setProgressSaveStatus("idle");
     setEarnedReward(null);
     setClassroomTab("concept");
@@ -949,6 +977,52 @@ export default function ChapterTopicsPage() {
     }
   }
 
+  const chapterShowcase = useMemo(() => {
+    if (!classData || !chapter) return null;
+    return findShowcaseSampleForChapter(
+      classData.class_number,
+      chapter.slug || chapter.name
+    );
+  }, [classData, chapter]);
+
+  function startShowcaseSample(sample: ShowcaseSampleMeta, targetLang: LessonLanguage = language) {
+    const initialLesson = targetLang === "Hindi" ? sample.hindiLesson : sample.lesson;
+    if (selectedTopic) {
+      lessonByLangRef.current[selectedTopic.id] = {
+        English: sample.lesson,
+        Hindi: sample.hindiLesson,
+      };
+    }
+    setActiveShowcaseId(sample.id);
+    setLessonError("");
+    setLessonLoading(false);
+    setLesson(initialLesson);
+    setMikaVisible(true);
+    setCurrentStep(0);
+    setSpeechLineIndex(0);
+    setSpeechWordIndex(0);
+    setSpeechFinished(false);
+    setIsPaused(false);
+    setShowUnderstandingCheck(false);
+    setLessonComplete(false);
+    setQuizAnswers({});
+    setStepCheckAnswers({});
+    setStepCheckSubmitted({});
+    setActiveShowcaseId(null);
+    setMikaBanner(`Studio 3D Sample Active • ${sample.subject}: ${sample.chapter}`);
+  }
+
+  useEffect(() => {
+    if (!requestedShowcaseId || !selectedTopic || mikaVisible || lesson) return;
+    const sample = SHOWCASE_SAMPLE_LESSONS[requestedShowcaseId];
+    if (!sample) return;
+    const timer = window.setTimeout(() => {
+      startShowcaseSample(sample, language);
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedShowcaseId, selectedTopic, mikaVisible, lesson]);
+
   function changeTeachingLanguage(nextLang: LessonLanguage) {
     const prevLang = language;
     if (nextLang === prevLang) return;
@@ -973,6 +1047,18 @@ export default function ChapterTopicsPage() {
     }
 
     if (mikaVisible && lesson && !lessonLoading) {
+      if (activeShowcaseId) {
+        const sample = SHOWCASE_SAMPLE_LESSONS[activeShowcaseId];
+        const target =
+          nextLang === "Hindi" ? sample.hindiLesson : sample.lesson;
+        applySeamlessTranslatedLesson(
+          target,
+          nextLang,
+          currentStep,
+          speechLineIndex
+        );
+        return;
+      }
       void translateActiveLessonSeamlessly(
         nextLang,
         prevLang,
@@ -1919,6 +2005,12 @@ export default function ChapterTopicsPage() {
   // AUTOMATIC TEACHING PROGRESSION
   // ======================================================
 
+  const stepEnteredAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    stepEnteredAtRef.current = Date.now();
+  }, [lesson?.title, currentStep]);
+
   useEffect(() => {
     if (
       !lesson ||
@@ -1931,6 +2023,12 @@ export default function ChapterTopicsPage() {
     ) {
       return;
     }
+
+    // Never rush past the visual board drawing if browser TTS ends early or lacks voices
+    const stepLineCount = Math.max(1, speechLines.length);
+    const minVisualDwellMs = Math.max(6500, stepLineCount * 2200);
+    const elapsedMs = stepEnteredAtRef.current > 0 ? Date.now() - stepEnteredAtRef.current : 0;
+    const delayMs = Math.max(650, minVisualDwellMs - elapsedMs);
 
     const timer =
       window.setTimeout(
@@ -1970,7 +2068,7 @@ export default function ChapterTopicsPage() {
             false
           );
         },
-        650
+        delayMs
       );
 
     return () =>
@@ -1981,6 +2079,7 @@ export default function ChapterTopicsPage() {
     lesson,
     currentTeachingStep,
     speechFinished,
+    speechLines.length,
     voiceEnabled,
     isPaused,
     showUnderstandingCheck,
@@ -2200,6 +2299,13 @@ export default function ChapterTopicsPage() {
     understandingAnswer,
   ]);
 
+  const quickCheckOutcome: "correct" | "incorrect" | null =
+    stepCheckSubmitted[currentStep] && currentTeachingStep
+      ? stepCheckAnswers[currentStep] === currentTeachingStep.correctAnswer
+        ? "correct"
+        : "incorrect"
+      : null;
+
   const mikaLessonContext = useMemo<MikaLessonContext>(
     () => ({
       subject: subjectData?.name,
@@ -2208,9 +2314,18 @@ export default function ChapterTopicsPage() {
       stepTitle: currentTeachingStep?.title,
       stepAnimation: currentTeachingStep?.animation,
       boardInstruction: currentTeachingStep?.boardInstruction,
+      boardFocus,
+      boardProgress:
+        !lessonComplete && !showUnderstandingCheck && !isPaused
+          ? Math.min(
+              0.92,
+              (speechLineIndex + 0.45) / Math.max(1, speechLines.length)
+            )
+          : undefined,
       speechText: askSpeakingActive
         ? askMessages[askMessages.length - 1]?.text
         : currentSpeechLine,
+      speechLineIndex,
       stepIndex: currentStep,
       totalSteps,
       isLoading: lessonLoading,
@@ -2219,7 +2334,8 @@ export default function ChapterTopicsPage() {
       isIntroStep: currentStep === 0 && !showUnderstandingCheck && !lessonComplete,
       isQuestionScreen: showUnderstandingCheck && !understandingResult,
       isLessonComplete: lessonComplete,
-      answerOutcome: quizAnswerOutcome,
+      isCorrectiveFeedback: quickCheckOutcome === "incorrect",
+      answerOutcome: quizAnswerOutcome ?? quickCheckOutcome,
       askStatus: askLoading
         ? "loading"
         : askInput.trim().length > 0
@@ -2236,17 +2352,21 @@ export default function ChapterTopicsPage() {
       currentTeachingStep?.title,
       currentTeachingStep?.animation,
       currentTeachingStep?.boardInstruction,
+      boardFocus,
+      lessonComplete,
+      showUnderstandingCheck,
+      isPaused,
+      speechLineIndex,
+      speechLines.length,
       askSpeakingActive,
       askMessages,
       currentSpeechLine,
       currentStep,
       totalSteps,
       lessonLoading,
-      isPaused,
       isSpeaking,
-      showUnderstandingCheck,
       understandingResult,
-      lessonComplete,
+      quickCheckOutcome,
       quizAnswerOutcome,
       askLoading,
       askInput,
@@ -2715,16 +2835,26 @@ export default function ChapterTopicsPage() {
         </div>
 
         {/* ==================================================
-            MAIN GRID
+            MAIN GRID (Full-Stage Classroom when Lesson Active)
         ================================================== */}
 
-        <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <div
+          className={`grid items-start gap-4 ${
+            mikaVisible && lesson && !showSidebarInLesson
+              ? "grid-cols-1"
+              : "lg:grid-cols-[240px_minmax(0,1fr)]"
+          }`}
+        >
 
           {/* ==================================================
-              TOPICS (COLLAPSIBLE ON MOBILE/TABLET)
+              TOPICS (Collapsible Drawer during Live Lesson)
           ================================================== */}
 
-          <section className="min-w-0">
+          <section
+            className={`min-w-0 ${
+              mikaVisible && lesson && !showSidebarInLesson ? "hidden" : "block"
+            }`}
+          >
 
             <div className="mb-2 flex items-center justify-between gap-2">
 
@@ -3011,6 +3141,16 @@ export default function ChapterTopicsPage() {
                   {lesson && (
 
                     <div className="flex items-center gap-1.5 self-start sm:ml-auto sm:self-auto">
+                      {mikaVisible && (
+                        <button
+                          type="button"
+                          onClick={() => setShowSidebarInLesson((s) => !s)}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[10px] font-bold text-slate-200 transition hover:border-cyan-300/25 hover:text-white"
+                        >
+                          <BookOpen size={11} />
+                          <span>{showSidebarInLesson ? "Hide Topics" : `Topics (${topics.length})`}</span>
+                        </button>
+                      )}
                       {translatingLanguage && (
                         <span
                           aria-live="polite"
@@ -3080,6 +3220,18 @@ export default function ChapterTopicsPage() {
                             size={12}
                           />
                           <span className="hidden sm:inline">Repeat</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={restartLesson}
+                          disabled={!lesson}
+                          aria-label="Restart lesson"
+                          title="Restart lesson from Step 1"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[10px] font-bold text-slate-200 transition hover:border-cyan-300/25 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          <RotateCcw size={12} />
+                          <span className="hidden md:inline">Restart</span>
                         </button>
 
                         <button
@@ -3244,15 +3396,28 @@ export default function ChapterTopicsPage() {
                             </span>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={startLearning}
-                            disabled={lessonLoading}
-                            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_0_28px_rgba(34,211,238,0.3)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {lessonLoading ? "Preparing Lesson..." : "Start Learning with Mika"}
-                            <ArrowRight size={16} />
-                          </button>
+                          <div className="mt-6 flex flex-wrap items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={startLearning}
+                              disabled={lessonLoading}
+                              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_0_28px_rgba(34,211,238,0.3)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {lessonLoading ? "Preparing Lesson..." : "Start Learning with Mika"}
+                              <ArrowRight size={16} />
+                            </button>
+                            {chapterShowcase && (
+                              <button
+                                type="button"
+                                data-testid="launch-showcase-sample-btn"
+                                onClick={() => startShowcaseSample(chapterShowcase, language)}
+                                className="inline-flex items-center gap-2 rounded-2xl border border-cyan-300/35 bg-cyan-400/10 px-5 py-3 text-xs font-black text-cyan-200 transition hover:bg-cyan-400/20"
+                              >
+                                <Sparkles size={14} />
+                                Experience 3D Visual Sample (Instant)
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ) : (
@@ -3374,7 +3539,7 @@ export default function ChapterTopicsPage() {
 
                         <div>
 
-                          <div className="grid items-stretch gap-4 p-4 lg:grid-cols-[330px_minmax(0,1fr)]">
+                          <div className="grid items-stretch gap-5 p-4 lg:grid-cols-[345px_minmax(0,1fr)]">
 
                             {/* ==================================================
                                 LIVING MIKA CLASSROOM EDUCATOR STAGE
@@ -3382,10 +3547,36 @@ export default function ChapterTopicsPage() {
 
                             <div
                               data-testid="mika-avatar-stage"
-                              className="relative mx-auto aspect-[3/4] w-full max-w-[330px] sm:max-w-[360px] lg:sticky lg:top-4 lg:mx-0 lg:aspect-auto lg:h-full lg:min-h-[440px] lg:max-h-[820px] lg:max-w-none overflow-hidden rounded-3xl border border-cyan-300/10 bg-[#0d1829] shadow-[inset_0_0_80px_rgba(34,211,238,0.04)]"
+                              className="relative mx-auto aspect-[3/4] w-full max-w-[330px] sm:max-w-[360px] lg:sticky lg:top-4 lg:mx-0 lg:aspect-auto lg:h-full lg:min-h-[440px] lg:max-h-[min(660px,calc(100vh-2rem))] lg:max-w-none overflow-hidden rounded-3xl border border-cyan-300/10 bg-[#0d1829] shadow-[inset_0_0_80px_rgba(34,211,238,0.04)]"
                             >
 
                               <div className="relative h-full w-full">
+                                <div className="absolute right-3 top-3 z-40 inline-flex items-center gap-1 rounded-full border border-white/15 bg-slate-950/75 p-0.5 text-[10px] font-bold backdrop-blur-md">
+                                  <button
+                                    type="button"
+                                    data-testid="avatar-mode-3d"
+                                    onClick={() => setAvatarEngineMode("3d")}
+                                    className={`rounded-full px-2.5 py-1 transition ${
+                                      avatarEngineMode === "3d"
+                                        ? "bg-cyan-400 text-slate-950"
+                                        : "text-slate-300 hover:text-white"
+                                    }`}
+                                  >
+                                    3D Teacher
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-testid="avatar-mode-studio"
+                                    onClick={() => setAvatarEngineMode("studio")}
+                                    className={`rounded-full px-2.5 py-1 transition ${
+                                      avatarEngineMode === "studio"
+                                        ? "bg-cyan-400 text-slate-950"
+                                        : "text-slate-300 hover:text-white"
+                                    }`}
+                                  >
+                                    Portrait Rig
+                                  </button>
+                                </div>
 
                                 {showStudioVideoStage && matchedStepVideo ? (
                                   <MikaVideoPresenter
@@ -3422,6 +3613,14 @@ export default function ChapterTopicsPage() {
                                       }));
                                     }}
                                   />
+                                ) : avatarEngineMode === "3d" ? (
+                                  <Mika3D
+                                    autoWalk={!isPaused}
+                                    lessonContext={mikaLessonContext}
+                                    lipSyncDriver={lipSyncDriver}
+                                    isSpeaking={isSpeaking}
+                                    isPaused={isPaused}
+                                  />
                                 ) : (
                                   <MikaClassroomLive
                                     autoWalk={!isPaused}
@@ -3447,13 +3646,15 @@ export default function ChapterTopicsPage() {
                                 !showUnderstandingCheck &&
                                 !lessonComplete && (
 
-                              <div className="relative min-h-[440px] min-w-0 overflow-hidden rounded-3xl border border-white/15 bg-white/[0.05] p-4 text-left shadow-[0_0_45px_rgba(34,211,238,0.06),inset_0_0_70px_rgba(255,255,255,0.025)] backdrop-blur-2xl">
+                              <div className="relative min-w-0 space-y-3 text-left">
 
-                                <div className="relative z-10 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-1">
 
-                                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
-                                    Mika Interactive Board
-                                  </span>
+                                  <p className="text-sm font-semibold leading-6 text-slate-100">
+                                    {
+                                      currentTeachingStep.boardInstruction
+                                    }
+                                  </p>
 
                                   <div className="flex items-center gap-1.5">
                                     {hasExamples && (
@@ -3478,13 +3679,7 @@ export default function ChapterTopicsPage() {
 
                                 </div>
 
-                                <p className="relative z-10 mb-3 text-sm font-semibold leading-6 text-slate-100/90">
-                                  {
-                                    currentTeachingStep.boardInstruction
-                                  }
-                                </p>
-
-                                {/* INTERACTIVE SUBJECT-AWARE CANVAS */}
+                                {/* INTERACTIVE SUBJECT-AWARE UNIFIED SMARTBOARD */}
 
                                 <InteractiveLearningCanvas
                                   key={`${selectedTopic?.id ?? "topic"}-${currentStep}`}
@@ -3508,6 +3703,7 @@ export default function ChapterTopicsPage() {
                                   onTogglePause={() => setIsPaused((p) => !p)}
                                   onReplayExplanation={replaySpeech}
                                   onSpeedChange={handleBoardSpeedChange}
+                                  onFocusPointChange={setBoardFocus}
                                   onExplore={(detail) =>
                                     awardExplorationXp(
                                       5,

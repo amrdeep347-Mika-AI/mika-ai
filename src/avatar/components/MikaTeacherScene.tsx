@@ -8,9 +8,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { LessonTimelineController } from "@/lib/whiteboard/timelineController";
 
 import MikaTeacherModel from "./MikaTeacherModel";
 import ExternalAvatarRig from "./ExternalAvatarRig";
@@ -49,6 +51,52 @@ class SceneErrorBoundary extends Component<
     }
     return this.props.children;
   }
+}
+
+function StudioEnvironmentRig({
+  isPaused,
+  onPerfSample,
+}: {
+  isPaused: boolean;
+  onPerfSample: (fps: number) => void;
+}) {
+  const { gl } = useThree();
+  const [envTexture, setEnvTexture] = useState<THREE.Texture | null>(null);
+  const ctrlRef = useRef<LessonTimelineController | null>(null);
+  const lastReportRef = useRef(0);
+
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = new RoomEnvironment();
+    const rt = pmrem.fromScene(env, 0.04);
+    const timer = window.setTimeout(() => {
+      setEnvTexture(rt.texture);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      rt.dispose();
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl]);
+
+  useFrame(() => {
+    if (!ctrlRef.current) {
+      ctrlRef.current = new LessonTimelineController("3d-teacher");
+    }
+    const ctrl = ctrlRef.current;
+    ctrl.setPaused(isPaused);
+    const now = performance.now();
+    ctrl.tick(now, 1);
+    if (now - lastReportRef.current >= 900) {
+      lastReportRef.current = now;
+      onPerfSample(ctrl.getPerfSummary().avgFps);
+    }
+  });
+
+  if (!envTexture) return null;
+  return <primitive object={envTexture} attach="environment" />;
 }
 
 function StageDriver({
@@ -145,6 +193,12 @@ export default function MikaTeacherScene({
   const [externalFailed, setExternalFailed] = useState(false);
   const [externalLoaded, setExternalLoaded] = useState(false);
 
+  const handlePerfSample = useCallback((fps: number) => {
+    if (containerRef.current) {
+      containerRef.current.dataset.avatarFps = String(fps);
+    }
+  }, []);
+
   const handleModelLoaded = useCallback(() => {
     setExternalLoaded(true);
   }, []);
@@ -195,11 +249,23 @@ export default function MikaTeacherScene({
   return (
     <div
       ref={containerRef}
+      data-avatar-mode="3d-glb"
       data-avatar-ready={modelUrl ? String(externalLoaded && !externalFailed) : "procedural"}
       data-avatar-state={behavior.state}
+      data-avatar-look={behavior.lookTarget}
       data-speaking={String(isSpeaking && !isPaused)}
-      className="relative h-full w-full select-none"
+      className="relative h-full w-full overflow-hidden rounded-3xl bg-[#07111f] select-none"
     >
+      {/* Studio academy backdrop gives grounded spatial depth behind 3D WebGL teacher */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/avatars/mika-futuristic-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover object-center opacity-75 blur-[1.5px]"
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/25" />
+
       <SceneErrorBoundary
         fallback={
           <MikaAvatarFallback
@@ -218,9 +284,11 @@ export default function MikaTeacherScene({
             antialias: true,
             powerPreference: "high-performance",
             alpha: true,
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 0.92,
           }}
           camera={{
-            position: [0, 1.28, 2.02],
+            position: [0, 1.18, 2.52],
             fov: 31,
           }}
           onCreated={({ gl }) => {
@@ -233,27 +301,33 @@ export default function MikaTeacherScene({
               once: true,
             });
           }}
-          style={{ width: "100%", height: "100%" }}
+          style={{ width: "100%", height: "100%", position: "relative", zIndex: 10 }}
         >
-          {/* Three-point classroom portrait lighting */}
-          <ambientLight intensity={0.85} color="#dbeafe" />
+          <StudioEnvironmentRig
+            isPaused={isPaused}
+            onPerfSample={handlePerfSample}
+          />
+          {/* Cinematic warm-key + cyan-rim three-point studio lighting */}
+          <hemisphereLight args={["#e0f2fe", "#0f172a", 0.5]} />
           <directionalLight
             position={[1.8, 2.8, 2.4]}
-            intensity={1.9}
-            color="#fff7ed"
+            intensity={1.38}
+            color="#fff1e6"
             castShadow
+            shadow-bias={-0.0005}
+            shadow-normalBias={0.04}
             shadow-mapSize-width={512}
             shadow-mapSize-height={512}
           />
           <directionalLight
-            position={[-2.2, 2.2, -1.6]}
-            intensity={1.1}
+            position={[-2.1, 2.1, -1.5]}
+            intensity={1.2}
             color="#38bdf8"
           />
           <pointLight
-            position={[0.3, 1.35, 1.4]}
-            intensity={0.55}
-            color="#e0f2fe"
+            position={[0.25, 1.42, 1.45]}
+            intensity={0.38}
+            color="#fde68a"
             distance={3.5}
           />
 
@@ -271,16 +345,16 @@ export default function MikaTeacherScene({
             onExternalModelFailed={handleModelFailed}
           />
 
-          {/* Subtle holographic classroom pedestal */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-            <circleGeometry args={[0.9, 32]} />
-            <meshBasicMaterial color="#0b2545" transparent opacity={0.35} />
+          {/* Soft studio floor contact shadow & holographic podium disc */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
+            <circleGeometry args={[0.92, 40]} />
+            <meshStandardMaterial color="#0b1f3a" roughness={0.55} metalness={0.3} transparent opacity={0.48} />
           </mesh>
 
           <OrbitControls
             enablePan={false}
             enableZoom={false}
-            target={[0, 1.2, 0]}
+            target={[0, 1.12, 0]}
             minAzimuthAngle={-0.38}
             maxAzimuthAngle={0.38}
             minPolarAngle={Math.PI / 2.35}
@@ -302,7 +376,7 @@ export default function MikaTeacherScene({
       )}
 
       {/* Non-intrusive live teacher state indicator */}
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-slate-950/75 px-3 py-1 text-[10px] font-semibold text-cyan-200 backdrop-blur-md">
           <span
             className={`h-1.5 w-1.5 rounded-full ${

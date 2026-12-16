@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Layers, MousePointerClick, Sparkles } from "lucide-react";
+import { MousePointerClick, Sparkles } from "lucide-react";
 import type { Lesson, TeachingStep } from "@/lib/ai/types";
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
 import { compileStepToVisualScene } from "@/lib/whiteboard/lessonVisualCompiler";
@@ -29,6 +29,7 @@ interface InteractiveLearningCanvasProps {
   onReplayExplanation?: () => void;
   onSpeedChange?: (speed: number) => void;
   onBoardComplete?: () => void;
+  onFocusPointChange?: (point: { x: number; y: number }) => void;
   onExplore?: (detail: string) => void;
 }
 
@@ -123,6 +124,7 @@ export function InteractiveLearningCanvas({
   onReplayExplanation,
   onSpeedChange,
   onBoardComplete,
+  onFocusPointChange,
   onExplore,
 }: InteractiveLearningCanvasProps) {
   const combinedText = `${topicName ?? ""} ${step.title} ${step.boardInstruction} ${step.boardContent}`;
@@ -167,36 +169,33 @@ export function InteractiveLearningCanvas({
     shapeKind === "near-far" ||
     shapeKind === "top-bottom";
 
+  const extraNoteLines = useMemo(() => {
+    return (step.boardContent ?? "")
+      .split(/\r?\n|•/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }, [step.boardContent]);
+
   function handleExplorePing(detail: string) {
     onExplore?.(detail);
   }
 
   return (
-    <div className="relative min-h-[345px] overflow-hidden rounded-2xl border border-cyan-200/15 bg-gradient-to-br from-[#071832]/90 via-[#081326]/95 to-[#0d1c3a]/90 p-4 text-left shadow-[inset_0_0_50px_rgba(34,211,238,0.05)] backdrop-blur-xl sm:p-5">
-      {/* Subtle blueprint grid */}
-      <div className="pointer-events-none absolute inset-0 opacity-35 [background-image:linear-gradient(rgba(103,232,249,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(103,232,249,0.08)_1px,transparent_1px)] [background-size:28px_28px]" />
-      <div className="pointer-events-none absolute left-3 top-3 h-5 w-5 border-l border-t border-cyan-300/35" />
-      <div className="pointer-events-none absolute right-3 top-3 h-5 w-5 border-r border-t border-cyan-300/35" />
-      <div className="pointer-events-none absolute bottom-3 left-3 h-5 w-5 border-b border-l border-cyan-300/35" />
-      <div className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 border-b border-r border-cyan-300/35" />
-
-      <div className="relative z-10 flex h-full flex-col justify-between gap-4">
-        {/* Top Tag + Instruction */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/25 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-            <Layers size={11} />
-            <span>
-              {subjectName ?? "Concept"} • {chapterName ?? "Lab"}
-            </span>
-          </div>
+    <div className="relative text-left">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300/80">
+            {subjectName ?? "Concept"} • {chapterName ?? "Studio"}
+          </span>
           <span className="text-[10px] font-semibold text-slate-400">
             Interactive Step {stepIndex + 1} of {totalSteps}
           </span>
         </div>
 
-        {/* REAL-TIME PROGRESSIVE INTELLIGENT TEACHING BOARD */}
+        {/* REAL-TIME PROGRESSIVE UNIFIED HOLOGRAPHIC TEACHING BOARD */}
         <IntelligentTeachingBoard
           scene={visualScene}
+          extraNoteLines={extraNoteLines}
           speechLines={speechLines}
           speechLineIndex={speechLineIndex}
           speechWordIndex={speechWordIndex}
@@ -211,6 +210,7 @@ export function InteractiveLearningCanvas({
           onReplayExplanation={onReplayExplanation}
           onSpeedChange={onSpeedChange}
           onBoardComplete={onBoardComplete}
+          onFocusPointChange={onFocusPointChange}
           showControls={true}
         />
 
