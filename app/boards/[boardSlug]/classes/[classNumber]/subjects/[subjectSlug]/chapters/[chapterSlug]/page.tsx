@@ -370,15 +370,16 @@ export default function ChapterTopicsPage() {
 
     let cancelled = false;
     async function loadStudentStats() {
+      if (demoMode) return;
       try {
         const res = await fetch("/api/progress", { cache: "no-store" });
         if (!res.ok || cancelled) return;
-        const rows = (await res.json()) as Array<{
+        const rows = (await res.json().catch(() => null)) as Array<{
           topic_id?: string | null;
           xp?: number | null;
           coins?: number | null;
           completed_at?: string | null;
-        }>;
+        }> | null;
         if (!Array.isArray(rows) || cancelled) return;
         const totalXp = rows.reduce((s, r) => s + Number(r.xp ?? 0), 0);
         const totalCoins = rows.reduce((s, r) => s + Number(r.coins ?? 0), 0);
@@ -410,7 +411,7 @@ export default function ChapterTopicsPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [demoMode]);
 
   // ======================================================
   // LOAD CURRICULUM
@@ -1008,7 +1009,6 @@ export default function ChapterTopicsPage() {
     setQuizAnswers({});
     setStepCheckAnswers({});
     setStepCheckSubmitted({});
-    setActiveShowcaseId(null);
     setMikaBanner(`Studio 3D Sample Active • ${sample.subject}: ${sample.chapter}`);
   }
 
@@ -1383,12 +1383,17 @@ export default function ChapterTopicsPage() {
           }
         );
 
-      const data =
-        await response.json();
+      const rawBody = await response.text();
+      let data: (Lesson & { error?: string }) | null = null;
+      if (rawBody) {
+        try {
+          data = JSON.parse(rawBody) as Lesson & { error?: string };
+        } catch {
+          data = null;
+        }
+      }
 
-      if (
-        !response.ok
-      ) {
+      if (!response.ok || !data || !Array.isArray(data.teachingSteps)) {
         if (response.status === 401) {
           throw new Error(
             "Please sign in to start this lesson, or try a free lesson from Try Mika Free."
@@ -1396,7 +1401,7 @@ export default function ChapterTopicsPage() {
         }
         throw new Error(
           data?.error ||
-            "Unable to load the lesson."
+            "Lesson service is temporarily busy. Please tap Try Again in a moment."
         );
       }
 
@@ -1428,9 +1433,9 @@ export default function ChapterTopicsPage() {
       }
       setLesson(nextLesson);
     } catch (err) {
-      console.error(
-        "Mika lesson failed:",
-        err
+      console.warn(
+        "Mika lesson load warning:",
+        err instanceof Error ? err.message : err
       );
 
       setLessonError(
@@ -3353,19 +3358,63 @@ export default function ChapterTopicsPage() {
                     {selectedTopic ? (
                       <div className="grid items-stretch gap-5 lg:grid-cols-[310px_minmax(0,1fr)]">
                         <div className="relative mx-auto aspect-[3/4] w-full max-w-[310px] overflow-hidden rounded-3xl border border-cyan-300/15 bg-[#07111f] shadow-[0_0_40px_rgba(34,211,238,0.1)] lg:mx-0 lg:aspect-auto lg:h-full lg:min-h-[430px] lg:max-w-none">
-                          <MikaClassroomLive
-                            autoWalk={true}
-                            lessonContext={{
-                              subject: subjectData?.name,
-                              chapter: chapter?.name,
-                              topic: selectedTopic.name,
-                              isIntroStep: true,
-                              language,
-                            }}
-                            lipSyncDriver={lipSyncDriver}
-                            isSpeaking={false}
-                            isPaused={false}
-                          />
+                          <div className="relative h-full w-full">
+                            <div className="absolute right-3 top-3 z-40 inline-flex items-center gap-1 rounded-full border border-white/15 bg-slate-950/75 p-0.5 text-[10px] font-bold backdrop-blur-md">
+                              <button
+                                type="button"
+                                data-testid="welcome-avatar-mode-3d"
+                                onClick={() => setAvatarEngineMode("3d")}
+                                className={`rounded-full px-2.5 py-1 transition ${
+                                  avatarEngineMode === "3d"
+                                    ? "bg-cyan-400 text-slate-950"
+                                    : "text-slate-300 hover:text-white"
+                                }`}
+                              >
+                                3D Teacher
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="welcome-avatar-mode-studio"
+                                onClick={() => setAvatarEngineMode("studio")}
+                                className={`rounded-full px-2.5 py-1 transition ${
+                                  avatarEngineMode === "studio"
+                                    ? "bg-cyan-400 text-slate-950"
+                                    : "text-slate-300 hover:text-white"
+                                }`}
+                              >
+                                Portrait Rig
+                              </button>
+                            </div>
+                            {avatarEngineMode === "3d" ? (
+                              <Mika3D
+                                autoWalk={true}
+                                lessonContext={{
+                                  subject: subjectData?.name,
+                                  chapter: chapter?.name,
+                                  topic: selectedTopic.name,
+                                  isIntroStep: true,
+                                  language,
+                                }}
+                                lipSyncDriver={lipSyncDriver}
+                                isSpeaking={false}
+                                isPaused={false}
+                              />
+                            ) : (
+                              <MikaClassroomLive
+                                autoWalk={true}
+                                lessonContext={{
+                                  subject: subjectData?.name,
+                                  chapter: chapter?.name,
+                                  topic: selectedTopic.name,
+                                  isIntroStep: true,
+                                  language,
+                                }}
+                                lipSyncDriver={lipSyncDriver}
+                                isSpeaking={false}
+                                isPaused={false}
+                              />
+                            )}
+                          </div>
                         </div>
 
                         <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#0b1f3d]/85 to-[#08152b]/95 p-6 text-left backdrop-blur-xl">

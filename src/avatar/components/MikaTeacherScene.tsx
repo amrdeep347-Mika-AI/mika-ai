@@ -279,7 +279,7 @@ export default function MikaTeacherScene({
         <Canvas
           dpr={[1, 1.5]}
           frameloop={renderActive ? "always" : "never"}
-          shadows="soft"
+          shadows
           gl={{
             antialias: true,
             powerPreference: "high-performance",

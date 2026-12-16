@@ -42,7 +42,8 @@ export async function generateLesson({
     prompt,
     schema: lessonSchema,
     temperature: 0.4,
-    timeoutMs: 26_000,
+    timeoutMs: 13_000,
+    totalBudgetMs: 34_000,
     retries: 1,
   });
 

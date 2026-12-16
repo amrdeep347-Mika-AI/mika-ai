@@ -68,6 +68,7 @@ export interface GenerateStructuredOptions<T> {
   model?: string;
   temperature?: number;
   timeoutMs?: number;
+  totalBudgetMs?: number;
   retries?: number;
   client?: GeminiLikeClient;
 }
@@ -129,11 +130,13 @@ export async function generateStructuredGeminiJson<T>({
   schema,
   model = "gemini-2.5-flash",
   temperature = 0.4,
-  timeoutMs = 28_000,
+  timeoutMs = 15_000,
+  totalBudgetMs = 34_000,
   retries = 1,
   client,
 }: GenerateStructuredOptions<T>): Promise<T> {
   const ai = client ?? getGeminiClient();
+  const budgetDeadline = Date.now() + totalBudgetMs;
   let lastError: Error | null = null;
   const modelChain = [model, ...FALLBACK_GEMINI_MODELS].filter(
     (m, i, arr) => arr.indexOf(m) === i
@@ -142,6 +145,15 @@ export async function generateStructuredGeminiJson<T>({
   const maxAttempts = Math.max(retries + 1, modelChain.length + 1);
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const remainingBudgetMs = budgetDeadline - Date.now();
+    if (remainingBudgetMs < 3_000) {
+      lastError =
+        lastError ??
+        new Error(`Gemini[${taskName}] exhausted total time budget (${totalBudgetMs}ms).`);
+      break;
+    }
+
+    const attemptTimeoutMs = Math.min(timeoutMs, Math.max(3_000, remainingBudgetMs - 500));
     const startedAt = Date.now();
     const activeModel =
       modelChain[Math.min(activeModelIndex, modelChain.length - 1)];
@@ -158,7 +170,7 @@ export async function generateStructuredGeminiJson<T>({
             temperature,
           },
         }),
-        timeoutMs,
+        attemptTimeoutMs,
         `Gemini[${taskName}]`
       );
 

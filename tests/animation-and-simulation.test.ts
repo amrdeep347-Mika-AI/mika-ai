@@ -9,6 +9,7 @@ import { analyzeSpeechCueForSync } from "../src/avatar/engine/speechAnimationSyn
 import { SHOWCASE_SAMPLE_LESSONS } from "../src/lib/curriculum/showcaseSampleLessons";
 import { lessonSchema } from "../src/lib/ai/validation/lessonSchema";
 import { repairAndValidateLesson } from "../src/lib/ai/validation/lessonQuality";
+import { buildCurriculumFallbackLesson } from "../src/lib/ai/services/lessonFallback";
 
 function makeStep(overrides: Partial<TeachingStep>): TeachingStep {
   return {
@@ -289,9 +290,32 @@ function testShowcaseSamplesValidity() {
   }
 }
 
+function testCurriculumFallbackLesson() {
+  for (const language of ["English", "Hindi", "Hinglish"] as const) {
+    const lesson = buildCurriculumFallbackLesson({
+      classNumber: 12,
+      subject: "Physics",
+      chapter: "Electrostatic Potential and Capacitance",
+      topic: "2.2 Electrostatic Potential",
+      language,
+    });
+    const parsed = lessonSchema.safeParse(lesson);
+    assert.equal(parsed.success, true, `Fallback lesson (${language}) must satisfy lessonSchema`);
+    const qual = repairAndValidateLesson(lesson, {
+      classNumber: 12,
+      subject: "Physics",
+      topic: "2.2 Electrostatic Potential",
+      language,
+    });
+    assert.equal(qual.report.valid, true, `Fallback lesson (${language}) must pass quality check: ${qual.report.issues.join("; ")}`);
+    assert.ok(lesson.teachingSteps.length >= 5);
+  }
+}
+
 testTimelineController();
 testCurriculumSimulations();
 testTeacherStatesAndExpressions();
 testShowcaseSamplesValidity();
+testCurriculumFallbackLesson();
 
-console.log("animation-and-simulation tests: PASS (60 FPS controller, Class 3/6/10/12 sims, 15 teacher states, 3 showcase samples)");
+console.log("animation-and-simulation tests: PASS (60 FPS controller, Class 3/6/10/12 sims, 15 teacher states, 3 showcase samples, fallback resilience)");

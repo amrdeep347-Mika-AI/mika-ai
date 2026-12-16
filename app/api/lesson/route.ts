@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const maxDuration = 60;
 import { z } from "zod";
 import { getLesson } from "@/lib/cache/lessonCache";
+import { buildCurriculumFallbackLesson } from "@/lib/ai/services/lessonFallback";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import {
   MAX_DEMO_TOPICS,
@@ -133,15 +134,40 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const lesson = await getLesson({
-      classNumber,
-      subject: sanitizePromptInput(data.subject),
-      chapter: sanitizePromptInput(data.chapter),
-      topic: sanitizePromptInput(data.topic),
-      language: data.language ?? "English",
-    });
+    const safeSubject = sanitizePromptInput(data.subject);
+    const safeChapter = sanitizePromptInput(data.chapter);
+    const safeTopic = sanitizePromptInput(data.topic);
+    const safeLanguage = data.language ?? "English";
 
-    return NextResponse.json(lesson);
+    try {
+      const lesson = await getLesson({
+        classNumber,
+        subject: safeSubject,
+        chapter: safeChapter,
+        topic: safeTopic,
+        language: safeLanguage,
+      });
+
+      return NextResponse.json(lesson);
+    } catch (aiError) {
+      const errMsg = aiError instanceof Error ? aiError.message : "Unknown AI error";
+      console.warn(
+        `Lesson AI generation unavailable for Class ${classNumber} ${safeSubject} (${safeTopic}), serving curriculum-grounded fallback:`,
+        errMsg
+      );
+      const fallbackLesson = buildCurriculumFallbackLesson({
+        classNumber,
+        subject: safeSubject,
+        chapter: safeChapter,
+        topic: safeTopic,
+        language: safeLanguage,
+      });
+      return NextResponse.json(fallbackLesson, {
+        headers: {
+          "X-Mika-Lesson-Source": "curriculum-fallback",
+        },
+      });
+    }
   } catch (error) {
     console.error(
       "Lesson generation failed:",
