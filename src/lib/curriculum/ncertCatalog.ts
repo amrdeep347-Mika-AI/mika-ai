@@ -2,6 +2,7 @@ import {
   EXTENDED_CBSE_SUBJECTS_BY_CLASS,
   VERIFIED_CLASS_7_ENGLISH_POORVI,
 } from "./cbseExtendedCatalog";
+import { VERIFIED_CHAPTER_SUBTOPICS } from "./verifiedTopicCatalog";
 
 export type VerificationStatus = "VERIFIED" | "UNVERIFIED";
 
@@ -1588,11 +1589,42 @@ export const BASE_NCERT_CATALOG: NcertClassEntry[] = [
   },
 ];
 
+function expandSubjectChapters(
+  classNumber: number,
+  subject: NcertSubjectEntry
+): NcertSubjectEntry {
+  if (subject.verificationStatus !== "VERIFIED") {
+    return subject;
+  }
+
+  return {
+    ...subject,
+    chapters: subject.chapters.map((ch) => {
+      if (ch.verificationStatus !== "VERIFIED" || ch.topics.length > 1) {
+        return ch;
+      }
+      const expanded =
+        VERIFIED_CHAPTER_SUBTOPICS[`${classNumber}:${subject.slug}:${ch.chapterNumber}`];
+      if (!expanded || expanded.length <= 1) {
+        return ch;
+      }
+      return {
+        ...ch,
+        topics: expanded.map((tName, tIdx) => ({
+          name: tName,
+          slug: `${slugify(tName).slice(0, 88) || "topic"}-${tIdx + 1}`,
+          verificationStatus: ch.verificationStatus,
+        })),
+      };
+    }),
+  };
+}
+
 export const VERIFIED_NCERT_CATALOG: NcertClassEntry[] = BASE_NCERT_CATALOG.map((cls) => {
   const extras = EXTENDED_CBSE_SUBJECTS_BY_CLASS[cls.classNumber] ?? [];
-  const mergedSubjects = [...cls.subjects, ...extras].sort(
-    (a, b) => a.displayOrder - b.displayOrder
-  );
+  const mergedSubjects = [...cls.subjects, ...extras]
+    .map((subj) => expandSubjectChapters(cls.classNumber, subj))
+    .sort((a, b) => a.displayOrder - b.displayOrder);
   return {
     ...cls,
     subjects: mergedSubjects,

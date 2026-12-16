@@ -87,6 +87,10 @@ async function main() {
         chSlugs.add(ch.slug);
 
         const topSlugs = new Set<string>();
+        assert.ok(
+          subj.verificationStatus !== "VERIFIED" || ch.verificationStatus !== "VERIFIED" || ch.topics.length >= 2,
+          `Expected >=2 subtopics in Class ${cls.classNumber} ${subj.slug} ch ${ch.chapterNumber} (${ch.name}), got ${ch.topics.length}`
+        );
         for (const top of ch.topics) {
           assert.ok(!topSlugs.has(top.slug), `Duplicate topic slug ${top.slug} in Class ${cls.classNumber} ${subj.slug}`);
           topSlugs.add(top.slug);
@@ -94,6 +98,21 @@ async function main() {
       }
     }
   }
+
+  // 3b. Verify rich numbered NCERT/CBSE subtopic coverage across stages
+  const c12PhyCh1 = findCatalogChapter(12, "physics", "electric-charges-and-fields-1");
+  assert.ok(c12PhyCh1 && c12PhyCh1.topics.length === 24, `Expected 24 C12 Physics Ch1 topics, got ${c12PhyCh1?.topics.length}`);
+  assert.equal(c12PhyCh1.topics[0].name, "1.1 Introduction");
+  assert.equal(c12PhyCh1.topics[23].name, "1.14.3 Field due to a uniformly charged thin spherical shell");
+
+  const c12ChemCh1 = findCatalogChapter(12, "chemistry", "solutions-1");
+  assert.ok(c12ChemCh1 && c12ChemCh1.topics.length >= 16, `Expected >=16 C12 Chem Ch1 topics, got ${c12ChemCh1?.topics.length}`);
+
+  const c10SciCh1 = findCatalogChapter(10, "science", "chemical-reactions-and-equations-1");
+  assert.ok(c10SciCh1 && c10SciCh1.topics.length >= 3);
+
+  const c9MathCh2 = findCatalogChapter(9, "mathematics", "polynomials-2");
+  assert.ok(c9MathCh2 && c9MathCh2.topics.length >= 5);
 
   // 4. Honest UNVERIFIED boundary: Class 11 PE is UNVERIFIED and excluded from generated SQL seeds
   const c11Pe = findCatalogSubject(11, "physical-education");
@@ -107,6 +126,14 @@ async function main() {
     !sql20261217.includes("Changing Trends and Careers in Physical Education"),
     "UNVERIFIED Class 11 PE content must never leak into verified SQL import"
   );
+
+  const sql20261218 = fs.readFileSync(
+    path.join(process.cwd(), "supabase/migrations/20261218_cbse_complete_subtopics_expansion.sql"),
+    "utf8"
+  );
+  assert.ok(sql20261218.includes("_curriculum_seed_20261218_backup_topics"));
+  assert.ok(sql20261218.includes("1.14.3 Field due to a uniformly charged thin spherical shell"));
+  assert.ok(!sql20261218.includes("Changing Trends and Careers in Physical Education"));
 
   // 5. Class 11-12 CBSE stream presets & flexible custom combinations
   assert.ok(CBSE_ACADEMIC_SESSIONS.some((s) => s.code === "2025-26" && s.isDefault));

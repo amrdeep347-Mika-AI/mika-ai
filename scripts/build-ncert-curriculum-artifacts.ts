@@ -481,6 +481,229 @@ COMMIT;
 `;
 }
 
+function buildSubtopics20261218Sql(stats: CatalogStats): string {
+  const expandedChaptersCount = VERIFIED_NCERT_CATALOG.reduce(
+    (acc, cls) =>
+      acc +
+      cls.subjects
+        .filter((s) => s.verificationStatus === "VERIFIED")
+        .reduce(
+          (sAcc, s) =>
+            sAcc +
+            s.chapters.filter((c) => c.verificationStatus === "VERIFIED" && c.topics.length > 1)
+              .length,
+          0
+        ),
+    0
+  );
+
+  const lines: string[] = [
+    "-- ============================================================================",
+    "-- MIKA AI — COMPLETE CBSE CLASSES 1–12 NUMBERED SUBTOPICS & OBJECTIVES EXPANSION",
+    `-- Verification Date: ${NCERT_VERIFICATION_DATE}`,
+    `-- Verified Scope: ${VERIFIED_NCERT_CATALOG.length} classes, ${stats.verifiedSubjects} subjects, ${stats.verifiedChapters} chapters, ${stats.verifiedTopics} topics (${expandedChaptersCount} multi-topic chapters)`,
+    `-- Excluded UNVERIFIED Entries: ${stats.unverifiedSubjects} subject(s), ${stats.unverifiedChapters} chapter(s), ${stats.unverifiedTopics} topic(s)`,
+    "-- Prerequisite: 20261217_cbse_curriculum_hierarchy_and_objectives.sql & 20261217_cbse_complete_classes_1_to_12_import.sql",
+    "-- SAFE, ADDITIVE & REVERSIBLE:",
+    "--   - Preserves all pre-existing multi-topic chapters (legacy C1 mathematics, C6 mathematics, C6 Poorvi, etc.).",
+    "--   - For VERIFIED chapters having ONLY a 1:1 chapter-title placeholder topic, backs up that placeholder",
+    "--     and its learning_objective into RLS-locked _curriculum_seed_20261218_backup_* tables before",
+    "--     inserting official NCERT numbered sections/subtopics + bilingual learning_objectives.",
+    "--   - Tracks all newly inserted topic & learning_objective IDs in _curriculum_seed_20261218_log.",
+    "--   - Idempotent on rerun: existing multi-topic chapters skip backup/delete & ON CONFLICT DO NOTHING.",
+    "-- ============================================================================",
+    "",
+    "BEGIN;",
+    "",
+    "CREATE TABLE IF NOT EXISTS public._curriculum_seed_20261218_log (",
+    "  entity_type text NOT NULL,",
+    "  entity_id uuid NOT NULL,",
+    "  imported_at timestamptz NOT NULL DEFAULT now(),",
+    "  PRIMARY KEY (entity_type, entity_id)",
+    ");",
+    "ALTER TABLE public._curriculum_seed_20261218_log ENABLE ROW LEVEL SECURITY;",
+    "REVOKE ALL ON public._curriculum_seed_20261218_log FROM PUBLIC, anon, authenticated;",
+    "",
+    "CREATE TABLE IF NOT EXISTS public._curriculum_seed_20261218_backup_topics (",
+    "  id uuid PRIMARY KEY,",
+    "  chapter_id uuid NOT NULL,",
+    "  name text NOT NULL,",
+    "  slug text NOT NULL,",
+    "  topic_order integer,",
+    "  difficulty text,",
+    "  is_verified boolean,",
+    "  created_at timestamptz,",
+    "  backed_up_at timestamptz NOT NULL DEFAULT now()",
+    ");",
+    "ALTER TABLE public._curriculum_seed_20261218_backup_topics ENABLE ROW LEVEL SECURITY;",
+    "REVOKE ALL ON public._curriculum_seed_20261218_backup_topics FROM PUBLIC, anon, authenticated;",
+    "",
+    "CREATE TABLE IF NOT EXISTS public._curriculum_seed_20261218_backup_objectives (",
+    "  id uuid PRIMARY KEY,",
+    "  topic_id uuid NOT NULL,",
+    "  chapter_id uuid,",
+    "  objective_en text,",
+    "  objective_hi text,",
+    "  key_concepts jsonb,",
+    "  definitions jsonb,",
+    "  prerequisites jsonb,",
+    "  bilingual_terms jsonb,",
+    "  difficulty text,",
+    "  academic_session text,",
+    "  source_url text,",
+    "  is_verified boolean,",
+    "  created_at timestamptz,",
+    "  backed_up_at timestamptz NOT NULL DEFAULT now()",
+    ");",
+    "ALTER TABLE public._curriculum_seed_20261218_backup_objectives ENABLE ROW LEVEL SECURITY;",
+    "REVOKE ALL ON public._curriculum_seed_20261218_backup_objectives FROM PUBLIC, anon, authenticated;",
+    "",
+  ];
+
+  for (const cls of VERIFIED_NCERT_CATALOG) {
+    const verifiedSubjs = cls.subjects.filter((s) => s.verificationStatus === "VERIFIED");
+    if (verifiedSubjs.length === 0) continue;
+
+    for (const subj of verifiedSubjs) {
+      const expandableChapters = subj.chapters.filter(
+        (c) =>
+          c.verificationStatus === "VERIFIED" &&
+          c.topics.filter((t) => t.verificationStatus === "VERIFIED").length > 1
+      );
+      if (expandableChapters.length === 0) continue;
+
+      lines.push(`-- ====================== CLASS ${cls.classNumber}: ${subj.name} ======================`);
+      lines.push("DO $$");
+      lines.push("DECLARE");
+      lines.push("  v_board_id uuid;");
+      lines.push("  v_class_id uuid;");
+      lines.push("  v_subject_id uuid;");
+      lines.push("  v_chapter_id uuid;");
+      lines.push("  v_existing_count integer;");
+      lines.push("  v_only_topic_id uuid;");
+      lines.push("  v_is_placeholder boolean;");
+      lines.push("  v_topic_id uuid;");
+      lines.push("  v_obj_id uuid;");
+      lines.push("BEGIN");
+      lines.push("  SELECT id INTO v_board_id FROM public.boards WHERE slug = 'cbse' LIMIT 1;");
+      lines.push("  IF v_board_id IS NULL THEN RAISE EXCEPTION 'CBSE board row not found'; END IF;");
+      lines.push(
+        `  SELECT id INTO v_class_id FROM public.classes WHERE board_id = v_board_id AND class_number = ${cls.classNumber} LIMIT 1;`
+      );
+      lines.push(
+        `  SELECT id INTO v_subject_id FROM public.subjects WHERE class_id = v_class_id AND slug = ${sqlStr(subj.slug)} LIMIT 1;`
+      );
+      lines.push(`  IF v_subject_id IS NOT NULL THEN`);
+
+      for (const ch of expandableChapters) {
+        const verifiedTopics = ch.topics.filter((t) => t.verificationStatus === "VERIFIED");
+        lines.push(
+          `    SELECT id INTO v_chapter_id FROM public.chapters WHERE subject_id = v_subject_id AND slug = ${sqlStr(ch.slug)} LIMIT 1;`
+        );
+        lines.push(`    IF v_chapter_id IS NOT NULL THEN`);
+        lines.push(
+          `      SELECT count(*), min(id::text)::uuid INTO v_existing_count, v_only_topic_id FROM public.topics WHERE chapter_id = v_chapter_id;`
+        );
+        lines.push(`      IF v_existing_count = 1 AND v_only_topic_id IS NOT NULL THEN`);
+        lines.push(
+          `        SELECT EXISTS (SELECT 1 FROM public.topics t WHERE t.id = v_only_topic_id AND (t.slug = ${sqlStr(ch.slug)} OR lower(trim(t.name)) = lower(trim(${sqlStr(ch.name)})))) INTO v_is_placeholder;`
+        );
+        lines.push(`        IF v_is_placeholder THEN`);
+        lines.push(
+          `          INSERT INTO public._curriculum_seed_20261218_backup_objectives (id, topic_id, chapter_id, objective_en, objective_hi, key_concepts, definitions, prerequisites, bilingual_terms, difficulty, academic_session, source_url, is_verified, created_at)`
+        );
+        lines.push(
+          `          SELECT id, topic_id, chapter_id, objective_en, objective_hi, key_concepts, definitions, prerequisites, bilingual_terms, difficulty, academic_session, source_url, is_verified, created_at FROM public.learning_objectives WHERE topic_id = v_only_topic_id ON CONFLICT (id) DO NOTHING;`
+        );
+        lines.push(
+          `          INSERT INTO public._curriculum_seed_20261218_backup_topics (id, chapter_id, name, slug, topic_order, difficulty, is_verified, created_at)`
+        );
+        lines.push(
+          `          SELECT id, chapter_id, name, slug, topic_order, difficulty, is_verified, created_at FROM public.topics WHERE id = v_only_topic_id ON CONFLICT (id) DO NOTHING;`
+        );
+        lines.push(`          DELETE FROM public.topics WHERE id = v_only_topic_id;`);
+        lines.push(`        END IF;`);
+        lines.push(`      END IF;`);
+        lines.push("");
+
+        for (let tIdx = 0; tIdx < verifiedTopics.length; tIdx += 1) {
+          const top = verifiedTopics[tIdx];
+          const obj = buildTopicLearningObjective({
+            classNumber: cls.classNumber,
+            subjectName: subj.name,
+            subjectSlug: subj.slug,
+            bookName: subj.bookName,
+            chapterName: ch.name,
+            topicName: top.name,
+          });
+
+          lines.push(
+            `      INSERT INTO public.topics (chapter_id, name, slug, topic_order, difficulty, is_verified) VALUES (v_chapter_id, ${sqlStr(top.name)}, ${sqlStr(top.slug)}, ${tIdx + 1}, ${sqlStr(obj.difficulty)}, true) ON CONFLICT (chapter_id, slug) DO NOTHING RETURNING id INTO v_topic_id;`
+          );
+          lines.push(
+            `      IF v_topic_id IS NOT NULL THEN INSERT INTO public._curriculum_seed_20261218_log (entity_type, entity_id) VALUES ('topic', v_topic_id) ON CONFLICT DO NOTHING; ELSE SELECT id INTO v_topic_id FROM public.topics WHERE chapter_id = v_chapter_id AND slug = ${sqlStr(top.slug)} LIMIT 1; END IF;`
+          );
+          lines.push(
+            `      IF v_topic_id IS NOT NULL THEN INSERT INTO public.learning_objectives (topic_id, chapter_id, objective_en, objective_hi, key_concepts, definitions, prerequisites, bilingual_terms, difficulty, academic_session, source_url, is_verified) VALUES (v_topic_id, v_chapter_id, ${sqlStr(obj.objectiveEn)}, ${sqlStr(obj.objectiveHi)}, ${sqlJsonb(obj.keyConcepts)}, ${sqlJsonb(obj.definitions)}, ${sqlJsonb(obj.prerequisites)}, ${sqlJsonb(obj.bilingualTerms)}, ${sqlStr(obj.difficulty)}, '2025-26', ${sqlStr(ch.sourceUrl)}, true) ON CONFLICT (topic_id, academic_session) DO NOTHING RETURNING id INTO v_obj_id; IF v_obj_id IS NOT NULL THEN INSERT INTO public._curriculum_seed_20261218_log (entity_type, entity_id) VALUES ('learning_objective', v_obj_id) ON CONFLICT DO NOTHING; END IF; END IF;`
+          );
+        }
+
+        lines.push(`    END IF;`);
+      }
+
+      lines.push(`  END IF;`);
+      lines.push("END $$;");
+      lines.push("");
+    }
+  }
+
+  lines.push("COMMIT;");
+  lines.push("");
+  return lines.join("\n");
+}
+
+function buildSubtopics20261218RollbackSql(): string {
+  return `-- ============================================================================
+-- MIKA AI — COMPLETE CBSE CLASSES 1–12 SUBTOPICS EXPANSION ROLLBACK
+-- Deletes newly inserted topics & objectives logged in _curriculum_seed_20261218_log,
+-- and restores any 1:1 placeholder topics & objectives from _curriculum_seed_20261218_backup_*.
+-- ============================================================================
+
+BEGIN;
+
+DO $$
+BEGIN
+  IF to_regclass('public._curriculum_seed_20261218_log') IS NOT NULL THEN
+    DELETE FROM public.learning_objectives
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261218_log WHERE entity_type = 'learning_objective');
+
+    DELETE FROM public.topics
+    WHERE id IN (SELECT entity_id FROM public._curriculum_seed_20261218_log WHERE entity_type = 'topic');
+  END IF;
+
+  IF to_regclass('public._curriculum_seed_20261218_backup_topics') IS NOT NULL THEN
+    INSERT INTO public.topics (id, chapter_id, name, slug, topic_order, difficulty, is_verified, created_at)
+    SELECT id, chapter_id, name, slug, topic_order, difficulty, is_verified, created_at
+    FROM public._curriculum_seed_20261218_backup_topics
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  IF to_regclass('public._curriculum_seed_20261218_backup_objectives') IS NOT NULL THEN
+    INSERT INTO public.learning_objectives (id, topic_id, chapter_id, objective_en, objective_hi, key_concepts, definitions, prerequisites, bilingual_terms, difficulty, academic_session, source_url, is_verified, created_at)
+    SELECT id, topic_id, chapter_id, objective_en, objective_hi, key_concepts, definitions, prerequisites, bilingual_terms, difficulty, academic_session, source_url, is_verified, created_at
+    FROM public._curriculum_seed_20261218_backup_objectives
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+END $$;
+
+DROP TABLE IF EXISTS public._curriculum_seed_20261218_backup_objectives;
+DROP TABLE IF EXISTS public._curriculum_seed_20261218_backup_topics;
+DROP TABLE IF EXISTS public._curriculum_seed_20261218_log;
+
+COMMIT;
+`;
+}
+
 function buildReport(stats: CatalogStats): string {
   // Known existing production DB counts (inspected read-only):
   //   classes = 12, subjects = 15 (10 share (class_id, slug) with VERIFIED entries: C1 Eng/Hin, C2 Math/Eng/Hin, C6 Sci/SSc/Eng/Hin/Sanskrit; C1 legacy mathematics & C1 NEP Joyful Math are cleanly separated), chapters = 12, topics = 74
@@ -569,6 +792,9 @@ function main() {
   const seedDir = path.join(process.cwd(), "supabase", "seed");
   fs.mkdirSync(seedDir, { recursive: true });
 
+  const migrationsDir = path.join(process.cwd(), "supabase", "migrations");
+  fs.mkdirSync(migrationsDir, { recursive: true });
+
   fs.writeFileSync(
     path.join(seedDir, "20261216_ncert_classes_1_to_12_curriculum.sql"),
     buildSql(stats),
@@ -587,6 +813,16 @@ function main() {
   fs.writeFileSync(
     path.join(seedDir, "20261217_cbse_complete_classes_1_to_12_import.rollback.sql"),
     buildExtended20261217RollbackSql(),
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(migrationsDir, "20261218_cbse_complete_subtopics_expansion.sql"),
+    buildSubtopics20261218Sql(stats),
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(migrationsDir, "20261218_cbse_complete_subtopics_expansion.rollback.sql"),
+    buildSubtopics20261218RollbackSql(),
     "utf8"
   );
   fs.writeFileSync(
