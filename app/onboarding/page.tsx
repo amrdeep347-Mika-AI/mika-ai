@@ -15,7 +15,9 @@ export default function OnboardingPage() {
   const [board, setBoard] = useState("CBSE");
   const [classNumber, setClassNumber] = useState("6");
   const [language, setLanguage] = useState<LessonLanguage>("English");
-  const [liveClassNumbers, setLiveClassNumbers] = useState<Set<number>>(() => new Set([1, 6]));
+  const [liveClassNumbers, setLiveClassNumbers] = useState<Set<number>>(
+    () => new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+  );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -24,17 +26,16 @@ export default function OnboardingPage() {
     async function loadLiveClasses() {
       const { data } = await supabase
         .from("classes")
-        .select("class_number, subjects(is_active, chapters(topics(id)))");
+        .select("class_number, subjects(id, is_active)");
 
       if (!active || !Array.isArray(data)) return;
       const liveSet = new Set<number>();
       for (const cls of data) {
-        const hasTopics = (cls.subjects ?? []).some(
-          (s: { is_active?: boolean | null; chapters?: Array<{ topics?: Array<{ id: string }> | null }> | null }) =>
-            s.is_active !== false &&
-            (s.chapters ?? []).some((ch) => (ch.topics?.length ?? 0) > 0)
+        const hasSubjects = (cls.subjects ?? []).some(
+          (s: { id?: string; is_active?: boolean | null }) =>
+            Boolean(s.id) && s.is_active !== false
         );
-        if (hasTopics) liveSet.add(Number(cls.class_number));
+        if (hasSubjects) liveSet.add(Number(cls.class_number));
       }
       if (liveSet.size > 0) setLiveClassNumbers(liveSet);
     }
@@ -113,7 +114,7 @@ export default function OnboardingPage() {
             Let Mika know how you learn.
           </h1>
           <p className="mt-4 text-slate-400">
-            Choose your board, class and teaching language. Classes 1 and 6 have live CBSE topics ready now.
+            Choose your board, class and teaching language. Verified NCERT topics for CBSE Classes 1–12 are ready now.
           </p>
         </div>
 

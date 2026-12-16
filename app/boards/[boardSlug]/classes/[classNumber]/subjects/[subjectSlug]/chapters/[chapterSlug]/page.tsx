@@ -6,6 +6,7 @@ import { SpeechLipSyncDriver } from "@/avatar/engine/visemeSync";
 import type { MikaLessonContext } from "@/avatar/types/teacher";
 import { findLessonStepVideo } from "@/lib/avatar/lessonVideos";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "@/lib/speech/speak";
 
@@ -39,6 +40,7 @@ import {
   Maximize2,
   Minimize2,
   Gauge,
+  Lightbulb,
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
@@ -262,6 +264,11 @@ export default function ChapterTopicsPage() {
   const [slowMode, setSlowMode] = useState(false);
   const [boardSpeed, setBoardSpeed] = useState<number>(1);
   const [hasBoundaryEvents, setHasBoundaryEvents] = useState(false);
+  const [translatingLanguage, setTranslatingLanguage] = useState<LessonLanguage | null>(null);
+  const lessonByLangRef = useRef<Record<string, Partial<Record<LessonLanguage, Lesson>>>>({});
+  const langSwitchRunRef = useRef(0);
+  const [stepCheckAnswers, setStepCheckAnswers] = useState<Record<number, string>>({});
+  const [stepCheckSubmitted, setStepCheckSubmitted] = useState<Record<number, boolean>>({});
   const [classroomTab, setClassroomTab] = useState<
     "concept" | "examples" | "practice"
   >("concept");
@@ -655,18 +662,19 @@ export default function ChapterTopicsPage() {
       if (
         loadedTopics.length > 0
       ) {
-        const requestedDemoTopic =
-          demoMode &&
-          demoTopicSlug
-            ? loadedTopics.find(
-                (topic) =>
-                  topic.slug ===
-                  demoTopicSlug
-              )
+        const queryTopicSlug =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("topic")
             : null;
+        const targetSlug = demoTopicSlug || queryTopicSlug;
+        const requestedTopic = targetSlug
+          ? loadedTopics.find(
+              (topic) => topic.slug === targetSlug
+            )
+          : null;
 
         setSelectedTopicId(
-          requestedDemoTopic?.id ??
+          requestedTopic?.id ??
             loadedTopics[0].id
         );
       } else {
@@ -751,8 +759,11 @@ export default function ChapterTopicsPage() {
     stopSpeaking();
 
     speechRunRef.current += 1;
+    langSwitchRunRef.current += 1;
+    demoCompletionRecorded.current = false;
 
     setIsSpeaking(false);
+    setTranslatingLanguage(null);
 
     setLesson(null);
 
@@ -789,6 +800,8 @@ export default function ChapterTopicsPage() {
     );
 
     setQuizAnswers({});
+    setStepCheckAnswers({});
+    setStepCheckSubmitted({});
     setProgressSaveStatus("idle");
     setEarnedReward(null);
     setClassroomTab("concept");
@@ -814,8 +827,138 @@ export default function ChapterTopicsPage() {
       ? topics[currentTopicIndex + 1]
       : null;
 
+  function splitSpeechLines(speechText: string | undefined): string[] {
+    if (!speechText) return [];
+    return speechText
+      .split(/(?<=[.!?।])\s+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }
+
+  function applySeamlessTranslatedLesson(
+    nextLesson: Lesson,
+    targetLang: LessonLanguage,
+    savedStep: number,
+    savedLineIndex: number
+  ) {
+    const safeStepIndex = nextLesson.teachingSteps?.length
+      ? Math.min(savedStep, nextLesson.teachingSteps.length - 1)
+      : 0;
+    const targetStepLines = splitSpeechLines(
+      nextLesson.teachingSteps?.[safeStepIndex]?.teacherSpeech
+    );
+    const safeLineIndex =
+      targetStepLines.length > 0
+        ? Math.min(savedLineIndex, targetStepLines.length - 1)
+        : 0;
+
+    setLesson(nextLesson);
+    setCurrentStep(safeStepIndex);
+    setSpeechLineIndex(safeLineIndex);
+    setSpeechWordIndex(0);
+    setSpeechFinished(false);
+    setHasBoundaryEvents(false);
+    if (voiceEnabled && !isPausedRef.current) {
+      setSpeechReplayKey((k) => k + 1);
+    }
+    const langDisplay =
+      targetLang === "Hindi" ? "हिंदी" : targetLang === "Hinglish" ? "Hinglish" : "English";
+    setMikaBanner(`Continuing smoothly in ${langDisplay} from Step ${safeStepIndex + 1}.`);
+  }
+
+  async function translateActiveLessonSeamlessly(
+    nextLang: LessonLanguage,
+    prevLang: LessonLanguage,
+    activeLesson: Lesson,
+    savedStep: number,
+    savedLineIndex: number
+  ) {
+    if (!selectedTopic || !chapter || !subjectData || !classData) return;
+
+    const topicCache = lessonByLangRef.current[selectedTopic.id] ?? {};
+    if (topicCache[nextLang]) {
+      applySeamlessTranslatedLesson(
+        topicCache[nextLang]!,
+        nextLang,
+        savedStep,
+        savedLineIndex
+      );
+      return;
+    }
+
+    const switchId = ++langSwitchRunRef.current;
+    const activeTopicId = selectedTopic.id;
+    const topicKey = `${subjectData.slug}:${chapter.slug || chapter.id}:${selectedTopic.slug}`;
+    setTranslatingLanguage(nextLang);
+
+    try {
+      const response = await fetch("/api/lesson/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          classNumber: classData.class_number,
+          subject: subjectData.name,
+          subjectSlug: subjectData.slug,
+          chapter: chapter.name,
+          chapterSlug: chapter.slug || undefined,
+          topic: selectedTopic.name,
+          topicSlug: selectedTopic.slug,
+          demo: demoMode,
+          topicKey: demoMode ? topicKey : undefined,
+          targetLanguage: nextLang,
+          sourceLesson: activeLesson,
+        }),
+      });
+
+      if (langSwitchRunRef.current !== switchId || selectedTopicId !== activeTopicId) {
+        return;
+      }
+
+      const payload = (await response.json().catch(() => null)) as {
+        lesson?: Lesson;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !payload?.lesson?.teachingSteps?.length) {
+        throw new Error(payload?.error || "Unable to switch language right now.");
+      }
+
+      lessonByLangRef.current[activeTopicId] = {
+        ...(lessonByLangRef.current[activeTopicId] ?? {}),
+        [prevLang]: activeLesson,
+        [nextLang]: payload.lesson,
+      };
+
+      applySeamlessTranslatedLesson(
+        payload.lesson,
+        nextLang,
+        savedStep,
+        savedLineIndex
+      );
+    } catch {
+      if (langSwitchRunRef.current === switchId) {
+        setLanguage(prevLang);
+        setMikaBanner(
+          `Could not switch to ${nextLang} right now — continuing cleanly in ${prevLang}.`
+        );
+      }
+    } finally {
+      if (langSwitchRunRef.current === switchId) {
+        setTranslatingLanguage(null);
+      }
+    }
+  }
+
   function changeTeachingLanguage(nextLang: LessonLanguage) {
     const prevLang = language;
+    if (nextLang === prevLang) return;
+
+    stopSpeaking();
+    lipSyncDriver.stop();
+    speechRunRef.current += 1;
+    setIsSpeaking(false);
+    setAskSpeakingActive(false);
+
     setLanguage(nextLang);
     try {
       const existing = JSON.parse(
@@ -829,8 +972,14 @@ export default function ChapterTopicsPage() {
       // ignore localStorage failure
     }
 
-    if (mikaVisible && lesson && !lessonLoading && nextLang !== prevLang) {
-      void loadTopicLesson(nextLang, true);
+    if (mikaVisible && lesson && !lessonLoading) {
+      void translateActiveLessonSeamlessly(
+        nextLang,
+        prevLang,
+        lesson,
+        currentStep,
+        speechLineIndex
+      );
     }
   }
 
@@ -838,6 +987,11 @@ export default function ChapterTopicsPage() {
     if (!target) return;
     resetClassroomState();
     setSelectedTopicId(target.id);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("topic", target.slug);
+      window.history.replaceState({}, "", url.toString());
+    }
   }
 
   // ======================================================
@@ -849,11 +1003,21 @@ export default function ChapterTopicsPage() {
   ) {
     resetClassroomState();
 
+    const chosen = topics.find((t) => t.id === topicId);
     setSelectedTopicId(
-      (current) =>
-        current === topicId
-          ? null
-          : topicId
+      (current) => {
+        const nextId = current === topicId ? null : topicId;
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          if (nextId && chosen) {
+            url.searchParams.set("topic", chosen.slug);
+          } else {
+            url.searchParams.delete("topic");
+          }
+          window.history.replaceState({}, "", url.toString());
+        }
+        return nextId;
+      }
     );
   }
 
@@ -1151,10 +1315,30 @@ export default function ChapterTopicsPage() {
       }
 
       const nextLesson = data as Lesson;
+      lessonByLangRef.current[selectedTopic.id] = {
+        ...(lessonByLangRef.current[selectedTopic.id] ?? {}),
+        [targetLanguage]: nextLesson,
+      };
       if (preserveStep && nextLesson.teachingSteps?.length) {
         setCurrentStep(
           Math.min(savedStepIndex, nextLesson.teachingSteps.length - 1)
         );
+      } else if (typeof window !== "undefined") {
+        // Restore previously visited step on accidental reload when available
+        try {
+          const savedPos = Number(
+            sessionStorage.getItem(`mika_step_${chapter.slug}_${selectedTopic.slug}`)
+          );
+          if (
+            Number.isInteger(savedPos) &&
+            savedPos > 0 &&
+            savedPos < nextLesson.teachingSteps.length
+          ) {
+            setCurrentStep(savedPos);
+          }
+        } catch {
+          // ignore sessionStorage error
+        }
       }
       setLesson(nextLesson);
     } catch (err) {
@@ -1537,6 +1721,7 @@ export default function ChapterTopicsPage() {
     speechLines.length,
     voiceEnabled,
     slowMode,
+    boardSpeed,
     speechReplayKey,
     showUnderstandingCheck,
     lessonComplete,
@@ -1806,6 +1991,18 @@ export default function ChapterTopicsPage() {
   // ======================================================
   // PERSIST PROGRESS & ASK MIKA
   // ======================================================
+
+  useEffect(() => {
+    if (!chapter?.slug || !selectedTopic?.slug || !lesson) return;
+    try {
+      sessionStorage.setItem(
+        `mika_step_${chapter.slug}_${selectedTopic.slug}`,
+        String(currentStep)
+      );
+    } catch {
+      // ignore sessionStorage errors
+    }
+  }, [chapter?.slug, selectedTopic?.slug, lesson, currentStep]);
 
   async function persistStudentProgress(score: number, totalQuestions: number) {
     if (progressSaveStatus === "saving") return;
@@ -2392,22 +2589,60 @@ export default function ChapterTopicsPage() {
         )}
 
         {/* ==================================================
-            BACK
+            BREADCRUMB & BACK NAVIGATION
         ================================================== */}
 
-        <button
-          type="button"
-          onClick={() =>
-            router.push(
-              `/boards/${boardSlug}/classes/${classNumber}/subjects/${subjectSlug}`
-            )
-          }
-          className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-400 transition hover:text-cyan-300"
-        >
-          <ArrowLeft size={15} />
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400"
+          >
+            <Link href="/" className="transition hover:text-cyan-300">
+              Home
+            </Link>
+            <span>/</span>
+            <Link href="/boards" className="transition hover:text-cyan-300">
+              Boards
+            </Link>
+            <span>/</span>
+            <Link
+              href={`/boards/${boardSlug}/classes/${classNumber}`}
+              className="transition hover:text-cyan-300"
+            >
+              {classData.name}
+            </Link>
+            <span>/</span>
+            <Link
+              href={`/boards/${boardSlug}/classes/${classNumber}/subjects/${subjectSlug}`}
+              className="transition hover:text-cyan-300"
+            >
+              {subjectData.name}
+            </Link>
+            <span>/</span>
+            <span className="font-semibold text-cyan-200">{chapter.name}</span>
+          </nav>
 
-          Back to Chapters
-        </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  `/boards/${boardSlug}/classes/${classNumber}/subjects/${subjectSlug}`
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-300"
+            >
+              <ArrowLeft size={14} />
+              Back to Chapters
+            </button>
+            <Link
+              href="/dashboard"
+              className="hidden sm:inline-flex items-center rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-300"
+            >
+              Dashboard
+            </Link>
+          </div>
+        </div>
 
         {/* ==================================================
             CHAPTER HEADER
@@ -2775,17 +3010,26 @@ export default function ChapterTopicsPage() {
 
                   {lesson && (
 
-                    <div className="self-start rounded-full border border-cyan-400/10 bg-cyan-400/5 px-3 py-1 text-[9px] font-semibold text-cyan-300 sm:ml-auto sm:self-auto">
-
-                      {showUnderstandingCheck
-                        ? "Understanding Check"
-                        : lessonComplete
-                        ? "Complete"
-                        : `Step ${
-                            currentStep +
-                            1
-                          } / ${totalSteps}`}
-
+                    <div className="flex items-center gap-1.5 self-start sm:ml-auto sm:self-auto">
+                      {translatingLanguage && (
+                        <span
+                          aria-live="polite"
+                          className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-400/15 px-2.5 py-1 text-[9px] font-bold text-amber-200"
+                        >
+                          <Loader2 size={10} className="animate-spin" />
+                          Continuing in {translatingLanguage === "Hindi" ? "हिंदी" : translatingLanguage}...
+                        </span>
+                      )}
+                      <div className="rounded-full border border-cyan-400/10 bg-cyan-400/5 px-3 py-1 text-[9px] font-semibold text-cyan-300">
+                        {showUnderstandingCheck
+                          ? "Understanding Check"
+                          : lessonComplete
+                          ? "Complete"
+                          : `Step ${
+                              currentStep +
+                              1
+                            } / ${totalSteps}`}
+                      </div>
                     </div>
 
                   )}
@@ -3243,7 +3487,7 @@ export default function ChapterTopicsPage() {
                                 {/* INTERACTIVE SUBJECT-AWARE CANVAS */}
 
                                 <InteractiveLearningCanvas
-                                  key={`${selectedTopic?.id ?? "topic"}-${currentStep}-${language}`}
+                                  key={`${selectedTopic?.id ?? "topic"}-${currentStep}`}
                                   subjectName={subjectData?.name}
                                   chapterName={chapter?.name}
                                   topicName={selectedTopic?.name}
@@ -3380,6 +3624,103 @@ export default function ChapterTopicsPage() {
                                   </div>
 
                                 </div>
+
+                                {/* ==================================================
+                                    IN-STEP QUICK UNDERSTANDING CHECK & ADAPTIVE HELP
+                                ================================================== */}
+                                {currentTeachingStep.question &&
+                                  (currentTeachingStep.options?.length ?? 0) > 0 && (
+                                    <div className="relative z-10 mt-3 rounded-2xl border border-indigo-300/15 bg-indigo-500/[0.06] p-3.5">
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-[10px] font-black uppercase tracking-wider text-indigo-200">
+                                          Quick Check (Step {currentStep + 1})
+                                        </p>
+                                        <button
+                                          type="button"
+                                          disabled={askLoading}
+                                          onClick={() =>
+                                            void sendAskMikaPrompt(
+                                              language === "Hindi"
+                                                ? `कृपया Step ${currentStep + 1} (${currentTeachingStep.title}) को बहुत सरल उदाहरण से समझाइए।`
+                                                : `Please explain Step ${currentStep + 1} (${currentTeachingStep.title}) much simpler with an everyday example.`
+                                            )
+                                          }
+                                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/25 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold text-cyan-200 transition hover:bg-cyan-400/20 disabled:opacity-45"
+                                        >
+                                          <Lightbulb size={11} />
+                                          {language === "Hindi" ? "और सरल समझाएं" : "Explain Simpler"}
+                                        </button>
+                                      </div>
+
+                                      <p className="mt-1.5 text-xs font-bold text-white">
+                                        {currentTeachingStep.question}
+                                      </p>
+
+                                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                        {currentTeachingStep.options.map((opt) => {
+                                          const pickedStepAns = stepCheckAnswers[currentStep];
+                                          const checked = Boolean(stepCheckSubmitted[currentStep]);
+                                          const isChosen = pickedStepAns === opt;
+                                          const isRight =
+                                            checked && opt === currentTeachingStep.correctAnswer;
+                                          const isWrong =
+                                            checked &&
+                                            isChosen &&
+                                            opt !== currentTeachingStep.correctAnswer;
+
+                                          return (
+                                            <button
+                                              key={opt}
+                                              type="button"
+                                              onClick={() => {
+                                                setStepCheckAnswers((prev) => ({
+                                                  ...prev,
+                                                  [currentStep]: opt,
+                                                }));
+                                                setStepCheckSubmitted((prev) => ({
+                                                  ...prev,
+                                                  [currentStep]: true,
+                                                }));
+                                                if (opt === currentTeachingStep.correctAnswer) {
+                                                  awardExplorationXp(
+                                                    5,
+                                                    currentTeachingStep.celebration ||
+                                                      "Spot on! You got that right!",
+                                                    `step-check-${selectedTopic?.id ?? "t"}-${currentStep}`
+                                                  );
+                                                } else {
+                                                  setMikaBanner(
+                                                    language === "Hindi"
+                                                      ? "कोई बात नहीं! नीचे दिए संकेत से दोबारा कोशिश करें या 'और सरल समझाएं' दबाएं।"
+                                                      : "Not quite! Try again or click 'Explain Simpler' for a quick hint."
+                                                  );
+                                                }
+                                              }}
+                                              className={`rounded-xl border px-3 py-2 text-left text-[11px] font-semibold transition ${
+                                                isRight
+                                                  ? "border-emerald-400 bg-emerald-400/20 text-emerald-100"
+                                                  : isWrong
+                                                    ? "border-amber-400 bg-amber-400/20 text-amber-100"
+                                                    : isChosen
+                                                      ? "border-cyan-300 bg-cyan-400/15 text-white"
+                                                      : "border-white/10 bg-white/[0.04] text-slate-200 hover:border-cyan-300/35"
+                                              }`}
+                                            >
+                                              {opt}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+
+                                      {stepCheckSubmitted[currentStep] &&
+                                        stepCheckAnswers[currentStep] ===
+                                          currentTeachingStep.correctAnswer && (
+                                          <p className="mt-2 text-[11px] font-semibold text-emerald-300">
+                                            ✓ {currentTeachingStep.celebration || "Great understanding!"}
+                                          </p>
+                                        )}
+                                    </div>
+                                  )}
 
                               </div>
 

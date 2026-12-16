@@ -18,21 +18,26 @@ const PREFERRED_FEMALE_VOICE_HINTS = [
   "jenny",
   "samantha",
   "google हिन्दी",
+  "google hindi",
   "google uk english female",
   "natural",
   "female",
 ];
 
-function detectSpeechLanguage(
+let activeUtteranceToken = 0;
+
+export function detectSpeechLanguage(
   text: string,
   requested?: "en-IN" | "hi-IN"
 ): "en-IN" | "hi-IN" {
-  if (requested) return requested;
-  // Detect Devanagari script characters for Hindi speech automatically
-  return /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
+  // Always honor Devanagari characters if present; otherwise honor requested language
+  if (/[\u0900-\u097F]/.test(text)) {
+    return "hi-IN";
+  }
+  return requested ?? "en-IN";
 }
 
-function pickPreferredVoice(
+export function pickPreferredVoice(
   voices: SpeechSynthesisVoice[],
   targetLang: "en-IN" | "hi-IN"
 ): SpeechSynthesisVoice | undefined {
@@ -52,8 +57,16 @@ function pickPreferredVoice(
   return pool[0];
 }
 
+export function isSpeechSynthesisAvailable(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.speechSynthesis !== "undefined" &&
+    typeof SpeechSynthesisUtterance !== "undefined"
+  );
+}
+
 async function resolveVoices(): Promise<SpeechSynthesisVoice[]> {
-  if (typeof window === "undefined" || typeof window.speechSynthesis === "undefined") {
+  if (!isSpeechSynthesisAvailable()) {
     return [];
   }
   const immediate = window.speechSynthesis.getVoices();
@@ -72,19 +85,21 @@ async function resolveVoices(): Promise<SpeechSynthesisVoice[]> {
 }
 
 export async function speak(text: string, callbacks: SpeechCallbacks = {}) {
-  if (
-    typeof window === "undefined" ||
-    typeof window.speechSynthesis === "undefined" ||
-    !text.trim()
-  ) {
+  if (!isSpeechSynthesisAvailable() || !text.trim()) {
     return;
   }
 
+  const token = ++activeUtteranceToken;
   const voices = await resolveVoices();
+
+  if (token !== activeUtteranceToken) {
+    return;
+  }
 
   return new Promise<void>((resolve) => {
     const targetLang = detectSpeechLanguage(text, callbacks.lang);
     window.speechSynthesis.cancel();
+
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = targetLang;
     const clampedRate =
@@ -104,14 +119,32 @@ export async function speak(text: string, callbacks: SpeechCallbacks = {}) {
     const finish = () => {
       if (settled) return;
       settled = true;
-      callbacks.onEnd?.();
+      if (token === activeUtteranceToken) {
+        callbacks.onEnd?.();
+      }
       resolve();
     };
 
-    utterance.onstart = () => callbacks.onStart?.();
-    utterance.onboundary = (event) => callbacks.onBoundary?.(event);
-    utterance.onpause = () => callbacks.onPause?.();
-    utterance.onresume = () => callbacks.onResume?.();
+    utterance.onstart = () => {
+      if (token === activeUtteranceToken) {
+        callbacks.onStart?.();
+      }
+    };
+    utterance.onboundary = (event) => {
+      if (token === activeUtteranceToken) {
+        callbacks.onBoundary?.(event);
+      }
+    };
+    utterance.onpause = () => {
+      if (token === activeUtteranceToken) {
+        callbacks.onPause?.();
+      }
+    };
+    utterance.onresume = () => {
+      if (token === activeUtteranceToken) {
+        callbacks.onResume?.();
+      }
+    };
     utterance.onend = finish;
     utterance.onerror = finish;
 
@@ -132,6 +165,7 @@ export function resumeSpeaking() {
 }
 
 export function stopSpeaking() {
+  activeUtteranceToken += 1;
   if (typeof window !== "undefined" && typeof window.speechSynthesis !== "undefined") {
     window.speechSynthesis.cancel();
   }

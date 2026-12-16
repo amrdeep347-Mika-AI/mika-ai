@@ -1,6 +1,7 @@
 import { lessonPrompt } from "../prompts/lesson";
 import { generateStructuredGeminiJson } from "../provider";
 import { Lesson } from "../types";
+import { repairAndValidateLesson } from "../validation/lessonQuality";
 import { lessonSchema } from "../validation/lessonSchema";
 import { LessonLanguage } from "@/lib/curriculum/normalize";
 import { getClassroomCurriculumContext } from "@/lib/curriculum/curriculumLookup";
@@ -36,14 +37,28 @@ export async function generateLesson({
     curriculumContext
   );
 
-  const data = await generateStructuredGeminiJson({
+  const rawData = await generateStructuredGeminiJson({
     taskName: `lesson:${classNumber}:${subject}:${language}`,
     prompt,
     schema: lessonSchema,
     temperature: 0.4,
-    timeoutMs: 22_000,
+    timeoutMs: 26_000,
     retries: 1,
   });
 
-  return data as Lesson;
+  const { lesson, report } = repairAndValidateLesson(rawData as Lesson, {
+    classNumber,
+    subject,
+    topic,
+    language,
+  });
+
+  if (!report.valid) {
+    console.warn(
+      `[LessonQuality] Lesson score=${report.score} had quality issues:`,
+      report.issues.join(" | ")
+    );
+  }
+
+  return lesson;
 }

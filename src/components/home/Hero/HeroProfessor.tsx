@@ -10,17 +10,17 @@ export default function HeroProfessor() {
       initial={{ opacity: 0, x: 80 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 1, ease: "easeOut" }}
-      className="relative flex justify-center items-center w-full h-full"
+      className="relative min-w-0 flex justify-center items-center w-full h-full overflow-hidden sm:overflow-visible"
     >
       {/* Glow */}
       {/* Main Glow */}
-      <div className="absolute w-[480px] h-[480px] rounded-full bg-cyan-400/15 blur-[100px]" />
+      <div className="pointer-events-none absolute w-[min(480px,90vw)] h-[min(480px,90vw)] rounded-full bg-cyan-400/15 blur-[100px]" />
 
       {/* Main Ring */}
-      <div className="absolute w-[500px] h-[500px] rounded-full border border-cyan-400/15" />
+      <div className="pointer-events-none absolute w-[min(500px,92vw)] h-[min(500px,92vw)] rounded-full border border-cyan-400/15" />
 
       {/* Inner Glow */}
-      <div className="absolute w-[360px] h-[360px] rounded-full bg-cyan-300/10 blur-3xl" />
+      <div className="pointer-events-none absolute w-[min(360px,72vw)] h-[min(360px,72vw)] rounded-full bg-cyan-300/10 blur-3xl" />
       {/* Top Left Card */}
       <motion.div
   animate={{
@@ -32,7 +32,7 @@ export default function HeroProfessor() {
     repeat: Infinity,
     ease: "easeInOut",
   }}
-        className="absolute top-8 -left-16 z-10
+        className="hidden sm:block absolute top-8 -left-16 z-10
         backdrop-blur-xl bg-white/10
         border border-cyan-400/20
         rounded-2xl px-5 py-3 shadow-2xl"

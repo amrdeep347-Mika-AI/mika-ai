@@ -300,3 +300,158 @@ export const lessonSchema = z.object({
 export type ValidatedLesson = z.infer<
   typeof lessonSchema
 >;
+
+/**
+ * Bounded flexible schema for translating existing or legacy cached lessons
+ * without rejecting valid lessons whose array lengths or optional fields vary.
+ */
+export const flexibleLessonSchema = z.object({
+  title: z.string().trim().min(1).max(400),
+  welcomeMessage: z.string().max(4000).optional().default(""),
+  lessonHook: z.string().max(4000).optional().default(""),
+  learningObjective: z.string().max(4000).optional().default(""),
+  difficulty: z.string().max(200).optional().default("Standard"),
+  classNumber: z.coerce.number().int().min(1).max(12).optional().default(6),
+  subject: z.string().max(200).optional().default(""),
+  bookName: z.string().max(300).optional().default(""),
+  chapter: z.string().max(300).optional().default(""),
+  topic: z.string().max(300).optional().default(""),
+  introduction: z.string().max(8000).optional().default(""),
+  introductionDetails: z
+    .object({
+      title: z.string().max(500).optional().default(""),
+      content: z.string().max(8000).optional().default(""),
+    })
+    .optional()
+    .default({ title: "", content: "" }),
+  teachingSteps: z
+    .array(
+      z.object({
+        title: z.string().min(1).max(500),
+        teacherSpeech: z.string().min(1).max(8000),
+        boardInstruction: z.string().max(2000).optional().default(""),
+        boardContent: z.string().max(4000).optional().default(""),
+        animation: z
+          .enum(["draw", "highlight", "fade", "circle", "arrow", "erase"])
+          .optional()
+          .default("draw"),
+        duration: z.coerce.number().positive().max(300).optional().default(6),
+        question: z.string().max(2000).optional().default(""),
+        options: z.array(z.string().max(1000)).max(6).optional().default([]),
+        correctAnswer: z.string().max(1000).optional().default(""),
+        celebration: z.string().max(2000).optional().default(""),
+      })
+    )
+    .min(1)
+    .max(20),
+  explanation: z
+    .array(
+      z.object({
+        id: z.string().max(100).optional().default("exp"),
+        title: z.string().max(500),
+        explanation: z.string().max(8000),
+        teachingMode: z
+          .enum([
+            "explain",
+            "analogy",
+            "visual",
+            "story",
+            "step_by_step",
+            "real_world",
+          ])
+          .optional(),
+      })
+    )
+    .max(20)
+    .optional()
+    .default([]),
+  examples: z.array(z.string().max(4000)).max(20).optional().default([]),
+  detailedExamples: z
+    .array(
+      z.object({
+        id: z.string().max(100).optional().default("ex"),
+        title: z.string().max(500),
+        question: z.string().max(4000),
+        solutionSteps: z.array(z.string().max(4000)).max(20).optional().default([]),
+        finalAnswer: z.string().max(2000).optional().default(""),
+        explanation: z.string().max(4000).optional().default(""),
+      })
+    )
+    .max(20)
+    .optional()
+    .default([]),
+  commonMistakes: z
+    .array(
+      z.object({
+        id: z.string().max(100).optional().default("cm"),
+        mistake: z.string().max(2000),
+        whyItIsWrong: z.string().max(4000).optional().default(""),
+        correctApproach: z.string().max(4000).optional().default(""),
+      })
+    )
+    .max(20)
+    .optional()
+    .default([]),
+  keyPoints: z.array(z.string().max(2000)).max(20).optional().default([]),
+  keyTakeaways: z.array(z.string().max(2000)).max(20).optional().default([]),
+  quiz: z
+    .array(
+      z.object({
+        question: z.string().max(2000),
+        options: z.array(z.string().max(1000)).max(6).optional().default([]),
+        answer: z.string().max(1000).optional().default(""),
+      })
+    )
+    .max(20)
+    .optional()
+    .default([]),
+  practice: z
+    .array(
+      z.object({
+        id: z.string().max(100).optional().default("pr"),
+        question: z.string().max(2000),
+        type: z
+          .enum(["multiple_choice", "true_false", "short_answer", "numeric"])
+          .optional()
+          .default("multiple_choice"),
+        difficulty: z
+          .enum(["easy", "medium", "hard"])
+          .optional()
+          .default("medium"),
+        options: z.array(z.string().max(1000)).max(6).optional(),
+        correctAnswer: z.string().max(1000),
+        explanation: z.string().max(4000).optional().default(""),
+        hint: z.string().max(2000).optional(),
+      })
+    )
+    .max(20)
+    .optional()
+    .default([]),
+  masteryCheck: z
+    .array(
+      z.object({
+        id: z.string().max(100).optional().default("mc"),
+        question: z.string().max(2000),
+        type: z
+          .enum(["multiple_choice", "true_false", "short_answer", "numeric"])
+          .optional()
+          .default("multiple_choice"),
+        difficulty: z
+          .enum(["easy", "medium", "hard"])
+          .optional()
+          .default("hard"),
+        options: z.array(z.string().max(1000)).max(6).optional(),
+        correctAnswer: z.string().max(1000),
+        explanation: z.string().max(4000).optional().default(""),
+        hint: z.string().max(2000).optional(),
+      })
+    )
+    .max(20)
+    .optional()
+    .default([]),
+  homework: z.array(z.string().max(2000)).max(20).optional().default([]),
+  summary: z.string().max(8000).optional().default(""),
+  completionMessage: z.string().max(4000).optional().default(""),
+  goodbyeMessage: z.string().max(4000).optional().default(""),
+  estimatedMinutes: z.coerce.number().finite().positive().max(240).optional().default(12),
+});

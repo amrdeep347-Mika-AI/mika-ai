@@ -207,13 +207,7 @@ export default function DashboardPage() {
 
   const studentName = profile?.first_name?.trim() || "Student";
   const preferredClass = profile?.class_number || 6;
-  const hasPreferredRecommendations = recommendedTopics.some(
-    (t) => t.classNumber === preferredClass
-  );
-  const continueHref =
-    hasPreferredRecommendations || preferredClass === 1 || preferredClass === 6
-      ? `/boards/cbse/classes/${preferredClass}`
-      : "/boards/cbse";
+  const continueHref = `/boards/cbse/classes/${preferredClass}`;
 
   if (loading) {
     return (
@@ -398,7 +392,7 @@ export default function DashboardPage() {
                 <p className="mt-1 max-w-md text-xs leading-5 text-slate-300">
                   {progress.length > 0
                     ? `Last completed: ${progress[0].lesson_title}. Pick up your next topic with Professor Mika.`
-                    : "Start your next topic in NCERT Classes 1 & 6 with Professor Mika."}
+                    : `Start your next NCERT Class ${preferredClass} topic with Professor Mika.`}
                 </p>
               </div>
 
@@ -481,7 +475,7 @@ export default function DashboardPage() {
                 {recommendedTopics.map((topic) => (
                   <Link
                     key={topic.id}
-                    href={`/boards/cbse/classes/${topic.classNumber}/subjects/${topic.subjectSlug}/chapters/${topic.chapterSlug}`}
+                    href={`/boards/cbse/classes/${topic.classNumber}/subjects/${topic.subjectSlug}/chapters/${topic.chapterSlug}?topic=${encodeURIComponent(topic.slug)}`}
                     className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 transition hover:border-cyan-400/30 hover:bg-cyan-400/5"
                   >
                     <div className="min-w-0">

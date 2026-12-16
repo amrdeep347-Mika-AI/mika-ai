@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Mail,
@@ -65,7 +65,11 @@ type SignupForm = z.infer<
   typeof signupSchema
 >;
 
-export default function LoginCard() {
+export default function LoginCard({
+  initialTab = "login",
+}: {
+  initialTab?: "login" | "signup";
+} = {}) {
   const router = useRouter();
 
   function routeAfterAuth() {
@@ -94,7 +98,17 @@ export default function LoginCard() {
 
   const [tab, setTab] = useState<
     "login" | "signup"
-  >("login");
+  >(initialTab);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    if (requestedTab !== "signup" && requestedTab !== "login") return;
+    const timer = window.setTimeout(() => {
+      setTab(requestedTab);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const [loading, setLoading] =
     useState(false);

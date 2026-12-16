@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { BrainCircuit, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
 const menu = [
   { label: "Home", href: "/#hero", id: "hero" },
@@ -16,6 +17,27 @@ export default function Navbar() {
   const [visible, setVisible] = useState(true);
   const [active, setActive] = useState("hero");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    let activeSession = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (activeSession) {
+        setIsAuthenticated(Boolean(data.session));
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (activeSession) {
+        setIsAuthenticated(Boolean(session));
+      }
+    });
+
+    return () => {
+      activeSession = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     let lastScroll = window.scrollY;
@@ -73,12 +95,43 @@ export default function Navbar() {
           </div>
 
           <div className="hidden items-center gap-3 sm:flex">
-            <Link href="/login" className="rounded-full border border-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-cyan-300/40 hover:bg-white/5">
-              Login
+            <Link
+              href="/try-mika"
+              className="rounded-full border border-cyan-400/25 px-4 py-2.5 text-sm font-semibold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-400/10"
+            >
+              Try Demo
             </Link>
-            <Link href="/login" className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.03]">
-              Start Learning
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  href="/dashboard"
+                  className="rounded-full border border-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-cyan-300/40 hover:bg-white/5"
+                >
+                  Dashboard
+                </Link>
+                <Link
+                  href="/boards"
+                  className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.03]"
+                >
+                  Open Classroom
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-full border border-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-cyan-300/40 hover:bg-white/5"
+                >
+                  Login
+                </Link>
+                <Link
+                  href="/signup"
+                  className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.03]"
+                >
+                  Start Learning
+                </Link>
+              </>
+            )}
           </div>
 
           <button
@@ -99,9 +152,21 @@ export default function Navbar() {
               </Link>
             ))}
             <div className="grid grid-cols-2 gap-2 pt-1">
-              <Link href="/login" onClick={closeMobile} className="rounded-xl border border-white/10 px-3 py-2.5 text-center text-sm font-semibold text-white">Login</Link>
-              <Link href="/login" onClick={closeMobile} className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-3 py-2.5 text-center text-sm font-bold text-white">Start Learning</Link>
+              {isAuthenticated ? (
+                <>
+                  <Link href="/dashboard" onClick={closeMobile} className="rounded-xl border border-white/10 px-3 py-2.5 text-center text-sm font-semibold text-white">Dashboard</Link>
+                  <Link href="/boards" onClick={closeMobile} className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-3 py-2.5 text-center text-sm font-bold text-white">Classroom</Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" onClick={closeMobile} className="rounded-xl border border-white/10 px-3 py-2.5 text-center text-sm font-semibold text-white">Login</Link>
+                  <Link href="/signup" onClick={closeMobile} className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-3 py-2.5 text-center text-sm font-bold text-white">Start Learning</Link>
+                </>
+              )}
             </div>
+            <Link href="/try-mika" onClick={closeMobile} className="block rounded-xl border border-cyan-400/25 px-3 py-2 text-center text-xs font-semibold text-cyan-200">
+              Try 3 Free Lessons Without Account
+            </Link>
           </div>
         )}
       </div>

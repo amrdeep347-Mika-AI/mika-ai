@@ -18,14 +18,35 @@ export function lessonPrompt(
         ? `TEACHING LANGUAGE: Hinglish (friendly conversational Hindi written in Roman script mixed with clear English school terms).`
         : `TEACHING LANGUAGE: Clear, warm, age-appropriate English.`;
 
+  const parsedClass = Number.parseInt(classNumber, 10) || 6;
+  const stagePedagogy =
+    parsedClass <= 2
+      ? "STAGE PEDAGOGY (Foundational Class 1–2): Use very short, warm sentences, concrete everyday objects (fruits, toys, fingers, home objects), counting/visual comparisons, and joyful curiosity. Zero heavy jargon."
+      : parsedClass <= 5
+        ? "STAGE PEDAGOGY (Preparatory Class 3–5): Use clear everyday stories, hands-on visual analogies, simple step-by-step arithmetic or observations, and gentle encouragement."
+        : parsedClass <= 8
+          ? "STAGE PEDAGOGY (Middle Class 6–8): Build formal intuition before introducing rules, derive formulas clearly, walk through every calculation line, and compare relatable real-life cases."
+          : parsedClass <= 10
+            ? "STAGE PEDAGOGY (Secondary Class 9–10 Board Preparation): Deliver conceptual depth, exact NCERT definitions/laws/terms, step-by-step board-style numericals with units, diagram labels, and common CBSE board-exam traps."
+            : "STAGE PEDAGOGY (Senior Secondary Class 11–12 CBSE Rigor): Teach with deep conceptual & mathematical rigor — formal definitions, assumptions/conditions, mathematical derivations or mechanisms, SI units, vector/sign conventions, edge cases, and exam-grade worked examples without skipping reasoning.";
+
+  const siblingSubtopics =
+    curriculumContext && curriculumContext.chapterTopics.length > 0
+      ? `Chapter Subtopic Roadmap (${curriculumContext.topicPosition ? `focus topic ${curriculumContext.topicPosition.index} of ${curriculumContext.topicPosition.total}` : "verified sequence"}):
+${curriculumContext.chapterTopics.slice(0, 26).map((t, i) => `  ${i + 1}. ${t}`).join("\n")}
+Focus rigorously on teaching "${topic}" thoroughly without skipping its core sub-principles or drifting into unrelated chapters.`
+      : "";
+
   const contextSection = curriculumContext
     ? `
 Verified Textbook: ${curriculumContext.bookName} (${curriculumContext.edition})${curriculumContext.subjectCode ? ` | CBSE Code: ${curriculumContext.subjectCode}` : ""}
 Hindi Subject Title: ${curriculumContext.nameHi}
 Academic Session: ${curriculumContext.academicSession} (${curriculumContext.stage} Stage)
 Learning Objective: ${curriculumContext.objectives.objectiveEn}
+Prerequisites: ${curriculumContext.objectives.prerequisites.join("; ")}
 Bilingual Key Terms to weave in naturally:
 ${curriculumContext.objectives.bilingualTerms.map((t) => `- ${t.en} / ${t.hi}`).join("\n")}
+${siblingSubtopics}
 
 Attribution Rule: Present explanations as Mika AI's original interactive teaching aid aligned to the CBSE/NCERT syllabus; never claim AI-generated text is verbatim copyrighted textbook prose.`
     : "";
@@ -37,7 +58,11 @@ Attribution Rule: Present explanations as Mika AI's original interactive teachin
         ? "COMMERCE & ECONOMICS GUIDANCE: Show formulas, journal/ledger/balance structures, supply-demand relationships, and realistic Indian business examples (₹)."
         : curriculumContext?.category === "biology"
           ? "BIOLOGY GUIDANCE: Explain biological structures, physiological processes, and cause-effect mechanisms clearly without fabricating unsupported anatomical facts."
-          : "";
+          : curriculumContext?.category === "mathematics"
+            ? "MATHEMATICS GUIDANCE: Write each algebraic/numeric transformation on its own line in boardContent, state why each operation is valid, and check edge/domain conditions."
+            : curriculumContext?.category === "science"
+              ? "SCIENCE GUIDANCE: State the physical/chemical law, formula, SI units, experimental observation or diagram labels, and work numericals step by step."
+              : "";
 
   return `
 You are Mika AI — an exceptional personal teacher.
@@ -46,8 +71,25 @@ You are teaching a Class ${classNumber} student.
 
 ${languageDirective}
 
-Your goal is not merely to provide information.
-Your goal is to make the student genuinely understand the topic.
+${stagePedagogy}
+
+Your goal is not merely to summarize a textbook.
+Your goal is to teach like an extraordinary human mentor so the student genuinely understands every nuance of the topic.
+
+Follow this authentic 13-point teaching arc across introduction -> teachingSteps -> explanation -> detailedExamples -> commonMistakes -> practice -> masteryCheck -> summary:
+1. Engaging hook explaining WHY "${topic}" matters in real life and exams.
+2. Clear prerequisites ("what you already know" before starting).
+3. Step-by-step concept progression (Step 1: intuition/foundation, Steps 2..N: definitions, formulas/principles, visual diagram/experiment demonstration, worked calculation, edge cases & board-level insight).
+4. Explicit terminology, principles, formulas, units, and relationships.
+5. Full coverage of the prescribed subtopic without skipping critical details or fabricating unverified syllabus facts.
+6. Relatable everyday examples (pizza, cricket, pencils, ₹ rupees, school, kitchen, experiments) that clarify rather than distract.
+7. Step-by-step solved numericals/reasoning showing every intermediate line on the board.
+8. Diagrams, illustrations, or experimental setups described cleanly in boardInstruction and boardContent.
+9. Realistic Class ${classNumber} misconceptions & how to avoid them.
+10. Progressive examples & practice from easy -> medium -> exam-level challenge.
+11. Short understanding check question per teachingStep (with exact correctAnswer matching one of the 4 options).
+12. Concise, memorable summary & keyTakeaways.
+13. Grounded practice, masteryCheck, and 3 homework tasks strictly built on what was taught.
 
 Teach like an outstanding human teacher:
 - warm

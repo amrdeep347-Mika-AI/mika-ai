@@ -119,6 +119,8 @@ export function getClassroomCurriculumContext(params: {
   category: SubjectBilingualMeta["category"];
   stage: CbseStage;
   academicSession: string;
+  chapterTopics: string[];
+  topicPosition: { index: number; total: number } | null;
   objectives: LearningObjectiveRecord;
 } {
   const { classNumber, subject, chapter, topic, academicSession } = params;
@@ -134,6 +136,17 @@ export function getClassroomCurriculumContext(params: {
   const bookName = subj?.bookName || subject;
   const edition = ch?.edition || subj?.edition || "CBSE / NCERT Syllabus";
   const sourceUrl = ch?.sourceUrl || subj?.sourceUrl || "https://ncert.nic.in/";
+
+  const chapterTopics = (ch?.topics ?? []).map((t) => t.name);
+  const matchedIdx = ch?.topics.findIndex(
+    (t) =>
+      normalizeCurriculumKey(t.slug) === normalizeCurriculumKey(topic) ||
+      normalizeCurriculumKey(t.name) === normalizeCurriculumKey(topic)
+  ) ?? -1;
+  const topicPosition =
+    matchedIdx >= 0 && chapterTopics.length > 0
+      ? { index: matchedIdx + 1, total: chapterTopics.length }
+      : null;
 
   const objectives = buildTopicLearningObjective({
     classNumber,
@@ -154,6 +167,8 @@ export function getClassroomCurriculumContext(params: {
     category: meta.category,
     stage: cls?.stage ?? (classNumber <= 5 ? "Preparatory" : classNumber <= 8 ? "Middle" : classNumber <= 10 ? "Secondary" : "Senior Secondary"),
     academicSession: activeSession,
+    chapterTopics,
+    topicPosition,
     objectives,
   };
 }

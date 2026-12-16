@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { compareNaturalTopicOrder } from "@/lib/curriculum/normalize";
 
 interface Subject {
   id: string;
@@ -39,7 +40,7 @@ export default function TryMikaPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [selectedClass, setSelectedClass] = useState<number>(6);
-  const [liveClassNumbers, setLiveClassNumbers] = useState<Set<number>>(
+  const [liveClassNumbers] = useState<Set<number>>(
     () => new Set([1, 6])
   );
   const [subject, setSubject] = useState<Subject | null>(null);
@@ -64,34 +65,6 @@ export default function TryMikaPage() {
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    async function loadLiveClasses() {
-      const { data } = await supabase
-        .from("classes")
-        .select("class_number, subjects(is_active, chapters(topics(id)))");
-
-      if (!active || !Array.isArray(data)) return;
-      const liveSet = new Set<number>();
-      for (const cls of data) {
-        const hasTopics = (cls.subjects ?? []).some(
-          (s: {
-            is_active?: boolean | null;
-            chapters?: Array<{ topics?: Array<{ id: string }> | null }> | null;
-          }) =>
-            s.is_active !== false &&
-            (s.chapters ?? []).some((ch) => (ch.topics?.length ?? 0) > 0)
-        );
-        if (hasTopics) liveSet.add(Number(cls.class_number));
-      }
-      if (liveSet.size > 0) setLiveClassNumbers(liveSet);
-    }
-    void loadLiveClasses();
-    return () => {
-      active = false;
-    };
   }, []);
 
   async function chooseClass(classNum: number) {
@@ -168,7 +141,10 @@ export default function TryMikaPage() {
       .order("created_at", { ascending: true });
     if (topicError) setError("Unable to load topics.");
     else {
-      setTopics(data ?? []);
+      const sorted = [...(data ?? [])].sort((a, b) =>
+        compareNaturalTopicOrder(a.name, b.name)
+      );
+      setTopics(sorted);
       setStep(5);
     }
     setLoading(false);
@@ -326,7 +302,7 @@ export default function TryMikaPage() {
                 {step === 2 && (
                   <ChoiceStep
                     title="Which class are you in?"
-                    subtitle="Select any active CBSE class below to explore three free lessons."
+                    subtitle="Free preview includes CBSE Classes 1 & 6. Sign in anytime to unlock all Classes 1–12."
                     icon={<GraduationCap className="text-cyan-300" />}
                   >
                     <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
