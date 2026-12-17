@@ -1,4 +1,28 @@
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
+import type {
+  QuizConfidenceLevel,
+  TopicReviewLogEntry,
+} from "./spacedRepetition";
+
+export interface SavedMistakeItem {
+  id: string;
+  boardSlug: string;
+  classNumber: number;
+  subjectName: string;
+  subjectSlug: string;
+  chapterName: string;
+  chapterSlug: string;
+  topicSlug: string;
+  topicName: string;
+  question: string;
+  options: string[];
+  studentAnswer: string;
+  correctAnswer: string;
+  confidence?: QuizConfidenceLevel;
+  explanationHint?: string;
+  recordedAt: string;
+  timesMissed: number;
+}
 
 export interface ActiveLessonCheckpoint {
   boardSlug: string;
@@ -21,6 +45,8 @@ export interface StudentDeviceLearningState {
   totalStudySeconds: number;
   dailyGoalTopics: number;
   dismissedNotificationIds: string[];
+  mistakeBank: SavedMistakeItem[];
+  reviewLogs: Record<string, TopicReviewLogEntry>;
 }
 
 const DEFAULT_STATE: StudentDeviceLearningState = {
@@ -29,6 +55,8 @@ const DEFAULT_STATE: StudentDeviceLearningState = {
   totalStudySeconds: 0,
   dailyGoalTopics: 1,
   dismissedNotificationIds: [],
+  mistakeBank: [],
+  reviewLogs: {},
 };
 
 function storageKey(userId: string): string {
@@ -67,6 +95,16 @@ export function readDeviceLearningState(userId: string): StudentDeviceLearningSt
       dismissedNotificationIds: Array.isArray(parsed.dismissedNotificationIds)
         ? parsed.dismissedNotificationIds.filter((id): id is string => typeof id === "string")
         : [],
+      mistakeBank: Array.isArray(parsed.mistakeBank)
+        ? parsed.mistakeBank.filter(
+            (m): m is SavedMistakeItem =>
+              Boolean(m && typeof m.id === "string" && typeof m.question === "string")
+          )
+        : [],
+      reviewLogs:
+        parsed.reviewLogs && typeof parsed.reviewLogs === "object"
+          ? (parsed.reviewLogs as Record<string, TopicReviewLogEntry>)
+          : {},
     };
   } catch {
     return { ...DEFAULT_STATE };
@@ -141,6 +179,74 @@ export function dismissDashboardNotification(userId: string, notificationId: str
     ].slice(-50);
     writeDeviceLearningState(userId, state);
   }
+}
+
+export function recordSavedMistakes(
+  userId: string,
+  mistakes: Array<Omit<SavedMistakeItem, "id" | "recordedAt" | "timesMissed">>
+): void {
+  if (mistakes.length === 0) return;
+  const state = readDeviceLearningState(userId);
+  const nowIso = new Date().toISOString();
+  const nextBank = [...state.mistakeBank];
+
+  for (const item of mistakes) {
+    const id = `${item.classNumber}:${item.subjectSlug}:${item.topicSlug}:${item.question
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .slice(0, 64)}`;
+    const existingIdx = nextBank.findIndex((m) => m.id === id);
+    if (existingIdx >= 0) {
+      const prev = nextBank[existingIdx];
+      nextBank[existingIdx] = {
+        ...prev,
+        studentAnswer: item.studentAnswer,
+        confidence: item.confidence ?? prev.confidence,
+        explanationHint: item.explanationHint ?? prev.explanationHint,
+        recordedAt: nowIso,
+        timesMissed: prev.timesMissed + 1,
+      };
+    } else {
+      nextBank.unshift({
+        ...item,
+        id,
+        recordedAt: nowIso,
+        timesMissed: 1,
+      });
+    }
+  }
+
+  state.mistakeBank = nextBank.slice(0, 40);
+  writeDeviceLearningState(userId, state);
+}
+
+export function resolveSavedMistake(userId: string, mistakeId: string): void {
+  const state = readDeviceLearningState(userId);
+  state.mistakeBank = state.mistakeBank.filter((m) => m.id !== mistakeId);
+  writeDeviceLearningState(userId, state);
+}
+
+export function recordTopicSpacedReview(
+  userId: string,
+  params: {
+    topicKey: string;
+    accuracyPct: number;
+    hadHighConfidenceMiss?: boolean;
+  }
+): void {
+  const key = params.topicKey.trim().toLowerCase();
+  if (!key) return;
+  const state = readDeviceLearningState(userId);
+  const prev = state.reviewLogs[key];
+  const passed = params.accuracyPct >= 70 && !params.hadHighConfidenceMiss;
+  state.reviewLogs[key] = {
+    topicKey: key,
+    reviewCount: passed ? (prev?.reviewCount ?? 0) + 1 : 0,
+    lastReviewedAt: new Date().toISOString(),
+    lastAccuracyPct: Math.max(0, Math.min(100, Math.round(params.accuracyPct))),
+    hadHighConfidenceMiss: Boolean(params.hadHighConfidenceMiss),
+  };
+  writeDeviceLearningState(userId, state);
 }
 
 export function formatStudyDuration(totalSeconds: number): string {

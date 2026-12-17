@@ -77,7 +77,7 @@ export default function Navbar() {
               <BrainCircuit className="text-white" size={23} />
             </div>
             <div className="hidden sm:block">
-              <h1 className="text-lg font-bold text-white">Mika AI</h1>
+              <span className="block text-lg font-bold text-white">Mika AI</span>
               <p className="text-[11px] text-cyan-200">Your Personal AI Teacher</p>
             </div>
           </Link>

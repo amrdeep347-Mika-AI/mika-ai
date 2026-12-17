@@ -18,6 +18,10 @@ import {
   findProgressForCurriculumTopic,
   type DashboardSubjectNode,
 } from "@/lib/dashboard/analytics";
+import {
+  computeTopicReviewSchedule,
+  type TopicReviewLogEntry,
+} from "@/lib/dashboard/spacedRepetition";
 
 interface CurriculumExplorerSectionProps {
   boardSlug: string;
@@ -26,6 +30,7 @@ interface CurriculumExplorerSectionProps {
   availableClassNumbers: number[];
   progress: StudentProgressRecord[];
   inProgressByTopic: Record<string, ActiveLessonCheckpoint>;
+  reviewLogs?: Record<string, TopicReviewLogEntry>;
 }
 
 export function CurriculumExplorerSection({
@@ -35,6 +40,7 @@ export function CurriculumExplorerSection({
   availableClassNumbers,
   progress,
   inProgressByTopic,
+  reviewLogs = {},
 }: CurriculumExplorerSectionProps) {
   const [selectedClass, setSelectedClass] = useState<number>(initialClassNumber);
   const [subjectsByClass, setSubjectsByClass] = useState<
@@ -366,6 +372,32 @@ export function CurriculumExplorerSection({
                                         (doneRow.score / doneRow.total_questions) * 100
                                       )
                                     : null;
+                                const reviewState = doneRow
+                                  ? computeTopicReviewSchedule(
+                                      doneRow,
+                                      reviewLogs[top.slug.toLowerCase()] ?? null
+                                    )
+                                  : null;
+                                const masteryBadge =
+                                  reviewState?.masteryTier === "needs_review"
+                                    ? {
+                                        label: `Needs Review${scorePct !== null ? ` • ${scorePct}%` : ""}`,
+                                        cls: "bg-rose-500/15 text-rose-300",
+                                      }
+                                    : reviewState?.masteryTier === "due_revision"
+                                      ? {
+                                          label: `Due Review • ${reviewState.memoryStrengthPct}% mem`,
+                                          cls: "bg-amber-500/15 text-amber-200",
+                                        }
+                                      : reviewState?.masteryTier === "mastered"
+                                        ? {
+                                            label: `Mastered${scorePct !== null ? ` • ${scorePct}%` : ""}`,
+                                            cls: "bg-emerald-500/15 text-emerald-300",
+                                          }
+                                        : {
+                                            label: `Familiar${scorePct !== null ? ` • ${scorePct}%` : ""}`,
+                                            cls: "bg-cyan-500/15 text-cyan-200",
+                                          };
 
                                 const href = buildClassroomTopicHref({
                                   boardSlug,
@@ -395,8 +427,10 @@ export function CurriculumExplorerSection({
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                       {doneRow ? (
-                                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                                          Completed{scorePct !== null ? ` • ${scorePct}%` : ""}
+                                        <span
+                                          className={`rounded px-2 py-0.5 text-[10px] font-semibold ${masteryBadge.cls}`}
+                                        >
+                                          {masteryBadge.label}
                                         </span>
                                       ) : activeCp ? (
                                         <span className="rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">

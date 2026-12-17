@@ -19,7 +19,11 @@ import {
   addRecordedStudySeconds,
   clearTopicCheckpoint,
   recordLessonCheckpoint,
+  recordSavedMistakes,
+  recordTopicSpacedReview,
 } from "@/lib/dashboard/learningTracker";
+import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
+import type { QuizConfidenceLevel } from "@/lib/dashboard/spacedRepetition";
 
 import {
   FuturisticHudBar,
@@ -31,7 +35,10 @@ import {
   WorkedExamplesLab,
 } from "@/components/classroom/futuristic/WorkedExamplesAndPractice";
 import { FuturisticQuizPanel } from "@/components/classroom/futuristic/FuturisticQuizPanel";
-import { FuturisticAskMika } from "@/components/classroom/futuristic/FuturisticAskMika";
+import {
+  FuturisticAskMika,
+  type AskMikaChatMessage,
+} from "@/components/classroom/futuristic/FuturisticAskMika";
 import {
   ArrowLeft,
   ArrowRight,
@@ -251,6 +258,9 @@ export default function ChapterTopicsPage() {
   const [language, setLanguage] = useState<LessonLanguage>("English");
 
   const [quizAnswers, setQuizAnswers] = useState<Record<number, string>>({});
+  const [quizConfidence, setQuizConfidence] = useState<
+    Record<number, QuizConfidenceLevel>
+  >({});
 
   const [progressSaveStatus, setProgressSaveStatus] = useState<
     "idle" | "saving" | "saved" | "unauthenticated" | "error"
@@ -267,9 +277,12 @@ export default function ChapterTopicsPage() {
   const [askInput, setAskInput] = useState("");
   const [askLoading, setAskLoading] = useState(false);
   const [askError, setAskError] = useState("");
-  const [askMessages, setAskMessages] = useState<
-    Array<{ role: "student" | "mika"; text: string }>
-  >([]);
+  const [askMessages, setAskMessages] = useState<AskMikaChatMessage[]>([]);
+  const [triedStrategiesByStep, setTriedStrategiesByStep] = useState<
+    Record<string, TeachingStrategy[]>
+  >({});
+  const currentStepStrategyKey = `${lesson?.title ?? "lesson"}:${currentStep}`;
+  const triedStrategies = triedStrategiesByStep[currentStepStrategyKey] ?? [];
   const [askSpeakingActive, setAskSpeakingActive] = useState(false);
   const [lipSyncDriver] = useState(() => new SpeechLipSyncDriver());
   const [failedVideoIds, setFailedVideoIds] = useState<Record<string, true>>({});
@@ -854,6 +867,7 @@ export default function ChapterTopicsPage() {
     );
 
     setQuizAnswers({});
+    setQuizConfidence({});
     setStepCheckAnswers({});
     setStepCheckSubmitted({});
     setActiveShowcaseId(null);
@@ -862,6 +876,7 @@ export default function ChapterTopicsPage() {
     setClassroomTab("concept");
     setMikaBanner(null);
     setAskMessages([]);
+    setTriedStrategiesByStep({});
     setAskError("");
     setAskInput("");
     setAskSpeakingActive(false);
@@ -2068,6 +2083,53 @@ export default function ChapterTopicsPage() {
     stepEnteredAtRef.current = Date.now();
   }, [lesson?.title, currentStep]);
 
+  // Safe keyboard ergonomics (ignored while typing inside inputs)
+  useEffect(() => {
+    if (!lesson || !mikaVisible) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (!e.altKey) return;
+      if (e.key === "ArrowRight" && !showUnderstandingCheck && !lessonComplete) {
+        e.preventDefault();
+        nextStep();
+      } else if (
+        e.key === "ArrowLeft" &&
+        !showUnderstandingCheck &&
+        !lessonComplete &&
+        currentStep > 0
+      ) {
+        e.preventDefault();
+        stopSpeaking();
+        lipSyncDriver.stop();
+        setIsSpeaking(false);
+        setCurrentStep((s) => Math.max(0, s - 1));
+        setSpeechLineIndex(0);
+        setSpeechWordIndex(0);
+        setSpeechFinished(false);
+      } else if (e.key.toLowerCase() === "p" && !showUnderstandingCheck && !lessonComplete) {
+        e.preventDefault();
+        setIsPaused((prev) => {
+          const next = !prev;
+          if (next) pauseSpeaking();
+          else resumeSpeaking();
+          return next;
+        });
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson, mikaVisible, currentStep, showUnderstandingCheck, lessonComplete]);
+
   useEffect(() => {
     if (
       !lesson ||
@@ -2282,7 +2344,18 @@ export default function ChapterTopicsPage() {
     }
   }
 
-  async function sendAskMikaPrompt(rawQuestion: string) {
+  async function sendAskMikaPrompt(
+    rawQuestion: string,
+    options?: {
+      strategy?: TeachingStrategy;
+      misconceptionContext?: {
+        question: string;
+        studentAnswer: string;
+        correctAnswer: string;
+        confidence?: QuizConfidenceLevel;
+      };
+    }
+  ) {
     const question = rawQuestion.trim();
     if (!question || !selectedTopic || !chapter || !subjectData || !classData) {
       return;
@@ -2291,7 +2364,12 @@ export default function ChapterTopicsPage() {
     setAskError("");
     setAskLoading(true);
     setAskInput("");
+    const priorHistory = askMessages
+      .slice(-6)
+      .map((m) => ({ role: m.role, text: m.text }));
     setAskMessages((prev) => [...prev, { role: "student", text: question }]);
+
+    const topicKey = `${subjectData.slug}:${chapter.slug || chapter.id}:${selectedTopic.slug}`;
 
     try {
       const res = await fetch("/api/chat", {
@@ -2304,6 +2382,27 @@ export default function ChapterTopicsPage() {
           chapter: chapter.name,
           topic: selectedTopic.name,
           language,
+          demo: demoMode,
+          topicKey: demoMode ? topicKey : undefined,
+          strategy: options?.strategy,
+          triedStrategies,
+          history: priorHistory,
+          lessonContext: currentTeachingStep
+            ? {
+                stepIndex: currentStep,
+                stepTitle: currentTeachingStep.title,
+                stepSpeech: currentTeachingStep.teacherSpeech,
+                boardContent: currentTeachingStep.boardContent,
+                commonMistakes: (lesson?.commonMistakes ?? [])
+                  .slice(0, 3)
+                  .map((m) => ({
+                    mistake: m.mistake,
+                    whyItIsWrong: m.whyItIsWrong,
+                    correctApproach: m.correctApproach,
+                  })),
+              }
+            : undefined,
+          misconceptionContext: options?.misconceptionContext,
         }),
       });
 
@@ -2312,7 +2411,13 @@ export default function ChapterTopicsPage() {
         return;
       }
 
-      const data = (await res.json()) as { answer?: string; error?: string };
+      const data = (await res.json()) as {
+        answer?: string;
+        error?: string;
+        strategyUsed?: TeachingStrategy;
+        strategyLabel?: string;
+        microCheck?: { question: string; hint?: string };
+      };
       if (!res.ok) {
         setAskError(data.error || "Unable to reach Professor Mika right now.");
         return;
@@ -2320,9 +2425,28 @@ export default function ChapterTopicsPage() {
 
       const replyText =
         data.answer || "Let's review this concept together!";
+      if (data.strategyUsed) {
+        const usedStrategy = data.strategyUsed;
+        setTriedStrategiesByStep((prev) => {
+          const existing = prev[currentStepStrategyKey] ?? [];
+          if (existing.includes(usedStrategy)) return prev;
+          return {
+            ...prev,
+            [currentStepStrategyKey]: [...existing, usedStrategy],
+          };
+        });
+      }
+      if (data.strategyLabel) {
+        setMikaBanner(`Mika switched approach • ${data.strategyLabel}`);
+      }
       setAskMessages((prev) => [
         ...prev,
-        { role: "mika", text: replyText },
+        {
+          role: "mika",
+          text: replyText,
+          strategyLabel: data.strategyLabel,
+          microCheck: data.microCheck,
+        },
       ]);
 
       if (voiceEnabled && !isPaused) {
@@ -2532,6 +2656,46 @@ export default function ChapterTopicsPage() {
           ? 1
           : 0;
 
+    if (!demoMode && selectedTopic && chapter && subjectData && classData) {
+      const accuracyPct = Math.round((score / total) * 100);
+      const missedItems = activeQuizQuestions
+        .map((q, idx) => ({ q, idx, ans: quizAnswers[idx] }))
+        .filter((item) => item.ans && item.ans !== item.q.answer);
+
+      const hadHighConfidenceMiss = missedItems.some(
+        (item) => quizConfidence[item.idx] === "confident"
+      );
+
+      recordTopicSpacedReview(activeStudentId, {
+        topicKey: selectedTopic.slug,
+        accuracyPct,
+        hadHighConfidenceMiss,
+      });
+
+      if (missedItems.length > 0) {
+        const firstMistakeTip = lesson?.commonMistakes?.[0]?.correctApproach;
+        recordSavedMistakes(
+          activeStudentId,
+          missedItems.map((item) => ({
+            boardSlug: board?.slug || "cbse",
+            classNumber: classData.class_number,
+            subjectName: subjectData.name,
+            subjectSlug: subjectData.slug,
+            chapterName: chapter.name,
+            chapterSlug: chapter.slug || chapter.id,
+            topicSlug: selectedTopic.slug,
+            topicName: selectedTopic.name,
+            question: item.q.question,
+            options: item.q.options,
+            studentAnswer: item.ans,
+            correctAnswer: item.q.answer,
+            confidence: quizConfidence[item.idx],
+            explanationHint: firstMistakeTip,
+          }))
+        );
+      }
+    }
+
     void persistStudentProgress(score, total);
   }
 
@@ -2587,6 +2751,7 @@ export default function ChapterTopicsPage() {
     );
 
     setQuizAnswers({});
+    setQuizConfidence({});
     setProgressSaveStatus("idle");
     setEarnedReward(null);
     setClassroomTab("concept");
@@ -4067,6 +4232,41 @@ export default function ChapterTopicsPage() {
                                             ✓ {currentTeachingStep.celebration || "Great understanding!"}
                                           </p>
                                         )}
+
+                                      {stepCheckSubmitted[currentStep] &&
+                                        stepCheckAnswers[currentStep] &&
+                                        stepCheckAnswers[currentStep] !==
+                                          currentTeachingStep.correctAnswer && (
+                                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-100">
+                                            <span>
+                                              Not quite! Let Mika explain this a different way.
+                                            </span>
+                                            <button
+                                              type="button"
+                                              disabled={askLoading}
+                                              onClick={() =>
+                                                void sendAskMikaPrompt(
+                                                  language === "Hindi"
+                                                    ? `मैंने "${stepCheckAnswers[currentStep]}" चुना था, कृपया समझाएं कि "${currentTeachingStep.correctAnswer}" सही क्यों है।`
+                                                    : `I picked "${stepCheckAnswers[currentStep]}". Can you explain why "${currentTeachingStep.correctAnswer}" is right using a different angle?`,
+                                                  {
+                                                    misconceptionContext: {
+                                                      question: currentTeachingStep.question,
+                                                      studentAnswer: stepCheckAnswers[currentStep],
+                                                      correctAnswer: currentTeachingStep.correctAnswer,
+                                                    },
+                                                  }
+                                                )
+                                              }
+                                              className="inline-flex items-center gap-1 rounded-lg bg-cyan-400 px-2.5 py-1 text-[10px] font-black text-slate-950 hover:bg-cyan-300 disabled:opacity-50"
+                                            >
+                                              <Lightbulb size={11} />
+                                              {language === "Hindi"
+                                                ? "गलती समझाएं"
+                                                : "Why did I miss this?"}
+                                            </button>
+                                          </div>
+                                        )}
                                     </div>
                                   )}
 
@@ -4118,8 +4318,11 @@ export default function ChapterTopicsPage() {
                                 <FuturisticQuizPanel
                                   questions={activeQuizQuestions}
                                   quizAnswers={quizAnswers}
+                                  quizConfidence={quizConfidence}
+                                  commonMistakes={lesson?.commonMistakes ?? []}
                                   understandingResult={understandingResult}
                                   allQuizAnswered={allQuizAnswered}
+                                  explainLoading={askLoading}
                                   onSelectAnswer={(qIndex, option) => {
                                     if (!understandingResult) {
                                       setQuizAnswers((prev) => ({
@@ -4131,9 +4334,26 @@ export default function ChapterTopicsPage() {
                                       }
                                     }
                                   }}
+                                  onSelectConfidence={(qIndex, level) => {
+                                    if (!understandingResult) {
+                                      setQuizConfidence((prev) => ({
+                                        ...prev,
+                                        [qIndex]: level,
+                                      }));
+                                    }
+                                  }}
+                                  onExplainMistake={(ctx) => {
+                                    void sendAskMikaPrompt(
+                                      language === "Hindi"
+                                        ? `क्विज़ प्रश्न "${ctx.question}" में मैंने "${ctx.studentAnswer}" चुना। कृपया सरल उदाहरण से बताएं कि "${ctx.correctAnswer}" सही क्यों है।`
+                                        : `In the quiz question "${ctx.question}", I picked "${ctx.studentAnswer}". Please explain clearly why "${ctx.correctAnswer}" is right!`,
+                                      { misconceptionContext: ctx }
+                                    );
+                                  }}
                                   onCheckAnswers={checkUnderstanding}
                                   onRetryQuiz={() => {
                                     setQuizAnswers({});
+                                    setQuizConfidence({});
                                     setUnderstandingAnswer(null);
                                     setUnderstandingResult(false);
                                     setMikaBanner("Fresh round! Take your time on each question.");
@@ -4501,10 +4721,18 @@ export default function ChapterTopicsPage() {
                       inputValue={askInput}
                       loading={askLoading}
                       error={askError}
+                      triedStrategiesCount={triedStrategies.length}
                       onChangeInput={setAskInput}
                       onSubmit={(e) => handleAskMikaSubmit(e)}
-                      onQuickPrompt={(promptText) => {
-                        void sendAskMikaPrompt(promptText);
+                      onQuickPrompt={(promptText, strategy) => {
+                        void sendAskMikaPrompt(promptText, { strategy });
+                      }}
+                      onTryAnotherWay={() => {
+                        void sendAskMikaPrompt(
+                          language === "Hindi"
+                            ? `मैं अभी भी "${currentTeachingStep?.title || selectedTopic?.name || "इस विषय"}" को लेकर थोड़ा उलझन में हूँ। कृपया किसी बिल्कुल नए तरीके से समझाएं।`
+                            : `I am still confused about "${currentTeachingStep?.title || selectedTopic?.name || "this step"}". Please explain it using a completely different way.`
+                        );
                       }}
                     />
                   </div>

@@ -1,92 +1,190 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { Loader2, MessageCircle, Send, Sparkles } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import {
+  HelpCircle,
+  Lightbulb,
+  Loader2,
+  MessageCircle,
+  RefreshCw,
+  Send,
+  Sparkles,
+} from "lucide-react";
+import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
 
-interface ChatMessage {
+export interface AskMikaChatMessage {
   role: "student" | "mika";
   text: string;
+  strategyLabel?: string;
+  microCheck?: {
+    question: string;
+    hint?: string;
+  };
 }
 
 interface FuturisticAskMikaProps {
-  messages: ChatMessage[];
+  messages: AskMikaChatMessage[];
   inputValue: string;
   loading: boolean;
   error: string;
+  triedStrategiesCount?: number;
   onChangeInput: (val: string) => void;
   onSubmit: (e: FormEvent) => void;
-  onQuickPrompt: (promptText: string) => void;
+  onQuickPrompt: (promptText: string, strategy?: TeachingStrategy) => void;
+  onTryAnotherWay?: () => void;
 }
 
-const QUICK_PROMPTS = [
-  "Explain this much simpler",
-  "Give me a fun real-life example",
-  "Break it down step by step",
-  "Samjhao simple Hindi mein",
-] as const;
+const QUICK_PROMPTS: ReadonlyArray<{
+  label: string;
+  prompt: string;
+  strategy?: TeachingStrategy;
+}> = [
+  {
+    label: "Visual analogy",
+    prompt: "Explain this step using a simple visual analogy I can picture.",
+    strategy: "visual_analogy",
+  },
+  {
+    label: "Real-life example",
+    prompt: "Give me a fun Indian real-life example for this concept.",
+    strategy: "real_life_story",
+  },
+  {
+    label: "Simpler micro-steps",
+    prompt: "Explain this much simpler in tiny step-by-step parts.",
+    strategy: "simpler_breakdown",
+  },
+  {
+    label: "Samjhao simple Hindi mein",
+    prompt: "Samjhao simple Hindi mein with one easy example.",
+    strategy: "real_life_story",
+  },
+];
 
 /**
- * Interactive Ask Mika AI companion panel with one-tap smart prompts and follow-up history.
+ * Adaptive Ask Mika AI companion panel with 5-strategy confusion escalation,
+ * micro-check self-verification cards, and bilingual one-tap prompts.
  */
 export function FuturisticAskMika({
   messages,
   inputValue,
   loading,
   error,
+  triedStrategiesCount = 0,
   onChangeInput,
   onSubmit,
   onQuickPrompt,
+  onTryAnotherWay,
 }: FuturisticAskMikaProps) {
+  const [revealedHints, setRevealedHints] = useState<Record<number, boolean>>({});
+
   return (
     <div className="rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-500/[0.08] via-[#09172e]/90 to-indigo-500/[0.06] p-4 shadow-[inset_0_0_30px_rgba(34,211,238,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-cyan-200">
           <MessageCircle size={13} className="text-cyan-300" />
-          Ask Mika — Personal AI Doubt Solver
+          Ask Mika — Adaptive AI Tutor
         </p>
-        <span className="text-[10px] font-semibold text-slate-400">
-          Hindi • English • Hinglish
-        </span>
+        <div className="flex items-center gap-2">
+          {onTryAnotherWay && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onTryAnotherWay}
+              className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-100 transition hover:bg-amber-400/25 disabled:opacity-45"
+              title="Mika switches to a brand-new explanation strategy instead of repeating"
+            >
+              <RefreshCw size={10} className={loading ? "animate-spin" : ""} />
+              Still confused? Try another way
+              {triedStrategiesCount > 0 ? ` (${Math.min(triedStrategiesCount, 5)}/5)` : ""}
+            </button>
+          )}
+          <span className="hidden text-[10px] font-semibold text-slate-400 sm:inline">
+            Hindi • English • Hinglish
+          </span>
+        </div>
       </div>
 
-      {/* One-Tap Quick Prompts */}
+      {/* One-Tap Strategy Quick Prompts */}
       <div className="mt-2.5 flex flex-wrap gap-1.5">
-        {QUICK_PROMPTS.map((promptText) => (
+        {QUICK_PROMPTS.map((item) => (
           <button
-            key={promptText}
+            key={item.label}
             type="button"
             disabled={loading}
-            onClick={() => onQuickPrompt(promptText)}
+            onClick={() => onQuickPrompt(item.prompt, item.strategy)}
             className="inline-flex items-center gap-1 rounded-full border border-cyan-300/25 bg-cyan-400/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-100 transition hover:border-cyan-300/50 hover:bg-cyan-400/20 disabled:opacity-45"
           >
             <Sparkles size={10} className="text-cyan-300" />
-            {promptText}
+            {item.label}
           </button>
         ))}
       </div>
 
       {messages.length > 0 && (
-        <div className="mt-3 max-h-36 space-y-2 overflow-y-auto pr-1 text-xs">
+        <div
+          aria-live="polite"
+          className="mt-3 max-h-56 space-y-2.5 overflow-y-auto pr-1 text-xs"
+        >
           {messages.map((msg, i) => (
             <div
               key={i}
-              className={`rounded-xl px-3 py-2 leading-5 ${
+              className={`rounded-xl px-3 py-2.5 leading-5 ${
                 msg.role === "student"
                   ? "ml-6 border border-cyan-400/20 bg-cyan-400/15 text-cyan-50"
-                  : "mr-6 border border-white/10 bg-slate-950/70 text-slate-100"
+                  : "mr-4 border border-white/10 bg-slate-950/75 text-slate-100"
               }`}
             >
-              <span className="font-black text-cyan-300">
-                {msg.role === "student" ? "You: " : "Mika: "}
-              </span>
-              {msg.text}
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="font-black text-cyan-300">
+                  {msg.role === "student" ? "You" : "Professor Mika"}
+                </span>
+                {msg.role === "mika" && msg.strategyLabel && (
+                  <span className="rounded-full border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+                    {msg.strategyLabel}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1">{msg.text}</p>
+
+              {msg.role === "mika" && msg.microCheck?.question && (
+                <div className="mt-2 rounded-lg border border-indigo-300/20 bg-indigo-500/10 p-2.5 text-[11px]">
+                  <p className="flex items-start gap-1.5 font-semibold text-indigo-100">
+                    <Lightbulb size={12} className="mt-0.5 shrink-0 text-amber-300" />
+                    <span>Quick Check: {msg.microCheck.question}</span>
+                  </p>
+                  {msg.microCheck.hint && (
+                    <div className="mt-1.5">
+                      {revealedHints[i] ? (
+                        <p className="text-[10px] text-amber-200">
+                          Hint: {msg.microCheck.hint}
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedHints((prev) => ({ ...prev, [i]: true }))
+                          }
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-cyan-300 hover:text-cyan-200"
+                        >
+                          <HelpCircle size={10} />
+                          Show hint
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
       )}
 
       {error && (
-        <p className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-[11px] text-amber-200">
+        <p
+          role="alert"
+          className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-[11px] text-amber-200"
+        >
           {error}
         </p>
       )}

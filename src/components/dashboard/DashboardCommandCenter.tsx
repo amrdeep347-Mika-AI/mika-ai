@@ -24,9 +24,11 @@ import type { DashboardServerPayload } from "@/lib/dashboard/serverData";
 import {
   dismissDashboardNotification,
   readDeviceLearningState,
+  resolveSavedMistake,
   saveDailyGoalTopics,
   type StudentDeviceLearningState,
 } from "@/lib/dashboard/learningTracker";
+import { buildSpacedRevisionQueue } from "@/lib/dashboard/spacedRepetition";
 import {
   buildDashboardNotifications,
   buildMikaRecommendations,
@@ -78,6 +80,8 @@ const EMPTY_DEVICE_STATE: StudentDeviceLearningState = {
   totalStudySeconds: 0,
   dailyGoalTopics: 1,
   dismissedNotificationIds: [],
+  mistakeBank: [],
+  reviewLogs: {},
 };
 
 interface DashboardCommandCenterProps {
@@ -178,6 +182,29 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
   const monthlyActivity = useMemo(
     () => buildMonthlyActivity(progress),
     [progress]
+  );
+
+  const spacedRevisionQueue = useMemo(
+    () =>
+      buildSpacedRevisionQueue({
+        progress,
+        subjects: initialData.subjects,
+        classNumber: enrolledClassNumber,
+        boardSlug,
+        reviewLogs: deviceState.reviewLogs,
+      }),
+    [
+      progress,
+      initialData.subjects,
+      enrolledClassNumber,
+      boardSlug,
+      deviceState.reviewLogs,
+    ]
+  );
+
+  const dueRevisionCount = useMemo(
+    () => spacedRevisionQueue.filter((item) => item.reviewState.status === "due").length,
+    [spacedRevisionQueue]
   );
 
   const continueTarget = useMemo(
@@ -304,6 +331,11 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
 
   function handleUpdateDailyGoal(n: number) {
     saveDailyGoalTopics(initialData.user.id, n);
+    setDeviceState(readDeviceLearningState(initialData.user.id));
+  }
+
+  function handleResolveMistake(mistakeId: string) {
+    resolveSavedMistake(initialData.user.id, mistakeId);
     setDeviceState(readDeviceLearningState(initialData.user.id));
   }
 
@@ -442,6 +474,34 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
 
           {activeSection === "overview" && (
             <>
+              {(dueRevisionCount > 0 || deviceState.mistakeBank.length > 0) && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-slate-900/90 to-cyan-500/10 px-5 py-3.5">
+                  <div className="text-xs">
+                    <p className="font-bold text-amber-200">
+                      Smart Revision Ready:{" "}
+                      {dueRevisionCount > 0
+                        ? `${dueRevisionCount} topic${dueRevisionCount === 1 ? "" : "s"} due for spaced review`
+                        : ""}
+                      {dueRevisionCount > 0 && deviceState.mistakeBank.length > 0
+                        ? " • "
+                        : ""}
+                      {deviceState.mistakeBank.length > 0
+                        ? `${deviceState.mistakeBank.length} saved mistake${deviceState.mistakeBank.length === 1 ? "" : "s"} to master`
+                        : ""}
+                    </p>
+                    <p className="mt-0.5 text-slate-400">
+                      Quick retrieval practice locks concepts into long-term exam memory.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection("practice")}
+                    className="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300"
+                  >
+                    Open Revision Center →
+                  </button>
+                </div>
+              )}
               <ContinueAndRecommendations
                 continueTarget={continueTarget}
                 recommendations={recommendations}
@@ -492,6 +552,7 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
               availableClassNumbers={initialData.availableClassNumbers}
               progress={progress}
               inProgressByTopic={deviceState.inProgressByTopic}
+              reviewLogs={deviceState.reviewLogs}
             />
           )}
 
@@ -510,6 +571,9 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
               subjects={initialData.subjects}
               subjectPerformance={subjectsPerformance}
               progress={progress}
+              spacedRevisionQueue={spacedRevisionQueue}
+              mistakeBank={deviceState.mistakeBank}
+              onResolveMistake={handleResolveMistake}
             />
           )}
 

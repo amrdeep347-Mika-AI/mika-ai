@@ -2,14 +2,19 @@
 
 import { useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
   CheckCircle2,
+  Lightbulb,
+  MessageCircle,
   RotateCcw,
   Sparkles,
   XCircle,
 } from "lucide-react";
+import type { CommonMistake } from "@/lib/ai/types";
+import type { QuizConfidenceLevel } from "@/lib/dashboard/spacedRepetition";
 
 export interface QuizItem {
   question: string;
@@ -20,25 +25,50 @@ export interface QuizItem {
 interface FuturisticQuizPanelProps {
   questions: QuizItem[];
   quizAnswers: Record<number, string>;
+  quizConfidence?: Record<number, QuizConfidenceLevel>;
+  commonMistakes?: CommonMistake[];
   understandingResult: boolean;
   allQuizAnswered: boolean;
+  explainLoading?: boolean;
   onSelectAnswer: (qIndex: number, option: string) => void;
+  onSelectConfidence?: (qIndex: number, level: QuizConfidenceLevel) => void;
+  onExplainMistake?: (params: {
+    question: string;
+    studentAnswer: string;
+    correctAnswer: string;
+    confidence?: QuizConfidenceLevel;
+  }) => void;
   onCheckAnswers: () => void;
   onRetryQuiz: () => void;
   onFinishTopic: () => void;
   onBackToLesson?: () => void;
 }
 
+const CONFIDENCE_OPTIONS: ReadonlyArray<{
+  value: QuizConfidenceLevel;
+  label: string;
+}> = [
+  { value: "unsure", label: "Not sure" },
+  { value: "somewhat", label: "Somewhat sure" },
+  { value: "confident", label: "Confident" },
+];
+
 /**
- * Interactive dark-glass quiz arena with question-by-question stepping, retry flow,
- * encouraging Mika feedback, and zero pre-attempt answer spoilers.
+ * Interactive dark-glass quiz arena with optional metacognitive confidence calibration,
+ * misconception-targeted "Explain Why" triggers, NCERT common-mistake reinforcement,
+ * and zero pre-attempt answer spoilers.
  */
 export function FuturisticQuizPanel({
   questions,
   quizAnswers,
+  quizConfidence = {},
+  commonMistakes = [],
   understandingResult,
   allQuizAnswered,
+  explainLoading = false,
   onSelectAnswer,
+  onSelectConfidence,
+  onExplainMistake,
   onCheckAnswers,
   onRetryQuiz,
   onFinishTopic,
@@ -67,10 +97,19 @@ export function FuturisticQuizPanel({
   const safeIdx = Math.min(activeQIndex, questions.length - 1);
   const currentQ = questions[safeIdx];
   const picked = quizAnswers[safeIdx] ?? null;
+  const pickedConfidence = quizConfidence[safeIdx];
 
   const correctCount = understandingResult
     ? questions.filter((q, i) => quizAnswers[i] === q.answer).length
     : 0;
+
+  const isCurrentRight = understandingResult && picked === currentQ.answer;
+  const isHighConfidenceMiss =
+    understandingResult &&
+    !isCurrentRight &&
+    pickedConfidence === "confident";
+  const isLuckyGuess =
+    understandingResult && isCurrentRight && pickedConfidence === "unsure";
 
   return (
     <div className="relative min-h-[440px] overflow-hidden rounded-3xl border border-cyan-300/20 bg-gradient-to-br from-[#081935]/95 via-[#071226]/95 to-[#0c1d3d]/95 p-5 text-left shadow-[0_0_50px_rgba(34,211,238,0.08)] backdrop-blur-2xl">
@@ -178,31 +217,120 @@ export function FuturisticQuizPanel({
           })}
         </div>
 
-        {/* Encouraging Post-Attempt Explanation */}
+        {/* Optional Confidence Check (Metacognitive Calibration) */}
+        {!understandingResult && onSelectConfidence && picked && (
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+            <span className="text-[11px] font-semibold text-slate-300">
+              How sure do you feel about this answer?
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {CONFIDENCE_OPTIONS.map((opt) => {
+                const active = pickedConfidence === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onSelectConfidence(safeIdx, opt.value)}
+                    className={`rounded-lg px-2.5 py-1 text-[10px] font-bold transition ${
+                      active
+                        ? "bg-cyan-400 text-slate-950"
+                        : "border border-white/10 bg-slate-900/80 text-slate-300 hover:border-cyan-300/40"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Diagnostic Post-Attempt Explanation & Ask Mika Misconception Repair */}
         {understandingResult && (
           <div
-            className={`mt-4 rounded-xl border px-3.5 py-2.5 text-xs ${
-              picked === currentQ.answer
+            aria-live="polite"
+            className={`mt-4 space-y-2.5 rounded-xl border px-3.5 py-3 text-xs ${
+              isCurrentRight
                 ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
-                : "border-amber-400/30 bg-amber-400/10 text-amber-100"
+                : isHighConfidenceMiss
+                  ? "border-rose-400/40 bg-rose-500/15 text-rose-100"
+                  : "border-amber-400/30 bg-amber-400/10 text-amber-100"
             }`}
           >
-            {picked === currentQ.answer ? (
+            {isCurrentRight ? (
               <p className="font-bold">
-                Spot on! Mika is cheering for you!
+                {isLuckyGuess
+                  ? "You got it right even though you felt unsure! Ask Mika for a quick recap so this sticks permanently."
+                  : "Spot on! Strong conceptual recall — Mika is cheering for you!"}
               </p>
             ) : (
-              <p>
-                Great effort! The right answer is{" "}
-                <span className="font-black text-cyan-200">
-                  {currentQ.answer}
-                </span>
-                . Keep going — every mistake makes your brain stronger!
-              </p>
+              <div className="space-y-1.5">
+                {isHighConfidenceMiss && (
+                  <p className="inline-flex items-center gap-1 rounded-md bg-rose-500/20 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-rose-200">
+                    <AlertTriangle size={11} />
+                    High-Confidence Trap Detected — Scheduled for Urgent Review
+                  </p>
+                )}
+                <p>
+                  You picked{" "}
+                  <span className="font-bold text-white">{picked}</span>, while the right answer is{" "}
+                  <span className="font-black text-cyan-200">
+                    {currentQ.answer}
+                  </span>
+                  . Let Mika walk you through why so you never get caught by this again!
+                </p>
+              </div>
+            )}
+
+            {onExplainMistake && picked && (!isCurrentRight || isLuckyGuess) && (
+              <button
+                type="button"
+                disabled={explainLoading}
+                onClick={() =>
+                  onExplainMistake({
+                    question: currentQ.question,
+                    studentAnswer: picked,
+                    correctAnswer: currentQ.answer,
+                    confidence: pickedConfidence,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-300/35 bg-cyan-400/15 px-3 py-1.5 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-400/25 disabled:opacity-50"
+              >
+                <MessageCircle size={12} />
+                {isCurrentRight
+                  ? "Ask Mika to reinforce why this is right"
+                  : "Explain why I missed this with Mika"}
+              </button>
             )}
           </div>
         )}
       </div>
+
+      {/* Automatic NCERT Misconception Repair Cards on <100% Quiz */}
+      {understandingResult &&
+        correctCount < questions.length &&
+        commonMistakes.length > 0 && (
+          <div className="mt-3.5 space-y-2 rounded-2xl border border-amber-300/25 bg-amber-400/[0.07] p-3.5 text-xs">
+            <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+              <Lightbulb size={12} />
+              Watch Out — Common NCERT Mistakes for This Topic
+            </p>
+            <div className="space-y-2">
+              {commonMistakes.slice(0, 2).map((m, idx) => (
+                <div
+                  key={m.id ?? idx}
+                  className="rounded-xl border border-white/10 bg-slate-950/60 p-2.5"
+                >
+                  <p className="font-bold text-amber-100">{m.mistake}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-300">{m.whyItIsWrong}</p>
+                  <p className="mt-1 text-[11px] font-semibold text-emerald-300">
+                    Right approach: {m.correctApproach}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
       {/* Navigation & Submit Controls */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
