@@ -436,6 +436,23 @@ async function testRouteAuthorizationAndOwnership() {
     assert.equal(validDemoLesson.status, 200);
     assert.equal(lessonGenCalls, 1);
 
+    const validClass12DemoLesson = await lessonRoute.POST(
+      new Request("http://localhost/api/lesson", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          classNumber: 12,
+          subject: "Physics",
+          chapter: "Electric Charges",
+          topic: "Coulomb Law",
+          demo: true,
+          topicKey: "math:ch1:topic-1",
+        }),
+      }) as never
+    );
+    assert.equal(validClass12DemoLesson.status, 200);
+    assert.equal(lessonGenCalls, 2);
+
     const unauthorizedTopicDemo = await lessonRoute.POST(
       new Request("http://localhost/api/lesson", {
         method: "POST",

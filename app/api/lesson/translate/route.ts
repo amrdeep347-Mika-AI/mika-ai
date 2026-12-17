@@ -79,7 +79,8 @@ export async function POST(request: NextRequest) {
 
       const isAuthorizedDemo =
         Boolean(data.demo) &&
-        (data.classNumber === 1 || data.classNumber === 6) &&
+        data.classNumber >= 1 &&
+        data.classNumber <= 12 &&
         Boolean(demoSession) &&
         Boolean(requestedDemoKey) &&
         demoSession!.topics.length <= MAX_DEMO_TOPICS &&

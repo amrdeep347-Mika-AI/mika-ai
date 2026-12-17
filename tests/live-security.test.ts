@@ -136,8 +136,8 @@ async function runLiveChecks() {
   });
   assert.equal(demoFourth.status, 403);
 
-  // 6. Demo cookie for Class 5 (non-Class 6) is rejected by /api/lesson with 401
-  const wrongClassDemo = await fetch(`${BASE_URL}/api/lesson`, {
+  // 6. Authorized Classes 1-12 demo works, while unauthorized topicKey or invalid class is rejected
+  const allowedClass5Demo = await fetch(`${BASE_URL}/api/lesson`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -152,7 +152,41 @@ async function runLiveChecks() {
       topicKey: "math:ch1:topic-1",
     }),
   });
-  assert.equal(wrongClassDemo.status, 401);
+  assert.equal(allowedClass5Demo.status, 200);
+
+  const unauthorizedTopicDemo = await fetch(`${BASE_URL}/api/lesson`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: cookieHeader,
+    },
+    body: JSON.stringify({
+      classNumber: 5,
+      subject: "Mathematics",
+      chapter: "Ch1",
+      topic: "Topic 4",
+      demo: true,
+      topicKey: "math:ch1:topic-4",
+    }),
+  });
+  assert.equal(unauthorizedTopicDemo.status, 401);
+
+  const invalidClassDemo = await fetch(`${BASE_URL}/api/lesson`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: cookieHeader,
+    },
+    body: JSON.stringify({
+      classNumber: 13,
+      subject: "Mathematics",
+      chapter: "Ch1",
+      topic: "Topic 1",
+      demo: true,
+      topicKey: "math:ch1:topic-1",
+    }),
+  });
+  assert.equal(invalidClassDemo.status, 400);
 
   console.log("ALL LIVE HTTP SECURITY CHECKS PASSED");
 }

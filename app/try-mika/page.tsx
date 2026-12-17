@@ -40,8 +40,8 @@ export default function TryMikaPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [selectedClass, setSelectedClass] = useState<number>(6);
-  const [liveClassNumbers] = useState<Set<number>>(
-    () => new Set([1, 6])
+  const [liveClassNumbers, setLiveClassNumbers] = useState<Set<number>>(
+    () => new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
   );
   const [subject, setSubject] = useState<Subject | null>(null);
   const [chapter, setChapter] = useState<Chapter | null>(null);
@@ -55,6 +55,27 @@ export default function TryMikaPage() {
   const [usedTopicIds, setUsedTopicIds] = useState<string[]>([]);
 
   useEffect(() => {
+    let active = true;
+
+    async function loadLiveClasses() {
+      const { data } = await supabase
+        .from("classes")
+        .select("class_number, subjects(id, is_active)");
+
+      if (!active || !Array.isArray(data)) return;
+      const liveSet = new Set<number>();
+      for (const cls of data) {
+        const hasSubjects = (cls.subjects ?? []).some(
+          (s: { id?: string; is_active?: boolean | null }) =>
+            Boolean(s.id) && s.is_active !== false
+        );
+        if (hasSubjects) liveSet.add(Number(cls.class_number));
+      }
+      if (liveSet.size > 0) setLiveClassNumbers(liveSet);
+    }
+
+    void loadLiveClasses();
+
     const timer = window.setTimeout(() => {
       setCompletedCount(Number(localStorage.getItem(DEMO_COUNT_KEY) ?? "0"));
       try {
@@ -64,7 +85,10 @@ export default function TryMikaPage() {
       }
     }, 0);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   async function chooseClass(classNum: number) {
@@ -302,7 +326,7 @@ export default function TryMikaPage() {
                 {step === 2 && (
                   <ChoiceStep
                     title="Which class are you in?"
-                    subtitle="Free preview includes CBSE Classes 1 & 6. Sign in anytime to unlock all Classes 1–12."
+                    subtitle="Choose any CBSE Class (1–12) to experience three free topic lessons before signing in."
                     icon={<GraduationCap className="text-cyan-300" />}
                   >
                     <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">

@@ -660,8 +660,27 @@ async function runTranslationAndApiRouteTests() {
     const unauthRes = await translatePost(unauthReq);
     assert.equal(unauthRes.status, 401);
 
-    // 4. Demo cookie for Class 12 (unauthorized demo class) still returns 401
+    // 4. Demo cookie mismatch returns 401; matching Class 12 demo cookie succeeds
     mockDemoTopics = ["physics:electric-charges-and-fields:coulombs-law"];
+    const demoMismatchReq = new NextRequest("http://localhost/api/lesson/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        classNumber: 12,
+        subject: "Physics",
+        chapter: "Electric Charges and Fields",
+        topic: "Electric Dipole",
+        subjectSlug: "physics",
+        chapterSlug: "electric-charges-and-fields",
+        topicSlug: "electric-dipole",
+        demo: true,
+        targetLanguage: "Hindi",
+        sourceLesson: englishLesson,
+      }),
+    });
+    const demoMismatchRes = await translatePost(demoMismatchReq);
+    assert.equal(demoMismatchRes.status, 401);
+
     const demo12Req = new NextRequest("http://localhost/api/lesson/translate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -679,7 +698,7 @@ async function runTranslationAndApiRouteTests() {
       }),
     });
     const demo12Res = await translatePost(demo12Req);
-    assert.equal(demo12Res.status, 401);
+    assert.equal(demo12Res.status, 200);
 
     // 5. Authorized Class 6 demo session succeeds without error and keeps step count
     mockDemoTopics = ["mathematics:patterns-in-mathematics:what-is-mathematics"];
