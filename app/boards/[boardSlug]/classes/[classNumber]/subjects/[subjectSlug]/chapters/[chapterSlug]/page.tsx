@@ -18,12 +18,18 @@ import { pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "@/lib/speech
 import {
   addRecordedStudySeconds,
   clearTopicCheckpoint,
+  getPreferredStrategies,
+  readDeviceLearningState,
+  recordConfidenceOutcomes,
   recordLessonCheckpoint,
   recordSavedMistakes,
+  recordStrategyOutcome,
   recordTopicSpacedReview,
 } from "@/lib/dashboard/learningTracker";
 import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
 import type { QuizConfidenceLevel } from "@/lib/dashboard/spacedRepetition";
+import { evaluateAdaptiveAdjustment } from "@/lib/intelligence/adaptiveEngine";
+import { resolvePrerequisitesForChapter } from "@/lib/intelligence/prerequisiteGraph";
 
 import {
   FuturisticHudBar,
@@ -283,6 +289,9 @@ export default function ChapterTopicsPage() {
   >({});
   const currentStepStrategyKey = `${lesson?.title ?? "lesson"}:${currentStep}`;
   const triedStrategies = triedStrategiesByStep[currentStepStrategyKey] ?? [];
+  const [consecutiveCorrectChecks, setConsecutiveCorrectChecks] = useState(0);
+  const [wrongChecksInSession, setWrongChecksInSession] = useState(0);
+  const [lastQuizAccuracyPct, setLastQuizAccuracyPct] = useState<number | null>(null);
   const [askSpeakingActive, setAskSpeakingActive] = useState(false);
   const [lipSyncDriver] = useState(() => new SpeechLipSyncDriver());
   const [failedVideoIds, setFailedVideoIds] = useState<Record<string, true>>({});
@@ -818,6 +827,46 @@ export default function ChapterTopicsPage() {
     });
   }, [classData, subjectData, chapter, selectedTopic]);
 
+  const chapterPrerequisites = useMemo(() => {
+    if (!classData || !subjectData || !chapter) return [];
+    return resolvePrerequisitesForChapter({
+      classNumber: classData.class_number,
+      subjectSlug: subjectData.slug,
+      chapterSlug: chapter.slug || chapter.id,
+      chapterName: chapter.name,
+      boardSlug: board?.slug || "cbse",
+    });
+  }, [classData, subjectData, chapter, board?.slug]);
+
+  const adaptiveDecision = useMemo(() => {
+    const devState =
+      typeof window !== "undefined"
+        ? readDeviceLearningState(activeStudentId)
+        : null;
+    const repeatedOnTopic = devState && selectedTopic
+      ? devState.mistakeBank
+          .filter((m) => m.topicSlug === selectedTopic.slug)
+          .reduce((max, m) => Math.max(max, m.timesMissed), 0)
+      : 0;
+    const preferredStrategies = devState ? getPreferredStrategies(devState) : [];
+
+    return evaluateAdaptiveAdjustment({
+      consecutiveCorrectChecks,
+      wrongChecksInSession,
+      confusionRequestsInStep: triedStrategies.length,
+      recentQuizAccuracyPct: lastQuizAccuracyPct,
+      repeatedMistakeCountOnTopic: repeatedOnTopic,
+      preferredStrategies,
+    });
+  }, [
+    activeStudentId,
+    selectedTopic,
+    consecutiveCorrectChecks,
+    wrongChecksInSession,
+    triedStrategies.length,
+    lastQuizAccuracyPct,
+  ]);
+
   // ======================================================
   // RESET CLASSROOM
   // ======================================================
@@ -877,6 +926,9 @@ export default function ChapterTopicsPage() {
     setMikaBanner(null);
     setAskMessages([]);
     setTriedStrategiesByStep({});
+    setConsecutiveCorrectChecks(0);
+    setWrongChecksInSession(0);
+    setLastQuizAccuracyPct(null);
     setAskError("");
     setAskInput("");
     setAskSpeakingActive(false);
@@ -2370,6 +2422,14 @@ export default function ChapterTopicsPage() {
     setAskMessages((prev) => [...prev, { role: "student", text: question }]);
 
     const topicKey = `${subjectData.slug}:${chapter.slug || chapter.id}:${selectedTopic.slug}`;
+    const devState =
+      typeof window !== "undefined"
+        ? readDeviceLearningState(activeStudentId)
+        : null;
+    const preferredStrategies = devState ? getPreferredStrategies(devState) : [];
+    const prerequisiteHints = chapterPrerequisites.map(
+      (p) => `Class ${p.classNumber} ${p.conceptLabel} (${p.chapterName}): ${p.pedagogicalBasis}`
+    );
 
     try {
       const res = await fetch("/api/chat", {
@@ -2386,6 +2446,9 @@ export default function ChapterTopicsPage() {
           topicKey: demoMode ? topicKey : undefined,
           strategy: options?.strategy,
           triedStrategies,
+          preferredStrategies: preferredStrategies.length > 0 ? preferredStrategies : undefined,
+          prerequisiteHints: prerequisiteHints.length > 0 ? prerequisiteHints : undefined,
+          recentAccuracyPct: lastQuizAccuracyPct ?? undefined,
           history: priorHistory,
           lessonContext: currentTeachingStep
             ? {
@@ -2417,6 +2480,7 @@ export default function ChapterTopicsPage() {
         strategyUsed?: TeachingStrategy;
         strategyLabel?: string;
         microCheck?: { question: string; hint?: string };
+        misconceptionAnalysis?: AskMikaChatMessage["misconceptionAnalysis"];
       };
       if (!res.ok) {
         setAskError(data.error || "Unable to reach Professor Mika right now.");
@@ -2444,8 +2508,10 @@ export default function ChapterTopicsPage() {
         {
           role: "mika",
           text: replyText,
+          strategyUsed: data.strategyUsed,
           strategyLabel: data.strategyLabel,
           microCheck: data.microCheck,
+          misconceptionAnalysis: data.misconceptionAnalysis,
         },
       ]);
 
@@ -2658,9 +2724,25 @@ export default function ChapterTopicsPage() {
 
     if (!demoMode && selectedTopic && chapter && subjectData && classData) {
       const accuracyPct = Math.round((score / total) * 100);
+      setLastQuizAccuracyPct(accuracyPct);
       const missedItems = activeQuizQuestions
         .map((q, idx) => ({ q, idx, ans: quizAnswers[idx] }))
         .filter((item) => item.ans && item.ans !== item.q.answer);
+
+      const calibratedOutcomes = activeQuizQuestions
+        .map((q, idx) => {
+          const conf = quizConfidence[idx];
+          const ans = quizAnswers[idx];
+          if (!conf || !ans) return null;
+          return { confidence: conf, correct: ans === q.answer };
+        })
+        .filter(
+          (item): item is { confidence: QuizConfidenceLevel; correct: boolean } =>
+            Boolean(item)
+        );
+      if (calibratedOutcomes.length > 0) {
+        recordConfidenceOutcomes(activeStudentId, calibratedOutcomes);
+      }
 
       const hadHighConfidenceMiss = missedItems.some(
         (item) => quizConfidence[item.idx] === "confident"
@@ -4195,6 +4277,7 @@ export default function ChapterTopicsPage() {
                                                   [currentStep]: true,
                                                 }));
                                                 if (opt === currentTeachingStep.correctAnswer) {
+                                                  setConsecutiveCorrectChecks((c) => c + 1);
                                                   awardExplorationXp(
                                                     5,
                                                     currentTeachingStep.celebration ||
@@ -4202,6 +4285,8 @@ export default function ChapterTopicsPage() {
                                                     `step-check-${selectedTopic?.id ?? "t"}-${currentStep}`
                                                   );
                                                 } else {
+                                                  setConsecutiveCorrectChecks(0);
+                                                  setWrongChecksInSession((w) => w + 1);
                                                   setMikaBanner(
                                                     language === "Hindi"
                                                       ? "कोई बात नहीं! नीचे दिए संकेत से दोबारा कोशिश करें या 'और सरल समझाएं' दबाएं।"
@@ -4267,6 +4352,24 @@ export default function ChapterTopicsPage() {
                                             </button>
                                           </div>
                                         )}
+
+                                      {adaptiveDecision.suggestPrerequisiteCheck &&
+                                        chapterPrerequisites.length > 0 && (
+                                          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-500/10 px-3 py-2 text-[11px] text-cyan-100">
+                                            <span className="font-bold">
+                                              Quick NCERT Foundation:
+                                            </span>
+                                            {chapterPrerequisites.slice(0, 2).map((p) => (
+                                              <Link
+                                                key={p.id}
+                                                href={p.href}
+                                                className="inline-flex items-center gap-1 rounded-md border border-cyan-300/35 bg-slate-950/70 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:border-cyan-300"
+                                              >
+                                                Class {p.classNumber}: {p.conceptLabel} →
+                                              </Link>
+                                            ))}
+                                          </div>
+                                        )}
                                     </div>
                                   )}
 
@@ -4302,6 +4405,16 @@ export default function ChapterTopicsPage() {
                                 !lessonComplete && (
                                   <PracticeLab
                                     lesson={lesson}
+                                    adaptiveDecision={adaptiveDecision}
+                                    prerequisites={chapterPrerequisites}
+                                    onPracticeResult={(correct) => {
+                                      if (correct) {
+                                        setConsecutiveCorrectChecks((c) => c + 1);
+                                      } else {
+                                        setConsecutiveCorrectChecks(0);
+                                        setWrongChecksInSession((w) => w + 1);
+                                      }
+                                    }}
                                     onGainXp={(amt, msg) =>
                                       awardExplorationXp(amt, msg)
                                     }
@@ -4726,6 +4839,14 @@ export default function ChapterTopicsPage() {
                       onSubmit={(e) => handleAskMikaSubmit(e)}
                       onQuickPrompt={(promptText, strategy) => {
                         void sendAskMikaPrompt(promptText, { strategy });
+                      }}
+                      onRateStrategy={(strategy, helpful) => {
+                        recordStrategyOutcome(activeStudentId, strategy, helpful);
+                        if (helpful) {
+                          setMikaBanner(
+                            "Got it! Mika will prioritize this explanation style for you."
+                          );
+                        }
                       }}
                       onTryAnotherWay={() => {
                         void sendAskMikaPrompt(

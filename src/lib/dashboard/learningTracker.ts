@@ -1,8 +1,24 @@
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
+import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
 import type {
   QuizConfidenceLevel,
   TopicReviewLogEntry,
 } from "./spacedRepetition";
+
+export interface StrategyFeedbackStats {
+  helpfulCount: number;
+  unhelpfulCount: number;
+  lastUsedAt: string;
+}
+
+export interface ConfidenceCalibrationSummary {
+  confidentCorrect: number;
+  confidentWrong: number;
+  unsureCorrect: number;
+  unsureWrong: number;
+  somewhatCorrect: number;
+  somewhatWrong: number;
+}
 
 export interface SavedMistakeItem {
   id: string;
@@ -47,7 +63,18 @@ export interface StudentDeviceLearningState {
   dismissedNotificationIds: string[];
   mistakeBank: SavedMistakeItem[];
   reviewLogs: Record<string, TopicReviewLogEntry>;
+  strategyStats: Partial<Record<TeachingStrategy, StrategyFeedbackStats>>;
+  confidenceCalibration: ConfidenceCalibrationSummary;
 }
+
+const DEFAULT_CALIBRATION: ConfidenceCalibrationSummary = {
+  confidentCorrect: 0,
+  confidentWrong: 0,
+  unsureCorrect: 0,
+  unsureWrong: 0,
+  somewhatCorrect: 0,
+  somewhatWrong: 0,
+};
 
 const DEFAULT_STATE: StudentDeviceLearningState = {
   lastSession: null,
@@ -57,6 +84,8 @@ const DEFAULT_STATE: StudentDeviceLearningState = {
   dismissedNotificationIds: [],
   mistakeBank: [],
   reviewLogs: {},
+  strategyStats: {},
+  confidenceCalibration: { ...DEFAULT_CALIBRATION },
 };
 
 function storageKey(userId: string): string {
@@ -105,6 +134,19 @@ export function readDeviceLearningState(userId: string): StudentDeviceLearningSt
         parsed.reviewLogs && typeof parsed.reviewLogs === "object"
           ? (parsed.reviewLogs as Record<string, TopicReviewLogEntry>)
           : {},
+      strategyStats:
+        parsed.strategyStats && typeof parsed.strategyStats === "object"
+          ? (parsed.strategyStats as Partial<
+              Record<TeachingStrategy, StrategyFeedbackStats>
+            >)
+          : {},
+      confidenceCalibration:
+        parsed.confidenceCalibration && typeof parsed.confidenceCalibration === "object"
+          ? {
+              ...DEFAULT_CALIBRATION,
+              ...parsed.confidenceCalibration,
+            }
+          : { ...DEFAULT_CALIBRATION },
     };
   } catch {
     return { ...DEFAULT_STATE };
@@ -246,6 +288,64 @@ export function recordTopicSpacedReview(
     lastAccuracyPct: Math.max(0, Math.min(100, Math.round(params.accuracyPct))),
     hadHighConfidenceMiss: Boolean(params.hadHighConfidenceMiss),
   };
+  writeDeviceLearningState(userId, state);
+}
+
+export function recordStrategyOutcome(
+  userId: string,
+  strategy: TeachingStrategy,
+  helpful: boolean
+): void {
+  const state = readDeviceLearningState(userId);
+  const prev = state.strategyStats[strategy] ?? {
+    helpfulCount: 0,
+    unhelpfulCount: 0,
+    lastUsedAt: "",
+  };
+  state.strategyStats[strategy] = {
+    helpfulCount: prev.helpfulCount + (helpful ? 1 : 0),
+    unhelpfulCount: prev.unhelpfulCount + (helpful ? 0 : 1),
+    lastUsedAt: new Date().toISOString(),
+  };
+  writeDeviceLearningState(userId, state);
+}
+
+export function getPreferredStrategies(
+  state: StudentDeviceLearningState
+): TeachingStrategy[] {
+  const entries = Object.entries(state.strategyStats ?? {}) as Array<
+    [TeachingStrategy, StrategyFeedbackStats | undefined]
+  >;
+  return entries
+    .filter(([, stats]) => Boolean(stats && stats.helpfulCount > stats.unhelpfulCount))
+    .sort((a, b) => {
+      const scoreA = (a[1]?.helpfulCount ?? 0) - (a[1]?.unhelpfulCount ?? 0);
+      const scoreB = (b[1]?.helpfulCount ?? 0) - (b[1]?.unhelpfulCount ?? 0);
+      return scoreB - scoreA;
+    })
+    .map(([strategy]) => strategy);
+}
+
+export function recordConfidenceOutcomes(
+  userId: string,
+  outcomes: Array<{ confidence: QuizConfidenceLevel; correct: boolean }>
+): void {
+  if (outcomes.length === 0) return;
+  const state = readDeviceLearningState(userId);
+  const cal = { ...DEFAULT_CALIBRATION, ...state.confidenceCalibration };
+  for (const o of outcomes) {
+    if (o.confidence === "confident") {
+      if (o.correct) cal.confidentCorrect += 1;
+      else cal.confidentWrong += 1;
+    } else if (o.confidence === "unsure") {
+      if (o.correct) cal.unsureCorrect += 1;
+      else cal.unsureWrong += 1;
+    } else {
+      if (o.correct) cal.somewhatCorrect += 1;
+      else cal.somewhatWrong += 1;
+    }
+  }
+  state.confidenceCalibration = cal;
   writeDeviceLearningState(userId, state);
 }
 

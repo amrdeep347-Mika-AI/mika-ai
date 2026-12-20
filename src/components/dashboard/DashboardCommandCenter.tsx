@@ -39,8 +39,11 @@ import {
   resolveContinueLearningTarget,
 } from "@/lib/dashboard/analytics";
 import type { StudentProfile } from "@/lib/db/students";
+import { buildStudentKnowledgeProfile } from "@/lib/intelligence/knowledgeProfile";
+import { buildNextBestLearningActivities } from "@/lib/intelligence/nextBestActivity";
 import { WelcomeCommandHero } from "./WelcomeCommandHero";
 import { ContinueAndRecommendations } from "./ContinueAndRecommendations";
+import { KnowledgeIntelligenceCard } from "./KnowledgeIntelligenceCard";
 import { LearningAnalyticsSection } from "./LearningAnalyticsSection";
 import { SubjectPerformanceGrid } from "./SubjectPerformanceGrid";
 import { CurriculumExplorerSection } from "./CurriculumExplorerSection";
@@ -82,6 +85,15 @@ const EMPTY_DEVICE_STATE: StudentDeviceLearningState = {
   dismissedNotificationIds: [],
   mistakeBank: [],
   reviewLogs: {},
+  strategyStats: {},
+  confidenceCalibration: {
+    confidentCorrect: 0,
+    confidentWrong: 0,
+    unsureCorrect: 0,
+    unsureWrong: 0,
+    somewhatCorrect: 0,
+    somewhatWrong: 0,
+  },
 };
 
 interface DashboardCommandCenterProps {
@@ -223,6 +235,28 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
       progress,
       deviceState,
     ]
+  );
+
+  const knowledgeProfile = useMemo(
+    () =>
+      buildStudentKnowledgeProfile({
+        classNumber: enrolledClassNumber,
+        boardSlug,
+        subjects: initialData.subjects,
+        progress,
+        deviceState,
+      }),
+    [enrolledClassNumber, boardSlug, initialData.subjects, progress, deviceState]
+  );
+
+  const nextBestActivities = useMemo(
+    () =>
+      buildNextBestLearningActivities({
+        profile: knowledgeProfile,
+        subjectsPerformance,
+        continueTarget,
+      }),
+    [knowledgeProfile, subjectsPerformance, continueTarget]
   );
 
   const recommendations = useMemo(
@@ -505,7 +539,13 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
               <ContinueAndRecommendations
                 continueTarget={continueTarget}
                 recommendations={recommendations}
+                nextBestActivities={nextBestActivities}
                 onExploreCurriculum={() => setActiveSection("curriculum")}
+                onOpenPracticeCenter={() => setActiveSection("practice")}
+              />
+              <KnowledgeIntelligenceCard
+                profile={knowledgeProfile}
+                onOpenPractice={() => setActiveSection("practice")}
               />
               <LearningAnalyticsSection
                 totalLessonsCompleted={progress.length}
@@ -538,7 +578,13 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
               <ContinueAndRecommendations
                 continueTarget={continueTarget}
                 recommendations={recommendations}
+                nextBestActivities={nextBestActivities}
                 onExploreCurriculum={() => setActiveSection("curriculum")}
+                onOpenPracticeCenter={() => setActiveSection("practice")}
+              />
+              <KnowledgeIntelligenceCard
+                profile={knowledgeProfile}
+                onOpenPractice={() => setActiveSection("practice")}
               />
               <RecentActivityFeed items={recentTimeline} maxItems={12} />
             </div>
@@ -589,23 +635,29 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
           )}
 
           {activeSection === "analytics" && (
-            <LearningAnalyticsSection
-              totalLessonsCompleted={progress.length}
-              uniqueTopicsStudied={uniqueTopicsStudied}
-              inProgressTopicsCount={inProgressTopicsCount}
-              totalQuizAttempts={quizRows.length}
-              averageQuizAccuracy={averageQuizAccuracy}
-              streakDays={streakDays}
-              bestStreakDays={bestStreakDays}
-              totalStudySeconds={deviceState.totalStudySeconds}
-              totalXp={totalXp}
-              totalCoins={totalCoins}
-              levelNumber={levelInfo.level}
-              levelTitle={levelInfo.title}
-              nextLevelXp={levelInfo.nextLevelXP}
-              weeklyActivity={weeklyActivity}
-              monthlyWeeklyBuckets={monthlyActivity.weeklyBuckets}
-            />
+            <div className="space-y-6">
+              <KnowledgeIntelligenceCard
+                profile={knowledgeProfile}
+                onOpenPractice={() => setActiveSection("practice")}
+              />
+              <LearningAnalyticsSection
+                totalLessonsCompleted={progress.length}
+                uniqueTopicsStudied={uniqueTopicsStudied}
+                inProgressTopicsCount={inProgressTopicsCount}
+                totalQuizAttempts={quizRows.length}
+                averageQuizAccuracy={averageQuizAccuracy}
+                streakDays={streakDays}
+                bestStreakDays={bestStreakDays}
+                totalStudySeconds={deviceState.totalStudySeconds}
+                totalXp={totalXp}
+                totalCoins={totalCoins}
+                levelNumber={levelInfo.level}
+                levelTitle={levelInfo.title}
+                nextLevelXp={levelInfo.nextLevelXP}
+                weeklyActivity={weeklyActivity}
+                monthlyWeeklyBuckets={monthlyActivity.weeklyBuckets}
+              />
+            </div>
           )}
 
           {activeSection === "profile" && (

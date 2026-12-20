@@ -8,6 +8,7 @@ import {
   pickNextTeachingStrategy,
   type TeachingStrategy,
 } from "@/lib/ai/adaptiveTutor";
+import { analyzeStudentMistake } from "@/lib/intelligence/adaptiveEngine";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import {
   MAX_DEMO_TOPICS,
@@ -25,7 +26,7 @@ import {
 
 export const maxDuration = 60;
 
-const MAX_CHAT_BODY_BYTES = 24 * 1024;
+const MAX_CHAT_BODY_BYTES = 28 * 1024;
 
 const teachingStrategySchema = z.enum([
   "visual_analogy",
@@ -33,6 +34,10 @@ const teachingStrategySchema = z.enum([
   "real_life_story",
   "simpler_breakdown",
   "guided_check",
+  "step_by_step",
+  "guided_practice",
+  "worked_example",
+  "conceptual_comparison",
 ]);
 
 const chatRequestSchema = z
@@ -46,7 +51,10 @@ const chatRequestSchema = z
     demo: z.boolean().optional(),
     topicKey: z.string().trim().min(1).max(300).optional(),
     strategy: teachingStrategySchema.optional(),
-    triedStrategies: z.array(teachingStrategySchema).max(10).optional(),
+    triedStrategies: z.array(teachingStrategySchema).max(12).optional(),
+    preferredStrategies: z.array(teachingStrategySchema).max(9).optional(),
+    prerequisiteHints: z.array(z.string().max(200)).max(5).optional(),
+    recentAccuracyPct: z.number().min(0).max(100).optional(),
     history: z
       .array(
         z.object({
@@ -79,7 +87,9 @@ const chatRequestSchema = z
         question: z.string().max(500),
         studentAnswer: z.string().max(300),
         correctAnswer: z.string().max(300),
+        studentReasoning: z.string().max(500).optional(),
         confidence: z.enum(["unsure", "somewhat", "confident"]).optional(),
+        timesMissed: z.number().int().min(1).max(20).optional(),
       })
       .optional(),
   })
@@ -119,6 +129,7 @@ export async function POST(request: NextRequest) {
     strategy: TeachingStrategy;
     lessonContext?: z.infer<typeof chatRequestSchema>["lessonContext"];
     misconceptionContext?: z.infer<typeof chatRequestSchema>["misconceptionContext"];
+    misconceptionDiagnostic?: ReturnType<typeof analyzeStudentMistake> | null;
   } | null = null;
 
   try {
@@ -132,7 +143,6 @@ export async function POST(request: NextRequest) {
 
     const parsed = chatRequestSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
-      // Preserve auth-first 401 when unauthenticated caller sends invalid/minimal payload
       const { user: preAuthUser } = await getAuthenticatedUser(request);
       if (!preAuthUser) {
         return NextResponse.json(
@@ -216,7 +226,11 @@ export async function POST(request: NextRequest) {
           question: sanitizePromptInput(data.misconceptionContext.question),
           studentAnswer: sanitizePromptInput(data.misconceptionContext.studentAnswer),
           correctAnswer: sanitizePromptInput(data.misconceptionContext.correctAnswer),
+          studentReasoning: data.misconceptionContext.studentReasoning
+            ? sanitizePromptInput(data.misconceptionContext.studentReasoning)
+            : undefined,
           confidence: data.misconceptionContext.confidence,
+          timesMissed: data.misconceptionContext.timesMissed,
         }
       : undefined;
 
@@ -225,9 +239,29 @@ export async function POST(request: NextRequest) {
       text: sanitizePromptInput(h.text),
     }));
 
+    const sanitizedPrereqs = data.prerequisiteHints?.map(sanitizePromptInput);
+
+    // Run evidence-based misconception analysis whenever diagnosing a wrong answer
+    const misconceptionDiagnostic = sanitizedMisconception
+      ? analyzeStudentMistake({
+          question: sanitizedMisconception.question,
+          studentAnswer: sanitizedMisconception.studentAnswer,
+          correctAnswer: sanitizedMisconception.correctAnswer,
+          studentReasoning: sanitizedMisconception.studentReasoning,
+          confidence: sanitizedMisconception.confidence,
+          timesMissed: sanitizedMisconception.timesMissed,
+          recentAccuracyPct: data.recentAccuracyPct ?? null,
+          commonMistakes: sanitizedLessonContext?.commonMistakes?.map((m, idx) => ({
+            id: `cm-${idx}`,
+            ...m,
+          })),
+        })
+      : null;
+
     const selectedStrategy = pickNextTeachingStrategy({
       requestedStrategy: data.strategy,
       triedStrategies: data.triedStrategies,
+      preferredStrategies: data.preferredStrategies,
       question,
       hasMisconception: Boolean(sanitizedMisconception),
     });
@@ -239,6 +273,7 @@ export async function POST(request: NextRequest) {
       strategy: selectedStrategy,
       lessonContext: sanitizedLessonContext,
       misconceptionContext: sanitizedMisconception,
+      misconceptionDiagnostic,
     };
 
     const prompt = buildAdaptiveTutorPrompt({
@@ -252,6 +287,8 @@ export async function POST(request: NextRequest) {
       triedStrategies: data.triedStrategies,
       lessonContext: sanitizedLessonContext,
       misconceptionContext: sanitizedMisconception,
+      misconceptionDiagnostic,
+      prerequisiteHints: sanitizedPrereqs,
       history: sanitizedHistory,
     });
 
@@ -268,6 +305,16 @@ export async function POST(request: NextRequest) {
       ...validated,
       strategyUsed: selectedStrategy,
       strategyLabel: getStrategyLabel(selectedStrategy, language),
+      misconceptionAnalysis: misconceptionDiagnostic
+        ? {
+            classification: misconceptionDiagnostic.classification,
+            evidenceConfidence: misconceptionDiagnostic.evidenceConfidence,
+            likelyGap: misconceptionDiagnostic.likelyGap,
+            shouldAskDiagnosticQuestion:
+              misconceptionDiagnostic.shouldAskDiagnosticQuestion,
+            diagnosticPrompt: misconceptionDiagnostic.diagnosticPrompt,
+          }
+        : undefined,
     });
   } catch (error) {
     console.error(
@@ -276,8 +323,21 @@ export async function POST(request: NextRequest) {
     );
 
     if (fallbackParams) {
+      const fb = buildDeterministicTutorFallback(fallbackParams);
+      const diag = fallbackParams.misconceptionDiagnostic;
       return NextResponse.json(
-        buildDeterministicTutorFallback(fallbackParams),
+        {
+          ...fb,
+          misconceptionAnalysis: diag
+            ? {
+                classification: diag.classification,
+                evidenceConfidence: diag.evidenceConfidence,
+                likelyGap: diag.likelyGap,
+                shouldAskDiagnosticQuestion: diag.shouldAskDiagnosticQuestion,
+                diagnosticPrompt: diag.diagnosticPrompt,
+              }
+            : undefined,
+        },
         { status: 200 }
       );
     }

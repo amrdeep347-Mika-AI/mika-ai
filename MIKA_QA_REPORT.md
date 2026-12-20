@@ -63,4 +63,80 @@ Executed against the local production `next start` server (`127.0.0.1:3109`):
 ---
 
 ## 5. Overall Verdict
-**LOCAL QA VERDICT: PASS — READY FOR FOUNDER REVIEW & DEPLOYMENT APPROVAL**
+**WAVE 1 LOCAL QA VERDICT: PASS (Deployed in commit `28f55a0`)**
+
+---
+
+# Wave 2 — Independent QA & Verification Report
+
+**Date:** 2026-12-20  
+**Environment:** Local production build (`next build --webpack` + `next start` on `127.0.0.1:3111`, Next.js 16.3.1)  
+**Production Safety Confirmation:** Zero production SQL writes, zero schema migrations, `BILLING_ENABLED=false`, zero paid APIs introduced, and **NOT committed or deployed to production** pending founder approval.
+
+---
+
+## 1. Wave 2 Automated Code Quality & Build Gates
+
+| Gate | Command | Result | Details |
+|---|---|---|---|
+| **ESLint** | `npm run lint` | **PASS** | `0` errors, `0` warnings (including React 19 Compiler checks) |
+| **TypeScript** | `npx tsc --noEmit` | **PASS** | `0` type errors |
+| **Production Build** | `npm run build` | **PASS** | Compiled cleanly; 34 static + dynamic routes generated |
+
+---
+
+## 2. Wave 2 Automated Test Suite Results (14 / 14 PASS)
+
+All 14 test suites in `tests/*.test.ts` passed sequentially after the final code edit (`exit code 0`):
+
+1. `tests/adaptive-tutor-and-spaced-rep.test.ts` — **PASS**
+2. `tests/animation-and-simulation.test.ts` — **PASS**
+3. `tests/avatar-teacher.test.ts` — **PASS**
+4. `tests/curriculum-integrity.test.ts` — **PASS**
+5. `tests/dashboard-command-center.test.ts` — **PASS**
+6. `tests/futuristic-classroom.test.ts` — **PASS**
+7. `tests/intelligent-board.test.ts` — **PASS**
+8. `tests/lesson-cache.test.ts` — **PASS**
+9. `tests/lesson-quality-and-switch.test.ts` — **PASS**
+10. `tests/live-security.test.ts` — **PASS**
+11. `tests/progress-auth.test.ts` — **PASS**
+12. `tests/security.test.ts` — **PASS**
+13. `tests/startup-qa.test.ts` — **PASS**
+14. `tests/wave2-learning-intelligence.test.ts` — **PASS** *(new: 4-state mastery evidence rules, adaptive Scaffold/Balanced/Challenge triggers, uncertainty-preserving misconception analyzer, NCERT prerequisite graph & gap detection, full student knowledge profile + honest 0-progress empty state, 7-action Next Best Activity ranking, 9-strategy non-repeating rotation + learned strategy preference, and `/api/chat` Wave 2 contract)*
+
+### Defects Caught & Fixed During Wave 2 Verification
+1. **Declaration Order (`DashboardCommandCenter.tsx`):** `nextBestActivities` referenced `continueTarget` before its `useMemo` declaration (`TS2448` + React Compiler error) — reordered cleanly.
+2. **Narrowed Type Comparison (`adaptiveEngine.ts`):** Removed redundant `input.confidence !== "confident"` check already narrowed by Case A (`TS2367`).
+3. **Practice Question State-Swap Bug (`WorkedExamplesAndPractice.tsx`):** Caught during visual Chrome QA inspection — when Adaptive Pace re-ordered practice questions (`Balanced` → `Scaffold`), `answers`, `checked`, and `hintsShown` were previously keyed by array index `idx`. Refactored to stable `q.id || q.question` keys and re-verified across build, 14/14 test suites, and Chrome QA.
+4. **Server-Only Guard Test Cleanup (`tests/wave2-learning-intelligence.test.ts`):** Mock browser `window` was cleared before importing server-only `/api/chat`, confirming `demoSession.ts` server-only enforcement works as intended.
+
+---
+
+## 3. Wave 2 Interactive Headless Chrome QA Verification
+
+Executed against the local production `next start` server (`127.0.0.1:3111`):
+
+| Check | Viewport | Result | Evidence |
+|---|---|---|---|
+| **Auth Gate (`GET /dashboard`)** | HTTP | **PASS** | Unauthenticated `307` redirect → `/login?redirect=%2Fdashboard` |
+| **Auth Gate (`POST /api/chat`)** | HTTP | **PASS** | Unauthenticated `401` rejection preserved |
+| **Wave 2 Ask Mika (9 Strategies & Chips)** | `1280×900` | **PASS** | Verified `"ASK MIKA — ADAPTIVE AI TUTOR"`, `"Still confused? Try another way"`, and all 6 quick strategy chips (`Visual analogy`, `Worked example`, `Compare concepts`, `Real-life example`, `Simpler micro-steps`, `Samjhao simple Hindi mein`), zero overflow |
+| **Practice Lab Adaptive Pace + Dynamic Re-Ordering + NCERT Prerequisites** | `1280×900` | **PASS** | Started in `Adaptive Pace: Balanced Practice`; after 2 incorrect checks, transitioned to `ADAPTIVE PACE: SCAFFOLD MODE (STEP-BY-STEP SUPPORT)`, moved `EASY` question to #1 while preserving each question's own selected answer/feedback via `qKey`, and surfaced clickable NCERT foundation links (`Class 5: Early Fractions & Equal Parts` → `/boards/cbse/classes/5/subjects/mathematics/chapters/fractions-2`, `Class 4: Sharing and Measuring Equal Groups` → `/boards/cbse/classes/4/subjects/mathematics/chapters/sharing-and-measuring-5`) |
+| **Mobile Classroom & Scaffold UI** | `375×812` | **PASS** | Clean vertical stacking, readable prerequisite pills, `scrollWidth <= innerWidth: true` |
+| **Runtime Console & Exception Hygiene** | All viewports | **PASS** | `Console errors: 0`, `Uncaught exceptions: 0` |
+
+### Wave 2 Visual Screenshots Inspected
+- `qa-wave2-classroom-adaptive-1280.png` (Interactive Fraction Bar, Quick Check, and 6-chip Adaptive Ask Mika tutor)
+- `qa-wave2-practice-prereq-1280.png` (Scaffold Mode banner, clickable Class 4 & Class 5 NCERT prerequisite links, and dynamically re-ordered `EASY → MEDIUM → HARD` questions with intact answers)
+- `qa-wave2-mobile-375.png` (375px mobile viewport showing Scaffold Mode banner, foundation links, and practice cards with zero overflow)
+
+---
+
+## 4. Remaining Wave 2 Limitations & Honest Boundaries
+- **Per-Device Persistence for Strategy Feedback & Confidence Calibration:** Because production Supabase schema changes require explicit owner approval, `strategyStats`, `confidenceCalibration`, `mistakeBank`, and `reviewLogs` persist per-user in isolated browser `localStorage` (`mika_learning_tracker_v1_<safeUserId>`), while lesson scores, completions, and XP persist server-side in Supabase `student_progress` under strict RLS. Cross-device Supabase sync tables can be added in an owner-approved migration later.
+- **Curated NCERT Prerequisite Coverage:** `src/lib/intelligence/prerequisiteGraph.ts` currently covers high-impact verified NCERT conceptual chains (Mathematics Classes 6–12, Science Class 10, Physics Class 12, Chemistry Class 12) and safely returns an empty list rather than guessing for unmapped chapters.
+
+---
+
+## 5. Overall Wave 2 Verdict
+**WAVE 2 LOCAL QA VERDICT: PASS — READY FOR FOUNDER REVIEW & DEPLOYMENT APPROVAL**

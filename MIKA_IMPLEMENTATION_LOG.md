@@ -78,3 +78,107 @@
 ### Solution Implemented
 - Updated `src/components/home/Navbar.tsx`: Converted navbar logo heading from `<h1>` to `<span>`, restoring a single semantic `<h1>` (`Meet Professor Mika`) on the homepage.
 - Updated `app/boards/[boardSlug]/classes/[classNumber]/subjects/[subjectSlug]/chapters/[chapterSlug]/page.tsx`: Added safe non-input keyboard shortcuts (`Alt+←` previous step, `Alt+→` next step, `Alt+P` pause/resume) that strictly ignore focus inside inputs/textareas/selects.
+
+---
+
+# Wave 2 — Advanced Personalised Learning Intelligence
+
+**Date:** 2026-12-20  
+**Baseline Commit:** `28f55a0` (`main`, Wave 1 live)  
+**Architecture Plan:** `docs/WAVE2_IMPLEMENTATION_PLAN.md`  
+**Scope:** Wave 2 (`W2-01` through `W2-06`) — Local verified build; zero production DB migrations or deployment executed yet pending founder approval.
+
+---
+
+## W2-01 — Evidence-Based Student Knowledge Profile (4-State Mastery)
+
+### Problem & Evidence
+- Wave 1 improved mastery labels visually, but completion alone still lacked a unified structured student knowledge profile tracking understood concepts, weak concepts, repeated mistakes, revision requirements, confidence calibration, and prerequisite gaps.
+
+### Solution Implemented
+- Created `src/lib/intelligence/knowledgeProfile.ts`:
+  - Implemented strict 4-state mastery classification (`classifyConceptMastery`):
+    - `attempted`: opened or started, not yet completed.
+    - `completed_unverified`: lesson marked complete with no passing assessment evidence (`score === null` or `< 60%`) or unresolved repeated mistakes — **completing a lesson alone NEVER earns `mastered`**.
+    - `demonstrated_understanding`: verified passing assessment evidence (`score >= 60%`, or `>= 80%` on a single review with no unresolved high-confidence traps).
+    - `mastered`: strong assessment performance (`score >= 85%`) reinforced across independent retention evidence (`reviewCount >= 2` or `>= 90%` clean pass with zero unresolved mistakes and zero high-confidence traps).
+  - Implemented `buildStudentKnowledgeProfile()` combining real `student_progress` rows (RLS-scoped) and per-user isolated `deviceState` (`mistakeBank`, `reviewLogs`, `strategyStats`, `confidenceCalibration`) into a unified profile without fabricating metrics (0-progress students receive honest empty states).
+- Created `src/components/dashboard/KnowledgeIntelligenceCard.tsx` and integrated it into `DashboardCommandCenter.tsx` (`Overview`, `My Learning`, and `Learning Analytics` tabs).
+
+---
+
+## W2-02 — Transparent Adaptive Learning Engine & Practice Lab Re-Ordering
+
+### Problem & Evidence
+- `PracticeLab` previously presented questions in static order regardless of whether the student was excelling or struggling, with no transparent explanation of pacing changes.
+
+### Solution Implemented
+- Created `src/lib/intelligence/adaptiveEngine.ts`:
+  - Implemented `evaluateAdaptiveAdjustment()` producing deterministic, transparent `AdaptiveAdjustmentDecision` (`mode: "challenge" | "standard" | "scaffold"`, `recommendedPracticeDifficulty`, `reduceRepetition`, `suggestPrerequisiteCheck`, `evidenceReason`).
+  - Rules:
+    - Excelling (`consecutiveCorrect >= 3` or recent quiz accuracy `>= 90%` with zero unresolved mistakes) → `challenge` mode (harder exercises first, reduced repetition).
+    - Struggling (`wrongChecksInSession >= 2`, or accuracy `< 60%`, or unresolved topic mistakes) → `scaffold` mode (easier guided steps first, visual micro-steps, and NCERT prerequisite foundation check).
+    - Default → `standard` balanced NCERT progression.
+- Upgraded `src/components/classroom/futuristic/WorkedExamplesAndPractice.tsx` (`PracticeLab`) and `chapters/[chapterSlug]/page.tsx`:
+  - Dynamically orders practice questions by `adaptiveDecision.recommendedPracticeDifficulty` while preserving per-question answer/check/hint state via stable keys (`q.id || q.question`).
+  - Displays transparent Adaptive Pace banner with exact evidence reason and clickable NCERT prerequisite refresher links when `suggestPrerequisiteCheck` activates.
+
+---
+
+## W2-03 — Uncertainty-Preserving Misconception Detection
+
+### Problem & Evidence
+- Generic AI tutoring responses risk fabricating student thought processes when the student only selected a wrong option without explaining their reasoning.
+
+### Solution Implemented
+- Added `analyzeStudentMistake()` in `src/lib/intelligence/adaptiveEngine.ts`:
+  - Explicitly classifies mistakes into:
+    - `likely_conceptual_misconception` (lexical overlap with known NCERT `commonMistakes`, repeated `timesMissed >= 2`, high-confidence error, or stated reasoning divergence).
+    - `possible_careless_slip` (isolated single miss by a high-accuracy student without confident trap — still marked uncertain with a diagnostic check).
+    - `insufficient_evidence` (single wrong choice with no reasoning provided — explicitly preserves uncertainty and prompts a diagnostic question like *"How did you arrive at X?"* instead of guessing).
+- Wired `analyzeStudentMistake()` into `app/api/chat/route.ts` (returned as `misconceptionAnalysis`) and surfaced an honest uncertainty diagnostic banner in `FuturisticAskMika.tsx`.
+
+---
+
+## W2-04 — 9-Strategy Intelligent Teaching Engine & Preferred Strategy Memory
+
+### Problem & Evidence
+- Wave 1 supported 5 strategies without remembering which teaching style actually helped a given student click with a concept.
+
+### Solution Implemented
+- Expanded `src/lib/ai/adaptiveTutor.ts` from 5 to 9 distinct NCERT-aligned strategies (`visual_analogy`, `diagram_model`, `real_life_story`, `simpler_breakdown`, `guided_check`, `step_by_step`, `guided_practice`, `worked_example`, `conceptual_comparison`), preserving Wave 1 IDs and default first-3 order for full backward compatibility.
+- Extended `src/lib/dashboard/learningTracker.ts` with per-user `strategyStats`, `recordStrategyOutcome()`, `getPreferredStrategies()`, `confidenceCalibration`, and `recordConfidenceOutcomes()`.
+- Upgraded `FuturisticAskMika.tsx` with 6 quick strategy chips, `(n/9)` non-repeating escalation counter, and inline **"Helped"** / **"Still unclear"** feedback buttons (auto-escalating to an untried strategy when `"Still unclear"` is clicked).
+- Surfaced **"What Helps You Learn Best"** strategy effectiveness pills and **Confidence Calibration** metrics inside `KnowledgeIntelligenceCard.tsx`.
+
+---
+
+## W2-05 — Maintainable NCERT Classes 1–12 Prerequisite Intelligence
+
+### Problem & Evidence
+- Struggling students in higher classes (e.g., Class 8 Algebra, Class 6 Fractions, Class 12 Current Electricity) had no structured bridge back to verified earlier NCERT foundations.
+
+### Solution Implemented
+- Created `src/lib/intelligence/prerequisiteGraph.ts`:
+  - Curated educationally grounded prerequisite dependency links anchored strictly to verified NCERT/Supabase chapter slugs across Classes 1–12 (covering Math Classes 6–12, Science Class 10, Physics Class 12, Chemistry Class 12).
+  - Implemented `resolvePrerequisitesForChapter()` and `detectPrerequisiteGaps()`.
+- Surfaced clickable NCERT Prerequisite Refresher pills in:
+  - Classroom Quick Check feedback when struggling.
+  - Classroom `PracticeLab` Adaptive Pace banner in `Scaffold Mode`.
+  - Student Dashboard `KnowledgeIntelligenceCard` (`NCERT Prerequisite Intelligence`).
+
+---
+
+## W2-06 — Explainable Next Best Learning Activity Engine
+
+### Problem & Evidence
+- Students needed a clear, evidence-backed priority queue answering *"What should I do next, and why?"* rather than generic topic links.
+
+### Solution Implemented
+- Created `src/lib/intelligence/nextBestActivity.ts`:
+  - Implemented `buildNextBestLearningActivities()` prioritizing all 7 actionable study activities (`review_misconception`, `complete_prerequisite`, `revise_earlier_concept`, `practice_weak_area`, `take_mastery_assessment`, `attempt_harder_exercise`, `continue_next_concept`), each paired with a plain-English `explanation` and structured `evidenceSignals[]`.
+- Integrated ranked Next Best Activity cards into `src/components/dashboard/ContinueAndRecommendations.tsx` and `DashboardCommandCenter.tsx`.
+
+### Before vs After (Wave 1 → Wave 2)
+- **Before (Wave 1):** 5 teaching strategies without preference learning, static practice ordering, binary misconception prompts without uncertainty classification, no cross-class NCERT prerequisite graph, and basic recommendation cards.
+- **After (Wave 2):** 4-state evidence-based Knowledge Profile, 9-strategy teaching engine that remembers what works per student, uncertainty-preserving misconception analyzer, dynamic Scaffold/Balanced/Challenge practice pacing with stable question keys, verified NCERT Classes 1–12 prerequisite bridging, and explainable 7-action Next Best Learning Activity ranking.

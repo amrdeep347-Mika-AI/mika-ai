@@ -13,6 +13,9 @@ import {
 } from "lucide-react";
 import type { Lesson } from "@/lib/ai/types";
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
+import type { AdaptiveAdjustmentDecision } from "@/lib/intelligence/adaptiveEngine";
+import type { PrerequisiteLink } from "@/lib/intelligence/prerequisiteGraph";
+import Link from "next/link";
 import { compileExampleToVisualScene } from "@/lib/whiteboard/lessonVisualCompiler";
 import { IntelligentTeachingBoard } from "./IntelligentTeachingBoard";
 
@@ -251,28 +254,48 @@ export function WorkedExamplesLab({
 
 interface PracticeLabProps {
   lesson: Lesson;
+  adaptiveDecision?: AdaptiveAdjustmentDecision | null;
+  prerequisites?: PrerequisiteLink[];
   onGainXp?: (amount: number, reason: string) => void;
+  onPracticeResult?: (correct: boolean) => void;
   onBackToConcept?: () => void;
   onGoToQuiz?: () => void;
 }
 
 /**
- * Interactive guided practice questions with optional hints and encouraging feedback
+ * Interactive guided practice questions with adaptive difficulty ordering,
+ * optional prerequisite refresher links, hints, and encouraging feedback
  * (never reveals the answer before the student attempts).
  */
 export function PracticeLab({
   lesson,
+  adaptiveDecision,
+  prerequisites = [],
   onGainXp,
+  onPracticeResult,
   onBackToConcept,
   onGoToQuiz,
 }: PracticeLabProps) {
-  const questions = (lesson.practice ?? []).length > 0
-    ? lesson.practice
-    : lesson.masteryCheck ?? [];
+  const questions = useMemo(() => {
+    const rawQuestions =
+      (lesson.practice ?? []).length > 0
+        ? lesson.practice
+        : lesson.masteryCheck ?? [];
+    if (!adaptiveDecision) return rawQuestions;
+    const rankByMode: Record<"easy" | "medium" | "hard", Record<string, number>> = {
+      easy: { easy: 0, medium: 1, hard: 2 },
+      medium: { medium: 0, easy: 1, hard: 2 },
+      hard: { hard: 0, medium: 1, easy: 2 },
+    };
+    const weights = rankByMode[adaptiveDecision.recommendedPracticeDifficulty];
+    return [...rawQuestions].sort(
+      (a, b) => (weights[a.difficulty] ?? 1) - (weights[b.difficulty] ?? 1)
+    );
+  }, [lesson.practice, lesson.masteryCheck, adaptiveDecision]);
 
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [checked, setChecked] = useState<Record<number, boolean>>({});
-  const [hintsShown, setHintsShown] = useState<Record<number, boolean>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [hintsShown, setHintsShown] = useState<Record<string, boolean>>({});
 
   return (
     <div className="space-y-4 rounded-3xl border border-white/15 bg-[#091830]/80 p-5 text-left backdrop-blur-2xl">
@@ -308,16 +331,60 @@ export function PracticeLab({
         </div>
       </div>
 
+      {adaptiveDecision && (
+        <div
+          className={`rounded-2xl border px-4 py-3 text-xs ${
+            adaptiveDecision.mode === "challenge"
+              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
+              : adaptiveDecision.mode === "scaffold"
+                ? "border-amber-400/30 bg-amber-400/10 text-amber-100"
+                : "border-cyan-400/20 bg-cyan-400/[0.06] text-cyan-100"
+          }`}
+        >
+          <p className="text-[10px] font-black uppercase tracking-wider">
+            Adaptive Pace:{" "}
+            {adaptiveDecision.mode === "challenge"
+              ? "Challenge Mode (Harder First)"
+              : adaptiveDecision.mode === "scaffold"
+                ? "Scaffold Mode (Step-by-Step Support)"
+                : "Balanced Practice"}
+          </p>
+          <p className="mt-1 text-[11px] opacity-90">
+            {adaptiveDecision.evidenceReason}
+          </p>
+          {adaptiveDecision.suggestPrerequisiteCheck && prerequisites.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-bold uppercase text-amber-200">
+                Refresh foundation:
+              </span>
+              {prerequisites.slice(0, 2).map((p) => (
+                <Link
+                  key={p.id}
+                  href={p.href}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300/35 bg-slate-950/70 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:border-cyan-300"
+                >
+                  <span>
+                    Class {p.classNumber}: {p.conceptLabel}
+                  </span>
+                  <ArrowRight size={11} />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {questions.slice(0, 4).map((q, idx) => {
-        const userAns = (answers[idx] ?? "").trim();
-        const isChecked = Boolean(checked[idx]);
+        const qKey = q.id || q.question;
+        const userAns = (answers[qKey] ?? "").trim();
+        const isChecked = Boolean(checked[qKey]);
         const isCorrect =
           isChecked &&
           userAns.toLowerCase() === q.correctAnswer.trim().toLowerCase();
 
         return (
           <div
-            key={q.id ?? idx}
+            key={qKey}
             className="space-y-3 rounded-2xl border border-white/10 bg-slate-950/60 p-4"
           >
             <div className="flex items-start justify-between gap-2">
@@ -332,14 +399,14 @@ export function PracticeLab({
             {q.options && q.options.length > 0 ? (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {q.options.map((opt) => {
-                  const picked = answers[idx] === opt;
+                  const picked = answers[qKey] === opt;
                   return (
                     <button
                       key={opt}
                       type="button"
                       disabled={isChecked && isCorrect}
                       onClick={() =>
-                        setAnswers((prev) => ({ ...prev, [idx]: opt }))
+                        setAnswers((prev) => ({ ...prev, [qKey]: opt }))
                       }
                       className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
                         picked
@@ -355,9 +422,9 @@ export function PracticeLab({
             ) : (
               <input
                 type="text"
-                value={answers[idx] ?? ""}
+                value={answers[qKey] ?? ""}
                 onChange={(e) =>
-                  setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
+                  setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))
                 }
                 placeholder="Type your answer..."
                 className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
@@ -365,11 +432,11 @@ export function PracticeLab({
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              {q.hint && !hintsShown[idx] && (
+              {q.hint && !hintsShown[qKey] && (
                 <button
                   type="button"
                   onClick={() =>
-                    setHintsShown((prev) => ({ ...prev, [idx]: true }))
+                    setHintsShown((prev) => ({ ...prev, [qKey]: true }))
                   }
                   className="inline-flex items-center gap-1 rounded-lg border border-amber-300/25 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400/20"
                 >
@@ -382,11 +449,12 @@ export function PracticeLab({
                 type="button"
                 disabled={!userAns}
                 onClick={() => {
-                  setChecked((prev) => ({ ...prev, [idx]: true }));
-                  if (
+                  const right =
                     userAns.toLowerCase() ===
-                    q.correctAnswer.trim().toLowerCase()
-                  ) {
+                    q.correctAnswer.trim().toLowerCase();
+                  setChecked((prev) => ({ ...prev, [qKey]: true }));
+                  onPracticeResult?.(right);
+                  if (right) {
                     onGainXp?.(10, "Nice! Practice answer correct (+10 XP)");
                   }
                 }}
@@ -399,7 +467,7 @@ export function PracticeLab({
                 <button
                   type="button"
                   onClick={() =>
-                    setChecked((prev) => ({ ...prev, [idx]: false }))
+                    setChecked((prev) => ({ ...prev, [qKey]: false }))
                   }
                   className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white"
                 >
@@ -409,7 +477,7 @@ export function PracticeLab({
               )}
             </div>
 
-            {hintsShown[idx] && q.hint && (
+            {hintsShown[qKey] && q.hint && (
               <p className="flex items-start gap-1.5 rounded-xl border border-amber-300/20 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-100">
                 <Lightbulb size={13} className="mt-0.5 shrink-0 text-amber-300" />
                 <span>Hint: {q.hint}</span>

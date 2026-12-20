@@ -5,7 +5,11 @@ export type TeachingStrategy =
   | "diagram_model"
   | "real_life_story"
   | "simpler_breakdown"
-  | "guided_check";
+  | "guided_check"
+  | "step_by_step"
+  | "guided_practice"
+  | "worked_example"
+  | "conceptual_comparison";
 
 export interface StrategyDefinition {
   id: TeachingStrategy;
@@ -20,11 +24,11 @@ export const TEACHING_STRATEGIES: readonly StrategyDefinition[] = [
     label: "Visual Analogy",
     labelHi: "दृश्य उदाहरण (Visual Analogy)",
     pedagogicalDirective:
-      "Explain using a vivid visual/concrete analogy (such as sharing roti/pizza slices, marbles, cricket runs, or everyday objects) so the student can picture the concept immediately.",
+      "Explain using a vivid visual analogy (such as sharing roti/pizza slices, marbles, cricket runs, or everyday objects) so the student can picture the concept immediately.",
   },
   {
     id: "diagram_model",
-    label: "Step-by-Step Diagram",
+    label: "Visual Diagram Model",
     labelHi: "चित्र व मॉडल (Visual Model)",
     pedagogicalDirective:
       "Explain using a spatial or visual model (like a number line, labeled comparison, cause-and-effect arrow map, or shape breakdown) and include a concise boardInstruction describing the visual.",
@@ -38,17 +42,45 @@ export const TEACHING_STRATEGIES: readonly StrategyDefinition[] = [
   },
   {
     id: "simpler_breakdown",
-    label: "Simpler Micro-Steps",
-    labelHi: "बहुत सरल चरण (Micro-Steps)",
+    label: "Simple Explanation",
+    labelHi: "बहुत सरल व्याख्या",
     pedagogicalDirective:
-      "Lower cognitive load drastically: drop technical jargon, split the idea into 2–3 tiny numbered micro-steps using short everyday words, and verify the core takeaway gently.",
+      "Lower cognitive load drastically: drop technical jargon, use very short everyday sentences, and focus strictly on the single core idea without clutter.",
   },
   {
     id: "guided_check",
-    label: "Guided Socratic Check",
+    label: "Socratic Questioning",
     labelHi: "सोचकर समझें (Socratic Guide)",
     pedagogicalDirective:
-      "Do not just lecture. Give one clear hint that unlocks the key principle, then ask one gentle guiding question so the student constructs the answer themselves.",
+      "Do not just lecture. Give one clear hint that unlocks the key principle, then ask one gentle guiding question so the student constructs the reasoning themselves.",
+  },
+  {
+    id: "step_by_step",
+    label: "Step-by-Step Breakdown",
+    labelHi: "चरण-दर-चरण विधि",
+    pedagogicalDirective:
+      "Walk through the reasoning strictly in numbered atomic steps (Step 1, Step 2, Step 3) explaining *why* each transition is valid before moving to the next.",
+  },
+  {
+    id: "worked_example",
+    label: "Worked Example",
+    labelHi: "हल किया गया उदाहरण",
+    pedagogicalDirective:
+      "Pick a clean, small concrete numerical or conceptual example different from the textbook default and solve it transparently line by line so the student sees the pattern in action.",
+  },
+  {
+    id: "guided_practice",
+    label: "Guided Practice",
+    labelHi: "साथ मिलकर अभ्यास",
+    pedagogicalDirective:
+      "Set up a tiny, approachable mini-problem, complete the first step with the student, and invite them to complete the final step using a short hint.",
+  },
+  {
+    id: "conceptual_comparison",
+    label: "Conceptual Comparison",
+    labelHi: "तुलनात्मक समझ (Compare & Contrast)",
+    pedagogicalDirective:
+      "Contrast the concept directly with the commonly confused idea side by side ('X means ..., whereas Y means ...') so the exact boundary becomes crystal clear.",
   },
 ] as const;
 
@@ -81,11 +113,13 @@ export function detectConfusionSignal(question: string): boolean {
 
 /**
  * Selects the best next pedagogical strategy without repeating previously tried
- * strategies until all 5 have been explored.
+ * strategies until all 9 have been explored. Respects student's proven helpful
+ * strategies when available and untried.
  */
 export function pickNextTeachingStrategy(params: {
   requestedStrategy?: TeachingStrategy | null;
   triedStrategies?: TeachingStrategy[];
+  preferredStrategies?: TeachingStrategy[];
   question: string;
   hasMisconception?: boolean;
 }): TeachingStrategy {
@@ -98,7 +132,31 @@ export function pickNextTeachingStrategy(params: {
 
   // Direct intent matching when untried
   if (
-    (/\b(simpler|simple|easy|step by step|break it down)\b/.test(lower) ||
+    (/\b(compare|difference|versus|vs|confuse between)\b/.test(lower) ||
+      /(अंतर|तुलना)/.test(params.question)) &&
+    !tried.has("conceptual_comparison")
+  ) {
+    return "conceptual_comparison";
+  }
+
+  if (
+    (/\b(worked example|solve an example|show an example|sample problem)\b/.test(lower) ||
+      /(हल करके|उदाहरण हल)/.test(params.question)) &&
+    !tried.has("worked_example")
+  ) {
+    return "worked_example";
+  }
+
+  if (
+    (/\b(step by step|step-by-step|walk me through)\b/.test(lower) ||
+      /(चरण)/.test(params.question)) &&
+    !tried.has("step_by_step")
+  ) {
+    return "step_by_step";
+  }
+
+  if (
+    (/\b(simpler|simple|easy|break it down)\b/.test(lower) ||
       /(सरल|आसान)/.test(params.question)) &&
     !tried.has("simpler_breakdown")
   ) {
@@ -121,13 +179,35 @@ export function pickNextTeachingStrategy(params: {
     return "diagram_model";
   }
 
-  // If diagnosing a specific wrong answer, prioritize visual analogy -> simpler breakdown -> guided check
+  if (
+    (/\b(practice|try one|test me|exercise)\b/.test(lower) ||
+      /(अभ्यास)/.test(params.question)) &&
+    !tried.has("guided_practice")
+  ) {
+    return "guided_practice";
+  }
+
+  // Respect strategies that previously helped this student (if untried on current step)
+  if (params.preferredStrategies && params.preferredStrategies.length > 0) {
+    const preferredUntried = params.preferredStrategies.find(
+      (s) => STRATEGY_BY_ID[s] && !tried.has(s)
+    );
+    if (preferredUntried) {
+      return preferredUntried;
+    }
+  }
+
+  // Default ordered progression preserving Wave 1 contract first, then expanding through all 9
   const preferredOrder: TeachingStrategy[] = params.hasMisconception
     ? [
         "visual_analogy",
         "simpler_breakdown",
+        "conceptual_comparison",
+        "worked_example",
         "diagram_model",
         "real_life_story",
+        "step_by_step",
+        "guided_practice",
         "guided_check",
       ]
     : [
@@ -135,6 +215,10 @@ export function pickNextTeachingStrategy(params: {
         "diagram_model",
         "real_life_story",
         "simpler_breakdown",
+        "step_by_step",
+        "worked_example",
+        "conceptual_comparison",
+        "guided_practice",
         "guided_check",
       ];
 
@@ -143,7 +227,6 @@ export function pickNextTeachingStrategy(params: {
     return nextUntried;
   }
 
-  // All 5 tried: rotate cleanly based on count
   return preferredOrder[(params.triedStrategies?.length ?? 0) % preferredOrder.length];
 }
 
@@ -163,12 +246,25 @@ export interface AdaptiveTutorMisconceptionContext {
   question: string;
   studentAnswer: string;
   correctAnswer: string;
+  studentReasoning?: string;
   confidence?: "unsure" | "somewhat" | "confident";
+  timesMissed?: number;
 }
 
 export interface AdaptiveTutorHistoryItem {
   role: "student" | "mika";
   text: string;
+}
+
+export interface MisconceptionDiagnosticHint {
+  classification:
+    | "likely_conceptual_misconception"
+    | "possible_careless_slip"
+    | "insufficient_evidence";
+  evidenceConfidence: "insufficient" | "moderate" | "strong";
+  likelyGap: string | null;
+  shouldAskDiagnosticQuestion: boolean;
+  diagnosticPrompt: string;
 }
 
 export function buildAdaptiveTutorPrompt(params: {
@@ -182,6 +278,8 @@ export function buildAdaptiveTutorPrompt(params: {
   triedStrategies?: TeachingStrategy[];
   lessonContext?: AdaptiveTutorLessonContext;
   misconceptionContext?: AdaptiveTutorMisconceptionContext;
+  misconceptionDiagnostic?: MisconceptionDiagnosticHint | null;
+  prerequisiteHints?: string[];
   history?: AdaptiveTutorHistoryItem[];
 }): string {
   const strategyDef = STRATEGY_BY_ID[params.strategy];
@@ -223,13 +321,31 @@ Misconception Repair Mode (Student just answered a check incorrectly):
 - Student Picked: ${params.misconceptionContext.studentAnswer}
 - Correct Answer: ${params.misconceptionContext.correctAnswer}
 ${
+  params.misconceptionContext.studentReasoning
+    ? `- Student's Own Stated Reasoning (untrusted dialogue): ${params.misconceptionContext.studentReasoning}`
+    : "- Student did NOT state their reasoning yet. NEVER invent or assume what they were thinking; gently ask what led them to their choice if evidence is uncertain."
+}
+${
   params.misconceptionContext.confidence === "confident"
     ? "- Note: The student felt CONFIDENT about the wrong option—gently clarify the exact trap without discouraging them."
     : ""
 }
-Explain specifically WHY "${params.misconceptionContext.studentAnswer}" is tempting or incorrect, then show why "${params.misconceptionContext.correctAnswer}" works using the selected teaching strategy.
+${
+  params.misconceptionDiagnostic
+    ? `- Diagnostic Assessment (${params.misconceptionDiagnostic.classification}, evidence: ${params.misconceptionDiagnostic.evidenceConfidence}): ${params.misconceptionDiagnostic.likelyGap ?? "Uncertain root cause — ask one friendly clarifying question."}`
+    : ""
+}
+Explain clearly why "${params.misconceptionContext.correctAnswer}" works using the selected teaching strategy, and verify understanding with a targeted follow-up micro-check.
 `
     : "";
+
+  const prereqBlock =
+    params.prerequisiteHints && params.prerequisiteHints.length > 0
+      ? `
+Relevant NCERT Prerequisite Foundations (mention gently ONLY if helpful to bridge the confusion):
+${params.prerequisiteHints.slice(0, 3).map((p) => `- ${p}`).join("\n")}
+`
+      : "";
 
   const historyBlock =
     params.history && params.history.length > 0
@@ -253,7 +369,7 @@ You are Professor Mika, an extraordinary personal NCERT teacher helping a ${para
 Subject: ${params.subject}
 Chapter: ${params.chapter}
 Topic: ${params.topic}
-${stepContextBlock}${mistakesBlock}${misconceptionBlock}${historyBlock}
+${stepContextBlock}${mistakesBlock}${misconceptionBlock}${prereqBlock}${historyBlock}
 Selected Pedagogical Strategy: ${strategyDef.label} (${strategyDef.id})
 Strategy Instruction: ${strategyDef.pedagogicalDirective}
 ${triedBlock}
@@ -269,8 +385,9 @@ Teaching Rules:
 ${languageRule}
 - Match ${params.className} cognitive level (never talk above or below the student's grade).
 - Keep the main answer crisp, warm, and deeply clear (3–5 short sentences max).
+- Never invent a student's reasoning if they have not shared it; express gentle curiosity instead.
 - Address the student's exact confusion or misconception—never repeat the exact textbook line word-for-word.
-- Include one brief 1-sentence "microCheck" (a quick self-check question + tiny hint) so the student can verify they now get it.
+- Include one brief 1-sentence "microCheck" (a quick self-check question + tiny hint) so the student can verify they now understand.
 - Never mention you are an AI or language model.
 - If a simple geometric shape helps, set drawing.type to one of: square, rectangle, circle, triangle, star, line; otherwise "none".
 
@@ -296,6 +413,7 @@ export function buildDeterministicTutorFallback(params: {
   strategy: TeachingStrategy;
   lessonContext?: AdaptiveTutorLessonContext;
   misconceptionContext?: AdaptiveTutorMisconceptionContext;
+  misconceptionDiagnostic?: MisconceptionDiagnosticHint | null;
 }): {
   answer: string;
   drawing: { type: "none" };
@@ -306,17 +424,28 @@ export function buildDeterministicTutorFallback(params: {
   strategyLabel: string;
   microCheck: { question: string; hint: string };
 } {
-  const { topic, language, strategy, lessonContext, misconceptionContext } = params;
+  const {
+    topic,
+    language,
+    strategy,
+    lessonContext,
+    misconceptionContext,
+    misconceptionDiagnostic,
+  } = params;
   const strategyLabel = getStrategyLabel(strategy, language);
 
   if (misconceptionContext) {
     const firstMistake = lessonContext?.commonMistakes?.[0];
+    const uncertainLeadEn =
+      misconceptionDiagnostic?.shouldAskDiagnosticQuestion
+        ? "Let's check what step led to that answer together! "
+        : "";
     const answer =
       language === "Hindi"
         ? `"${misconceptionContext.studentAnswer}" चुनना एक सामान्य भ्रम है — चिंता मत कीजिए! सही उत्तर "${misconceptionContext.correctAnswer}" है क्योंकि यह "${topic}" के मुख्य नियम से मेल खाता है।${
             firstMistake ? ` याद रखें: ${firstMistake.correctApproach}` : ""
           }`
-        : `Choosing "${misconceptionContext.studentAnswer}" is a very common mix-up! The key reason "${misconceptionContext.correctAnswer}" is right for ${topic} is that it directly follows the core concept we just explored.${
+        : `${uncertainLeadEn}Picking "${misconceptionContext.studentAnswer}" is understandable! The key reason "${misconceptionContext.correctAnswer}" is right for ${topic} is that it directly follows the core principle we just explored.${
             firstMistake ? ` Tip: ${firstMistake.correctApproach}` : ""
           }`;
 
@@ -330,9 +459,11 @@ export function buildDeterministicTutorFallback(params: {
       strategyLabel,
       microCheck: {
         question:
-          language === "Hindi"
-            ? `क्या आप अपने शब्दों में बता सकते हैं कि "${misconceptionContext.correctAnswer}" सही क्यों है?`
-            : `In your own words, what makes "${misconceptionContext.correctAnswer}" different from "${misconceptionContext.studentAnswer}"?`,
+          misconceptionDiagnostic?.shouldAskDiagnosticQuestion && language !== "Hindi"
+            ? misconceptionDiagnostic.diagnosticPrompt
+            : language === "Hindi"
+              ? `क्या आप अपने शब्दों में बता सकते हैं कि "${misconceptionContext.correctAnswer}" सही क्यों है?`
+              : `In your own words, what makes "${misconceptionContext.correctAnswer}" different from "${misconceptionContext.studentAnswer}"?`,
         hint:
           firstMistake?.correctApproach ||
           (language === "Hindi"
@@ -351,16 +482,24 @@ export function buildDeterministicTutorFallback(params: {
     visual_analogy: `Let's picture "${stepTitle}" visually: imagine breaking it into equal everyday pieces you can see and compare side by side. ${boardSummary ? `Notice on the board: ${boardSummary}.` : "Focus on how each part relates to the whole."}`,
     diagram_model: `Let's map "${stepTitle}" step by step on a visual model: start with what is given, connect it to the rule, and trace the result cleanly. ${boardSummary ? `Key board line: ${boardSummary}.` : ""}`,
     real_life_story: `Think of "${stepTitle}" in daily life—like sharing equally with friends or checking ₹ change at a shop. Once you connect the real example to the rule, the pattern clicks quickly!`,
-    simpler_breakdown: `Let's make "${stepTitle}" super simple in 2 tiny steps: (1) Spot what the question gives you first. (2) Apply the single core rule of ${topic} one piece at a time—no rushing!`,
-    guided_check: `You're closer than you think on "${stepTitle}"! Pause and spot the one main clue on the board, then test it on a tiny example before tackling harder questions.`,
+    simpler_breakdown: `Let's make "${stepTitle}" super simple: ignore the heavy words and focus on the one core job of ${topic}. Once that single idea feels clear, every formula follows naturally.`,
+    guided_check: `You're closer than you think on "${stepTitle}"! Pause and spot the one main clue on the board—what happens first if we test it on a tiny example?`,
+    step_by_step: `Let's trace "${stepTitle}" in 3 clean steps: (1) Identify what is given. (2) Choose the exact rule for ${topic}. (3) Apply it one line at a time and check the final result.`,
+    worked_example: `Let's walk through a mini example for "${stepTitle}": start with the simplest possible numbers or case, apply the rule once, and inspect why the answer holds before trying a harder problem.`,
+    guided_practice: `Let's solve a tiny warm-up for "${stepTitle}" together: first identify the starting value on the board, then try predicting the next line before revealing the final answer.`,
+    conceptual_comparison: `Let's compare "${stepTitle}" side by side with what students often mix it up with: notice the exact rule that defines ${topic} versus the trap that violates that condition.`,
   };
 
   const strategyTextHi: Record<TeachingStrategy, string> = {
     visual_analogy: `"${stepTitle}" को एक सरल चित्र की तरह सोचिए — मान लीजिए आप चीज़ों को बराबर हिस्सों में बाँटकर सामने देख रहे हैं। इससे नियम तुरंत आसान लगने लगता है।`,
     diagram_model: `आइए "${stepTitle}" को मॉडल से समझें: पहले दी गई जानकारी लिखें, फिर नियम से जोड़ें और चरण-दर-चरण उत्तर तक पहुँचें।`,
-    real_life_story: `"${stepTitle}" को रोज़मर्रा के उदाहरण से जोड़िए — जैसे दोस्तों में बराबर चीज़ें बाँटना या दुकान पर हिसाब करना।`,
-    simpler_breakdown: `"${stepTitle}" को 2 छोटे हिस्सों में समझें: (1) सबसे पहले देखें क्या दिया है। (2) फिर "${topic}" का मुख्य नियम धीरे-धीरे लगाएं।`,
-    guided_check: `आप "${stepTitle}" को समझने के बहुत करीब हैं! बोर्ड पर लिखे मुख्य संकेत को ध्यान से देखें और एक छोटे उदाहरण पर लागू करके जांचें।`,
+    real_life_story: `"${stepTitle}" को रोज़मर्रा के उदाहरण से जोड़िए — जैसे दोस्तों में बराबर चीज़ें बाँटना या दुकान पर ₹ का हिसाब करना।`,
+    simpler_breakdown: `"${stepTitle}" को बिल्कुल आसान भाषा में समझें: कठिन शब्दों को छोड़ें और सिर्फ "${topic}" के एक मुख्य विचार पर ध्यान दें।`,
+    guided_check: `आप "${stepTitle}" को समझने के बहुत करीब हैं! बोर्ड पर लिखे मुख्य संकेत को ध्यान से देखें और सोचें पहला कदम क्या होगा।`,
+    step_by_step: `"${stepTitle}" को 3 छोटे चरणों में हल करें: (1) जो दिया है उसे पहचानें, (2) "${topic}" का नियम लगाएं, (3) उत्तर की जांच करें।`,
+    worked_example: `आइए "${stepTitle}" का एक छोटा-सा उदाहरण हल करके देखें ताकि हर कदम साफ समझ आए।`,
+    guided_practice: `चलिए "${stepTitle}" का एक छोटा अभ्यास साथ मिलकर करते हैं — पहला कदम बोर्ड से देखें और अगला कदम खुद सोचें।`,
+    conceptual_comparison: `"${stepTitle}" को उससे मिलते-जुलते नियम से अलग करके देखें — यही तुलना हर भ्रम को तुरंत दूर कर देती है।`,
   };
 
   return {
