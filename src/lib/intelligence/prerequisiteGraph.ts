@@ -536,29 +536,40 @@ export function detectPrerequisiteGaps(params: {
   const mistakes = params.mistakeBank ?? [];
 
   return prereqs.map((prereq) => {
+    const targetClass = String(prereq.classNumber);
+    const targetSubjName = norm(prereq.subjectName);
+    const targetSubjSlug = norm(prereq.subjectSlug);
+    const targetChName = norm(prereq.chapterName);
+    const targetChSlug = norm(prereq.chapterSlug);
+
+    // Require explicit, exact normalized class, subject, and chapter identity (no missing-field wildcards or substrings)
     const matchingRows = params.progress.filter((row) => {
       const rowClass = norm(row.class_id);
       const rowSubj = norm(row.subject_id);
       const rowCh = norm(row.chapter_id);
-      const classOk = !rowClass || rowClass === String(prereq.classNumber);
-      const subjOk =
-        !rowSubj ||
-        rowSubj === norm(prereq.subjectName) ||
-        rowSubj === norm(prereq.subjectSlug);
-      const chOk =
-        rowCh === norm(prereq.chapterName) ||
-        rowCh === norm(prereq.chapterSlug) ||
-        rowCh.includes(norm(prereq.chapterName));
+      if (!rowClass || !rowSubj || !rowCh) return false;
+      const classOk = rowClass === targetClass;
+      const subjOk = rowSubj === targetSubjName || rowSubj === targetSubjSlug;
+      const chOk = rowCh === targetChName || rowCh === targetChSlug;
       return classOk && subjOk && chOk;
     });
 
     const relatedMistakes = mistakes.filter(
       (m) =>
         m.classNumber === prereq.classNumber &&
-        norm(m.chapterSlug) === norm(prereq.chapterSlug)
+        (norm(m.subjectSlug) === targetSubjSlug || norm(m.subjectName) === targetSubjName) &&
+        norm(m.chapterSlug) === targetChSlug
     );
 
     if (matchingRows.length === 0) {
+      if (relatedMistakes.length > 0) {
+        return {
+          prerequisite: prereq,
+          status: "weak",
+          recordedAccuracyPct: null,
+          evidenceDetail: `Has ${relatedMistakes.length} unresolved mistake(s) from Class ${prereq.classNumber} ${prereq.chapterName} — strengthen this foundation before advancing.`,
+        };
+      }
       return {
         prerequisite: prereq,
         status: "unverified",
@@ -567,35 +578,59 @@ export function detectPrerequisiteGaps(params: {
       };
     }
 
-    const graded = matchingRows.filter((r) => r.total_questions > 0);
-    const avgPct =
-      graded.length > 0
-        ? Math.round(
-            graded.reduce((sum, r) => sum + (r.score / r.total_questions) * 100, 0) /
-              graded.length
-          )
-        : null;
+    // Question-weighted accuracy across deduplicated latest graded attempts per topic
+    const latestGradedByTopic = new Map<string, StudentProgressRecord>();
+    for (const r of matchingRows) {
+      if (!r.total_questions || r.total_questions <= 0) continue;
+      const tKey = norm(r.topic_id || r.lesson_title || r.id);
+      const prev = latestGradedByTopic.get(tKey);
+      if (
+        !prev ||
+        (Date.parse(r.completed_at ?? "") || 0) >= (Date.parse(prev.completed_at ?? "") || 0)
+      ) {
+        latestGradedByTopic.set(tKey, r);
+      }
+    }
 
-    if ((avgPct !== null && avgPct < 70) || relatedMistakes.length > 0) {
+    let totalScore = 0;
+    let totalQuestions = 0;
+    for (const r of latestGradedByTopic.values()) {
+      const q = Math.max(0, Number(r.total_questions || 0));
+      const s = Math.max(0, Math.min(q, Number(r.score || 0)));
+      totalScore += s;
+      totalQuestions += q;
+    }
+
+    const weightedPct =
+      totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : null;
+
+    if ((weightedPct !== null && weightedPct < 70) || relatedMistakes.length > 0) {
       return {
         prerequisite: prereq,
         status: "weak",
-        recordedAccuracyPct: avgPct,
+        recordedAccuracyPct: weightedPct,
         evidenceDetail:
-          avgPct !== null
-            ? `Earlier accuracy was ${avgPct}% in Class ${prereq.classNumber} ${prereq.chapterName}. Strengthening this foundation will make the current chapter much easier.`
+          weightedPct !== null
+            ? `Earlier weighted accuracy was ${weightedPct}% (${totalScore}/${totalQuestions}) in Class ${prereq.classNumber} ${prereq.chapterName}. Strengthening this foundation will make the current chapter much easier.`
             : `Has ${relatedMistakes.length} unresolved mistake(s) from Class ${prereq.classNumber} ${prereq.chapterName}.`,
+      };
+    }
+
+    // Zero-question, ungraded completion rows must NEVER count as demonstrated understanding
+    if (weightedPct === null) {
+      return {
+        prerequisite: prereq,
+        status: "unverified",
+        recordedAccuracyPct: null,
+        evidenceDetail: `Completed in Class ${prereq.classNumber} ${prereq.chapterName} without graded assessment evidence — take a quick check to verify this foundation.`,
       };
     }
 
     return {
       prerequisite: prereq,
       status: "demonstrated",
-      recordedAccuracyPct: avgPct,
-      evidenceDetail:
-        avgPct !== null
-          ? `Demonstrated (${avgPct}% accuracy in Class ${prereq.classNumber} ${prereq.chapterName}).`
-          : `Completed in Class ${prereq.classNumber} ${prereq.chapterName}.`,
+      recordedAccuracyPct: weightedPct,
+      evidenceDetail: `Demonstrated (${weightedPct}% weighted accuracy across ${totalQuestions} questions in Class ${prereq.classNumber} ${prereq.chapterName}).`,
     };
   });
 }

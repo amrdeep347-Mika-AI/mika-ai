@@ -272,12 +272,13 @@ async function main() {
     coins: 30,
     completed_at: "2026-12-16T12:00:00Z", // 1 day ago
   };
+  // Single-sitting 100% with reviewCount === 0 must NOT immediately award "mastered"
   const freshState = computeTopicReviewSchedule(masteredFreshRecord, null, refDate);
   assert.equal(freshState.status, "strong");
-  assert.equal(freshState.masteryTier, "mastered");
+  assert.equal(freshState.masteryTier, "familiar");
   assert.equal(freshState.intervalDays, 7);
 
-  // Expanding interval after 1 successful review: 7d -> 14d
+  // Expanding interval + spaced mastery confirmation after 1 successful clean review: 7d -> 14d
   const expandedState = computeTopicReviewSchedule(
     masteredFreshRecord,
     {
@@ -289,6 +290,15 @@ async function main() {
     refDate
   );
   assert.equal(expandedState.intervalDays, 14);
+  assert.equal(expandedState.masteryTier, "mastered");
+
+  // Ungraded zero-question completion must stay needs_review
+  const ungradedState = computeTopicReviewSchedule(
+    { ...masteredFreshRecord, id: "r-ungraded", score: 0, total_questions: 0 },
+    null,
+    refDate
+  );
+  assert.equal(ungradedState.masteryTier, "needs_review");
 
   // Overdue record (10 days old on 7d interval) -> due_revision
   const overdueRecord: StudentProgressRecord = {
@@ -392,11 +402,22 @@ async function main() {
   const devB = readDeviceLearningState("student-b");
   assert.equal(devA.mistakeBank.length, 1, "Duplicate question should merge, not duplicate");
   assert.equal(devA.mistakeBank[0].timesMissed, 2);
-  assert.equal(devA.reviewLogs["comparing-fractions"]?.reviewCount, 1);
+  // While the unresolved high-confidence mistake remains in mistakeBank, spaced mastery reviewCount stays blocked (0)
+  assert.equal(devA.reviewLogs["comparing-fractions"]?.unresolvedHighConfidenceMiss, true);
+  assert.equal(devA.reviewLogs["comparing-fractions"]?.reviewCount, 0);
   assert.equal(devB.mistakeBank.length, 0, "Student B must stay strictly isolated");
 
   resolveSavedMistake("student-a", devA.mistakeBank[0].id);
   assert.equal(readDeviceLearningState("student-a").mistakeBank.length, 0);
+  recordTopicSpacedReview("student-a", {
+    topicKey: "comparing-fractions",
+    accuracyPct: 100,
+    resolvedHighConfidenceTraps: true,
+  });
+  assert.equal(
+    readDeviceLearningState("student-a").reviewLogs["comparing-fractions"]?.reviewCount,
+    1
+  );
 
   // ------------------------------------------------------------------
   // 4. Semantic Heading Hygiene Audit (Navbar must not hijack <h1>)

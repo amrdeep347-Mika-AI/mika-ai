@@ -1,4 +1,5 @@
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
+import type { VisualTeachingPlan } from "./visualTeachingIntelligence";
 
 export interface Point2D {
   x: number;
@@ -194,6 +195,7 @@ export interface BoardVisualScene {
   diagramLabel?: string;
   attribution?: string;
   simulationSpec?: BoardSimulationSpec;
+  visualPlan?: VisualTeachingPlan;
   interactiveShapeKind?:
     | "square"
     | "rectangle"

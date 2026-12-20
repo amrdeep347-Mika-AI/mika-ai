@@ -57,6 +57,71 @@ export function pickPreferredVoice(
   return pool[0];
 }
 
+export interface BrowserSpeechCapabilities {
+  supported: boolean;
+  /** True ONLY when an explicit Indian English (`en-IN`) voice is present. */
+  hasIndianEnglish: boolean;
+  /** True when any English voice (`en`, `en-US`, `en-GB`, `en-IN`, etc.) is present. */
+  hasEnglish: boolean;
+  hasHindi: boolean;
+  voiceCount: number;
+  disclaimer: string;
+}
+
+export function resolveSpeechLangForLessonLanguage(
+  lessonLanguage: "English" | "Hindi" | "Hinglish",
+  text: string
+): "en-IN" | "hi-IN" {
+  if (/[\u0900-\u097F]/.test(text)) {
+    return "hi-IN";
+  }
+  if (lessonLanguage === "Hindi") {
+    return "hi-IN";
+  }
+  // Hinglish written in Latin script reads most clearly with Indian English voice cadence
+  return "en-IN";
+}
+
+export function inspectBrowserSpeechVoices(
+  voices: ReadonlyArray<{ lang: string; name?: string }>
+): BrowserSpeechCapabilities {
+  const normalizedLangs = voices.map((v) => v.lang.trim().toLowerCase());
+  const hasIndianEnglish = normalizedLangs.some(
+    (lang) => lang === "en-in" || lang.startsWith("en-in-") || lang.startsWith("en_in")
+  );
+  const hasEnglish = normalizedLangs.some(
+    (lang) => lang === "en" || lang.startsWith("en-") || lang.startsWith("en_")
+  );
+  const hasHindi = normalizedLangs.some(
+    (lang) => lang === "hi" || lang.startsWith("hi-") || lang.startsWith("hi_")
+  );
+
+  return {
+    supported: true,
+    hasIndianEnglish,
+    hasEnglish,
+    hasHindi,
+    voiceCount: voices.length,
+    disclaimer:
+      "Voice quality, Hindi/Indian English voices, and word-boundary timing vary by browser and OS; readable captions always stay available.",
+  };
+}
+
+export function getBrowserSpeechCapabilities(): BrowserSpeechCapabilities {
+  if (!isSpeechSynthesisAvailable()) {
+    return {
+      supported: false,
+      hasIndianEnglish: false,
+      hasEnglish: false,
+      hasHindi: false,
+      voiceCount: 0,
+      disclaimer:
+        "Browser speech synthesis is unavailable here; live text captions remain active.",
+    };
+  }
+  return inspectBrowserSpeechVoices(window.speechSynthesis.getVoices());
+}
+
 export function isSpeechSynthesisAvailable(): boolean {
   return (
     typeof window !== "undefined" &&

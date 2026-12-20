@@ -233,7 +233,7 @@ export function recordSavedMistakes(
   const nextBank = [...state.mistakeBank];
 
   for (const item of mistakes) {
-    const id = `${item.classNumber}:${item.subjectSlug}:${item.topicSlug}:${item.question
+    const id = `${item.classNumber}:${item.subjectSlug.toLowerCase()}:${item.chapterSlug.toLowerCase()}:${item.topicSlug.toLowerCase()}:${item.question
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .slice(0, 64)}`;
@@ -264,7 +264,43 @@ export function recordSavedMistakes(
 
 export function resolveSavedMistake(userId: string, mistakeId: string): void {
   const state = readDeviceLearningState(userId);
+  const target = state.mistakeBank.find((m) => m.id === mistakeId) ?? null;
   state.mistakeBank = state.mistakeBank.filter((m) => m.id !== mistakeId);
+
+  // If this cleared the final unresolved high-confidence trap for the concept,
+  // clear the active unresolved trap blocker on its review log while preserving history.
+  if (target) {
+    const conceptKey = buildTopicCheckpointKey({
+      classNumber: target.classNumber,
+      subjectSlug: target.subjectSlug,
+      chapterSlug: target.chapterSlug,
+      topicSlug: target.topicSlug,
+    });
+    const remainingHighConf = state.mistakeBank.some(
+      (m) =>
+        m.confidence === "confident" &&
+        buildTopicCheckpointKey({
+          classNumber: m.classNumber,
+          subjectSlug: m.subjectSlug,
+          chapterSlug: m.chapterSlug,
+          topicSlug: m.topicSlug,
+        }) === conceptKey
+    );
+    if (!remainingHighConf) {
+      const canonicalLog = state.reviewLogs[conceptKey];
+      const legacyCandidate = state.reviewLogs[target.topicSlug.toLowerCase()];
+      const log =
+        canonicalLog ??
+        (legacyCandidate && !legacyCandidate.topicKey.includes(":")
+          ? legacyCandidate
+          : undefined);
+      if (log) {
+        log.unresolvedHighConfidenceMiss = false;
+        log.hadHighConfidenceMiss = false;
+      }
+    }
+  }
+
   writeDeviceLearningState(userId, state);
 }
 
@@ -272,21 +308,86 @@ export function recordTopicSpacedReview(
   userId: string,
   params: {
     topicKey: string;
+    classNumber?: number;
+    subjectSlug?: string;
+    chapterSlug?: string;
+    topicSlug?: string;
     accuracyPct: number;
     hadHighConfidenceMiss?: boolean;
+    /** Must be true ONLY when prior high-confidence traps were explicitly re-verified & cleared. */
+    resolvedHighConfidenceTraps?: boolean;
   }
 ): void {
-  const key = params.topicKey.trim().toLowerCase();
-  if (!key) return;
+  const canonicalKey =
+    params.classNumber && params.subjectSlug && params.chapterSlug && params.topicSlug
+      ? buildTopicCheckpointKey({
+          classNumber: params.classNumber,
+          subjectSlug: params.subjectSlug,
+          chapterSlug: params.chapterSlug,
+          topicSlug: params.topicSlug,
+        })
+      : params.topicKey.trim().toLowerCase();
+  if (!canonicalKey) return;
+
   const state = readDeviceLearningState(userId);
-  const prev = state.reviewLogs[key];
-  const passed = params.accuracyPct >= 70 && !params.hadHighConfidenceMiss;
-  state.reviewLogs[key] = {
-    topicKey: key,
+  const prev = state.reviewLogs[canonicalKey];
+  const nowIso = new Date().toISOString();
+  const safeAccuracy = Math.max(0, Math.min(100, Math.round(params.accuracyPct)));
+  const newHighConfMiss = Boolean(params.hadHighConfidenceMiss);
+
+  // Check whether any unresolved high-confidence mistake still exists for this concept
+  const hasBankHighConfTrap =
+    params.classNumber && params.subjectSlug && params.chapterSlug && params.topicSlug
+      ? state.mistakeBank.some(
+          (m) =>
+            m.confidence === "confident" &&
+            buildTopicCheckpointKey({
+              classNumber: m.classNumber,
+              subjectSlug: m.subjectSlug,
+              chapterSlug: m.chapterSlug,
+              topicSlug: m.topicSlug,
+            }) === canonicalKey
+        )
+      : state.mistakeBank.some(
+          (m) =>
+            m.confidence === "confident" &&
+            (m.topicSlug.toLowerCase() === canonicalKey ||
+              buildTopicCheckpointKey({
+                classNumber: m.classNumber,
+                subjectSlug: m.subjectSlug,
+                chapterSlug: m.chapterSlug,
+                topicSlug: m.topicSlug,
+              }) === canonicalKey)
+        );
+
+  const prevUnresolved = Boolean(
+    prev?.unresolvedHighConfidenceMiss ?? prev?.hadHighConfidenceMiss
+  );
+  const unresolvedHighConfidenceMiss = Boolean(
+    newHighConfMiss ||
+      hasBankHighConfTrap ||
+      (prevUnresolved && !params.resolvedHighConfidenceTraps)
+  );
+
+  const passed = safeAccuracy >= 70 && !unresolvedHighConfidenceMiss;
+  const priorHistory = Array.isArray(prev?.attemptHistory) ? prev.attemptHistory : [];
+  const nextHistory = [
+    ...priorHistory,
+    {
+      reviewedAt: nowIso,
+      accuracyPct: safeAccuracy,
+      hadHighConfidenceMiss: newHighConfMiss,
+    },
+  ].slice(-20);
+
+  state.reviewLogs[canonicalKey] = {
+    topicKey: canonicalKey,
     reviewCount: passed ? (prev?.reviewCount ?? 0) + 1 : 0,
-    lastReviewedAt: new Date().toISOString(),
-    lastAccuracyPct: Math.max(0, Math.min(100, Math.round(params.accuracyPct))),
-    hadHighConfidenceMiss: Boolean(params.hadHighConfidenceMiss),
+    lastReviewedAt: nowIso,
+    lastAccuracyPct: safeAccuracy,
+    hadHighConfidenceMiss: unresolvedHighConfidenceMiss,
+    unresolvedHighConfidenceMiss,
+    attemptHistory: nextHistory,
   };
   writeDeviceLearningState(userId, state);
 }

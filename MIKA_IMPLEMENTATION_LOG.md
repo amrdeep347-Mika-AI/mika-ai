@@ -182,3 +182,34 @@
 ### Before vs After (Wave 1 → Wave 2)
 - **Before (Wave 1):** 5 teaching strategies without preference learning, static practice ordering, binary misconception prompts without uncertainty classification, no cross-class NCERT prerequisite graph, and basic recommendation cards.
 - **After (Wave 2):** 4-state evidence-based Knowledge Profile, 9-strategy teaching engine that remembers what works per student, uncertainty-preserving misconception analyzer, dynamic Scaffold/Balanced/Challenge practice pacing with stable question keys, verified NCERT Classes 1–12 prerequisite bridging, and explainable 7-action Next Best Learning Activity ranking.
+
+---
+
+# Wave 3 — Interactive Intelligent Classroom
+
+**Date:** 2026-12-20
+**Baseline Commit:** `4ee76ca` (`main`, Wave 1 & Wave 2 live)
+**Plan & Full Report:** `docs/WAVE3_IMPLEMENTATION_PLAN.md`, `docs/WAVE3_IMPLEMENTATION_REPORT.md`
+**Scope:** Stages 1–8 completed and verified locally; awaiting explicit founder approval before commit/push/deploy.
+
+### Summary of Wave 3 Additions
+- **Intelligent Teaching Board Overlay (`src/lib/whiteboard/boardAnnotationEngine.ts`, `IntelligentTeachingBoard.tsx`):** Toggleable Draw Mode with freehand pen, line, square, circle, triangle, highlighter, text labels, 4 chalk colors, Undo/Redo/Clear, manual zoom (`85%–150%`), and answer highlight pulse — zero per-pointermove React re-renders.
+- **Visual Teaching Intelligence (`src/lib/whiteboard/visualTeachingIntelligence.ts`, `lessonVisualCompiler.ts`):** Topic-aware 9-modality planner that picks the best NCERT visual representation and suppresses gratuitous animations on simple standalone definitions.
+- **Reusable Interactive Simulations Framework (`src/lib/simulations/simulationCatalog.ts`, `InteractiveSimulationLab.tsx`):** Lazy-loaded (`next/dynamic`) 22-lab NCERT STEM simulator across Mathematics (7), Physics (7), Chemistry (4), and Biology (4) with sliders/toggles, live formulas, cause-and-effect readouts, and experiment challenges.
+- **Teacher & Voice Synchronisation (`speechAnimationSync.ts`, `lessonBehavior.ts`, `speak.ts`):** EN/HI/Hinglish semantic cues (`Pointing to the angle`, questioning, emphasis, praise), Hinglish voice cadence resolution, transparent `getBrowserSpeechCapabilities()` disclaimer, and toggleable live `CC` captions.
+- **Student Participation Activities (`participationEngine.ts`, `StudentParticipationCard.tsx`):** Predict, Complete Equation, Spot the NCERT Mistake, Drag/Tap & Match, and Check Visual challenges embedded smoothly inside lesson steps with optional `"Share your thinking"` reasoning capture feeding Wave 1 & Wave 2 engines.
+- **7-Phase Intelligent Lesson Timeline (`lessonTimelineOrchestrator.ts`, `FuturisticHudBar.tsx`):** Live `Introduction → Explanation → Visual Demo → Interact → Quick Check → Practice → Recap` strip preserving lesson continuity across Ask Mika and language switches.
+- **NCERT Class 6 Lines & Angles Showcase Sample (`showcaseSampleLessons.ts`):** Added verified bilingual sample enabling deterministic QA across all 4 target lessons.
+
+---
+
+# Remediation Sprint — Independent Codex Review Resolution (Waves 2 & 3)
+
+**Date:** 2026-12-20
+**Resolved Reviews:** `docs/reviews/WAVE2_CODEX_REVIEW.md` (9/9 findings FIXED), `docs/reviews/WAVE3_CODEX_REVIEW.md` (10/10 findings FIXED)
+**Scope:** Local remediation + adversarial verification; zero production DB/DNS/billing changes, uncommitted pending founder sign-off.
+
+- **Phase 1 (Educational Accuracy):** Fixed Magnetism simulation (`B(r)/B(1 cm) = 1/r³` far-field axial dipole index matching its formula with explicit assumptions), corrected Periodic Table headline rule & Group 18 Helium duplet exception (`He` vs `Ne`/`Ar`), separated Atomic `2n²` max shell capacity (`K=2, L=8, M=18`) from first-18 filling (`2, 8, 8`), and explicitly labeled illustrative biology models.
+- **Phase 2 (Wave 2 Intelligence):** Upgraded review logs and mistake bank to canonical `class:subject:chapter:topic` concept keys + O(N) indexing; kept lone confident misses & generic stopword overlaps uncertain in `analyzeStudentMistake`; preserved `unresolvedHighConfidenceMiss` and `attemptHistory` across later clean reviews until explicit resolution; aligned `mastered` strictly to spaced confirmation (`reviewCount >= 1`, `0` unresolved mistakes); switched overall & prerequisite accuracy to latest-attempt question-weighted averages; required strict non-empty exact identity matching in `prerequisiteGraph.ts`; added optional `"Share your thinking"` reasoning capture to Quick Check & Quiz panels; separated explicit `confusionRequestsByStep` from strategy rotation and aligned challenge streak to `>= 3`.
+- **Phase 3 (Simulation Transitions):** Updated defaults across all 22 simulations to start unsatisfied and wired `createSimulationChallengeTracker` / `advanceSimulationChallengeTracker` so completion fires strictly on student `unsatisfied → satisfied` transitions.
+- **Phase 4 (Perf, Speech, Continuity, Captions):** Added offscreen committed annotation cache (`renderCommittedAnnotationsCache` + O(1) `compositeAnnotationFrame`) + guarded `setPointerCapture`; separated strict `en-IN` `hasIndianEnglish` from general `hasEnglish`; wired real `createLessonContinuitySnapshot` / `restoreLessonContinuitySnapshot` with lifted simulation state across language switching and Ask Mika; added sentence-level caption fallback (`Sentence sync` vs `Word sync`) when `onboundary` is unavailable.

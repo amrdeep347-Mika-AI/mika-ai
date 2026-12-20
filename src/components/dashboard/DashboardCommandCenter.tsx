@@ -323,14 +323,6 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
     () => progress.filter((r) => r.total_questions > 0),
     [progress]
   );
-  const averageQuizAccuracy = useMemo(() => {
-    if (quizRows.length === 0) return null;
-    const sum = quizRows.reduce(
-      (acc, r) => acc + (Number(r.score || 0) / Number(r.total_questions)) * 100,
-      0
-    );
-    return Math.round(sum / quizRows.length);
-  }, [quizRows]);
 
   const bestQuizPct = useMemo(() => {
     if (quizRows.length === 0) return null;
@@ -552,7 +544,7 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
                 uniqueTopicsStudied={uniqueTopicsStudied}
                 inProgressTopicsCount={inProgressTopicsCount}
                 totalQuizAttempts={quizRows.length}
-                averageQuizAccuracy={averageQuizAccuracy}
+                averageQuizAccuracy={knowledgeProfile.overallAssessmentAccuracy}
                 streakDays={streakDays}
                 bestStreakDays={bestStreakDays}
                 totalStudySeconds={deviceState.totalStudySeconds}
@@ -599,6 +591,7 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
               progress={progress}
               inProgressByTopic={deviceState.inProgressByTopic}
               reviewLogs={deviceState.reviewLogs}
+              mistakeBank={deviceState.mistakeBank}
             />
           )}
 
@@ -645,7 +638,7 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
                 uniqueTopicsStudied={uniqueTopicsStudied}
                 inProgressTopicsCount={inProgressTopicsCount}
                 totalQuizAttempts={quizRows.length}
-                averageQuizAccuracy={averageQuizAccuracy}
+                averageQuizAccuracy={knowledgeProfile.overallAssessmentAccuracy}
                 streakDays={streakDays}
                 bestStreakDays={bestStreakDays}
                 totalStudySeconds={deviceState.totalStudySeconds}

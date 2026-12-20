@@ -1,11 +1,29 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { MousePointerClick, Sparkles } from "lucide-react";
 import type { Lesson, TeachingStep } from "@/lib/ai/types";
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
 import { compileStepToVisualScene } from "@/lib/whiteboard/lessonVisualCompiler";
+import type { BoardHighlightSignal } from "@/lib/whiteboard/boardAnnotationEngine";
+import type { InteractiveSimulationId } from "@/lib/simulations/simulationCatalog";
 import { IntelligentTeachingBoard } from "./IntelligentTeachingBoard";
+
+const LazyInteractiveSimulationLab = dynamic(
+  () =>
+    import("@/components/classroom/interactive/InteractiveSimulationLab").then(
+      (mod) => mod.InteractiveSimulationLab
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-2xl border border-cyan-300/15 bg-slate-950/60 p-4 text-xs text-slate-400">
+        Loading interactive simulation lab…
+      </div>
+    ),
+  }
+);
 
 interface InteractiveLearningCanvasProps {
   subjectName?: string;
@@ -30,7 +48,17 @@ interface InteractiveLearningCanvasProps {
   onSpeedChange?: (speed: number) => void;
   onBoardComplete?: () => void;
   onFocusPointChange?: (point: { x: number; y: number }) => void;
+  highlightSignal?: BoardHighlightSignal | null;
+  simulationParamsBySim?: Record<string, Record<string, number>>;
+  onSimulationParamsChange?: (
+    simulationId: InteractiveSimulationId,
+    nextParams: Record<string, number>
+  ) => void;
   onExplore?: (detail: string) => void;
+  onSimulationChallengeComplete?: (
+    simulationId: InteractiveSimulationId,
+    summary: string
+  ) => void;
 }
 
 const INDIAN_PLACE_NAMES = [
@@ -125,7 +153,11 @@ export function InteractiveLearningCanvas({
   onSpeedChange,
   onBoardComplete,
   onFocusPointChange,
+  highlightSignal,
+  simulationParamsBySim,
+  onSimulationParamsChange,
   onExplore,
+  onSimulationChallengeComplete,
 }: InteractiveLearningCanvasProps) {
   const combinedText = `${topicName ?? ""} ${step.title} ${step.boardInstruction} ${step.boardContent}`;
 
@@ -211,8 +243,24 @@ export function InteractiveLearningCanvas({
           onSpeedChange={onSpeedChange}
           onBoardComplete={onBoardComplete}
           onFocusPointChange={onFocusPointChange}
+          highlightSignal={highlightSignal}
+          modalityLabel={visualScene.visualPlan?.modalityLabel}
+          onStudentAnnotate={(tool, count) =>
+            handleExplorePing(`Board ${tool} annotation (#${count})`)
+          }
           showControls={true}
         />
+
+        {/* WAVE 3 REUSABLE INTERACTIVE SIMULATION LAB (LAZY-LOADED) */}
+        {visualScene.visualPlan?.recommendedSimulationId && (
+          <LazyInteractiveSimulationLab
+            simulationId={visualScene.visualPlan.recommendedSimulationId}
+            externalParamsBySim={simulationParamsBySim}
+            onParamsChange={onSimulationParamsChange}
+            onInteract={handleExplorePing}
+            onChallengeComplete={onSimulationChallengeComplete}
+          />
+        )}
 
         {/* SUBJECT-AWARE INTERACTIVE WIDGETS */}
         {multiDigitToken && (
@@ -457,8 +505,9 @@ export function InteractiveLearningCanvas({
           </div>
         )}
 
-        {/* Quick Topic Key Takeaway Strip when no special widget matched */}
-        {!multiDigitToken &&
+        {/* Quick Topic Key Takeaway Strip when no special widget or simulation matched */}
+        {!visualScene.visualPlan?.recommendedSimulationId &&
+          !multiDigitToken &&
           !shapeKind &&
           !fractionSpec &&
           !numberSequence &&

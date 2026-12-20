@@ -15,12 +15,21 @@ export type MasteryTier =
 
 export type ReviewUrgencyStatus = "due" | "soon" | "strong";
 
+export interface TopicReviewAttemptRecord {
+  reviewedAt: string;
+  accuracyPct: number;
+  hadHighConfidenceMiss: boolean;
+}
+
 export interface TopicReviewLogEntry {
   topicKey: string;
   reviewCount: number;
   lastReviewedAt: string;
   lastAccuracyPct: number;
   hadHighConfidenceMiss?: boolean;
+  /** Preserved across later clean reviews until explicitly resolved. */
+  unresolvedHighConfidenceMiss?: boolean;
+  attemptHistory?: TopicReviewAttemptRecord[];
 }
 
 export interface TopicSpacedReviewState {
@@ -58,6 +67,53 @@ function normKey(v: string | null | undefined): string {
   return (v ?? "").trim().toLowerCase();
 }
 
+export function buildCanonicalConceptKey(params: {
+  classNumber: number;
+  subjectSlug: string;
+  chapterSlug: string;
+  topicSlug: string;
+}): string {
+  return `${params.classNumber}:${normKey(params.subjectSlug)}:${normKey(params.chapterSlug)}:${normKey(params.topicSlug)}`;
+}
+
+/**
+ * Resolves a topic's review log using full canonical concept identity first
+ * (`class:subject:chapter:topic`). Only falls back to legacy un-namespaced
+ * slug-only entries when no canonical key is present, preventing cross-subject
+ * and cross-chapter collisions.
+ */
+export function resolveReviewLogForTopic(
+  reviewLogs: Record<string, TopicReviewLogEntry>,
+  params: {
+    classNumber: number;
+    subjectSlug?: string | null;
+    chapterSlug?: string | null;
+    topicSlug?: string | null;
+    allowLegacySlugFallback?: boolean;
+  }
+): TopicReviewLogEntry | null {
+  const topicSlug = normKey(params.topicSlug);
+  const subjectSlug = normKey(params.subjectSlug);
+  const chapterSlug = normKey(params.chapterSlug);
+
+  if (subjectSlug && chapterSlug && topicSlug) {
+    const canonical = `${params.classNumber}:${subjectSlug}:${chapterSlug}:${topicSlug}`;
+    if (reviewLogs[canonical]) {
+      return reviewLogs[canonical];
+    }
+  }
+
+  // Conservative legacy migration: only match an un-namespaced legacy key (no colons)
+  if (params.allowLegacySlugFallback !== false && topicSlug) {
+    const legacy = reviewLogs[topicSlug];
+    if (legacy && !legacy.topicKey.includes(":")) {
+      return legacy;
+    }
+  }
+
+  return null;
+}
+
 export function computeTopicReviewSchedule(
   record: StudentProgressRecord,
   reviewLog?: TopicReviewLogEntry | null,
@@ -86,9 +142,12 @@ export function computeTopicReviewSchedule(
     Math.floor((referenceDate.getTime() - safeStudiedMs) / MS_PER_DAY)
   );
 
-  // Determine base interval bucket from real performance + metacognitive miss flag
+  // Determine base interval bucket from real performance + unresolved high-confidence trap flag
+  const activeHighConfTrap = Boolean(
+    reviewLog?.unresolvedHighConfidenceMiss ?? reviewLog?.hadHighConfidenceMiss
+  );
   let baseBucketIndex = 0; // 1 day
-  if (reviewLog?.hadHighConfidenceMiss || effectiveAccuracy < 70) {
+  if (activeHighConfTrap || effectiveAccuracy < 70) {
     baseBucketIndex = 0; // 1 day urgent reinforcement
   } else if (effectiveAccuracy < 90) {
     baseBucketIndex = 1; // 3 days
@@ -98,7 +157,7 @@ export function computeTopicReviewSchedule(
 
   const completedReviews = Math.max(0, reviewLog?.reviewCount ?? 0);
   const effectiveBucketIndex =
-    reviewLog?.hadHighConfidenceMiss || effectiveAccuracy < 70
+    activeHighConfTrap || effectiveAccuracy < 70
       ? 0
       : Math.min(SPACED_INTERVAL_DAYS.length - 1, baseBucketIndex + completedReviews);
 
@@ -119,10 +178,27 @@ export function computeTopicReviewSchedule(
   let masteryTier: MasteryTier;
   let reason: string;
 
-  if (effectiveAccuracy < 70 || reviewLog?.hadHighConfidenceMiss) {
+  const hasGradedEvidence =
+    record.total_questions > 0 ||
+    (reviewLog !== null &&
+      reviewLog !== undefined &&
+      typeof reviewLog.lastAccuracyPct === "number");
+  const isSpacedMastered =
+    hasGradedEvidence &&
+    effectiveAccuracy >= 90 &&
+    completedReviews >= 1 &&
+    memoryStrengthPct >= 70 &&
+    !activeHighConfTrap;
+
+  if (!hasGradedEvidence) {
     status = "due";
     masteryTier = "needs_review";
-    reason = reviewLog?.hadHighConfidenceMiss
+    reason =
+      "Completed without a graded quiz — take a quick check to verify understanding.";
+  } else if (effectiveAccuracy < 70 || activeHighConfTrap) {
+    status = "due";
+    masteryTier = "needs_review";
+    reason = activeHighConfTrap
       ? "High-confidence mistake detected — review right away to lock in the right concept."
       : `Scored ${effectiveAccuracy}% — targeted revision recommended within 24 hours.`;
   } else if (daysSinceLastStudy >= intervalDays) {
@@ -134,12 +210,14 @@ export function computeTopicReviewSchedule(
         : `Scheduled ${intervalDays}-day spaced retrieval review is due today.`;
   } else if (daysUntilDue <= 2) {
     status = "soon";
-    masteryTier = effectiveAccuracy >= 90 ? "mastered" : "familiar";
+    masteryTier = isSpacedMastered ? "mastered" : "familiar";
     reason = `Coming up for spaced review in ${daysUntilDue} day${daysUntilDue === 1 ? "" : "s"}.`;
   } else {
     status = "strong";
-    masteryTier = effectiveAccuracy >= 90 ? "mastered" : "familiar";
-    reason = `Fresh in memory — next spaced review scheduled in ${daysUntilDue} days.`;
+    masteryTier = isSpacedMastered ? "mastered" : "familiar";
+    reason = isSpacedMastered
+      ? `Mastered and fresh in memory — next spaced review scheduled in ${daysUntilDue} days.`
+      : `Fresh in memory — complete 1 spaced review in ${daysUntilDue} days to confirm mastery.`;
   }
 
   return {
@@ -168,21 +246,7 @@ export function buildSpacedRevisionQueue(params: {
   const logs = params.reviewLogs ?? {};
 
   const items: SpacedRevisionQueueItem[] = params.progress.map((row) => {
-    const topicLookupKey = normKey(row.topic_id || row.lesson_title);
-    const matchingLog =
-      logs[topicLookupKey] ??
-      Object.values(logs).find(
-        (entry) => normKey(entry.topicKey) === topicLookupKey
-      ) ??
-      null;
-
-    const reviewState = computeTopicReviewSchedule(row, matchingLog, refDate);
-    const accuracyPct =
-      row.total_questions > 0
-        ? Math.round((Number(row.score || 0) / Number(row.total_questions)) * 100)
-        : null;
-
-    // Resolve direct classroom URL cleanly when subject/chapter matches
+    // Resolve canonical curriculum identity first to avoid slug collisions
     const matchedSubj = params.subjects.find(
       (s) =>
         normKey(s.name) === normKey(row.subject_id) ||
@@ -200,19 +264,33 @@ export function buildSpacedRevisionQueue(params: {
         normKey(t.name) === normKey(row.lesson_title)
     );
 
+    const rowClassNum = Number(row.class_id) || params.classNumber;
+    const matchingLog = resolveReviewLogForTopic(logs, {
+      classNumber: rowClassNum,
+      subjectSlug: matchedSubj?.slug ?? row.subject_id,
+      chapterSlug: matchedCh?.slug ?? row.chapter_id,
+      topicSlug: matchedTopic?.slug ?? row.topic_id ?? row.lesson_title,
+    });
+
+    const reviewState = computeTopicReviewSchedule(row, matchingLog, refDate);
+    const accuracyPct =
+      row.total_questions > 0
+        ? Math.round((Number(row.score || 0) / Number(row.total_questions)) * 100)
+        : null;
+
     const href =
       matchedSubj && matchedCh
         ? buildClassroomTopicHref({
             boardSlug,
-            classNumber: Number(row.class_id) || params.classNumber,
+            classNumber: rowClassNum,
             subjectSlug: matchedSubj.slug,
             chapterSlug: matchedCh.slug,
             topicSlug: matchedTopic?.slug ?? row.topic_id ?? undefined,
             tab: "quiz",
           })
         : matchedSubj
-          ? `/boards/${boardSlug}/classes/${Number(row.class_id) || params.classNumber}/subjects/${matchedSubj.slug}`
-          : `/boards/${boardSlug}/classes/${Number(row.class_id) || params.classNumber}`;
+          ? `/boards/${boardSlug}/classes/${rowClassNum}/subjects/${matchedSubj.slug}`
+          : `/boards/${boardSlug}/classes/${rowClassNum}`;
 
     return {
       id: `rev-${row.id}`,

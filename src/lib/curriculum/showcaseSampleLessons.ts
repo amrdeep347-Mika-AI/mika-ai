@@ -1,7 +1,12 @@
 import type { Lesson } from "@/lib/ai/types";
+import type { LessonLanguage } from "@/lib/curriculum/normalize";
 
 export interface ShowcaseSampleMeta {
-  id: "class6-fractions" | "class10-electricity" | "class12-electrostatics";
+  id:
+    | "class6-fractions"
+    | "class6-lines-and-angles"
+    | "class10-electricity"
+    | "class12-electrostatics";
   classNumber: number;
   subject: string;
   chapter: string;
@@ -10,6 +15,7 @@ export interface ShowcaseSampleMeta {
   tagline: string;
   lesson: Lesson;
   hindiLesson: Lesson;
+  hinglishLesson: Lesson;
 }
 
 const FRACTIONS_EN: Lesson = {
@@ -318,6 +324,305 @@ const FRACTIONS_EN: Lesson = {
   ],
   completionMessage: "Bravo! You mastered Class 6 Fractions with 3D visual intuition!",
   goodbyeMessage: "Keep exploring equivalent fractions and mixed numbers next!",
+  estimatedMinutes: 10,
+};
+
+const LINES_AND_ANGLES_EN: Lesson = {
+  title: "Lines, Rays, Angles and Protractor Measurement",
+  welcomeMessage:
+    "Welcome to Class 6 Mathematics! Today we will construct points, rays, and rotating angles step by step.",
+  lessonHook:
+    "When a door opens slightly versus halfway to a wall corner, what stays the same and what grows larger? The angle of turn!",
+  learningObjective:
+    "Distinguish point, line segment, ray, and line; classify acute, right, obtuse, and straight angles; and measure angles accurately in degrees.",
+  difficulty: "Middle Stage • Interactive",
+  classNumber: 6,
+  subject: "Mathematics",
+  bookName: "NCERT Ganita Prakash Class 6",
+  chapter: "Lines and Angles",
+  topic: "2.5 Comparing and Measuring Angles",
+  introduction:
+    "Every corner of a notebook, scissor blade, and clock hand forms an angle where two rays meet at a common vertex. Measuring that opening in degrees lets us classify and construct exact geometric figures.",
+  introductionDetails: {
+    title: "Two Rays Meeting at a Vertex Form an Angle",
+    content:
+      "The amount of turn between two rays sharing a vertex determines an angle's measure in degrees (°), independent of ray arm lengths.",
+  },
+  teachingSteps: [
+    {
+      title: "Point, Line Segment, Ray and Line",
+      boardInstruction: "Draw a point O and two rays extending outward to form an angle.",
+      boardContent: "Point = exact location\nRay = 1 fixed endpoint, extends endlessly\nAngle = 2 rays meeting at vertex O",
+      teacherSpeech:
+        "Look at this angle on the board: two rays start from the exact same vertex point O and open outward to create a measurable turn.",
+      animation: "draw",
+      duration: 8,
+      question: "What do we call the common point where the two arms of an angle meet?",
+      options: ["Vertex", "Parallel line", "Perimeter", "Diameter"],
+      correctAnswer: "Vertex",
+      celebration: "Spot on! The meeting point of the two rays is called the vertex.",
+    },
+    {
+      title: "Right Angle (90°) — The Square Corner",
+      boardInstruction: "Rotate the ray to 90° and mark the perpendicular right-angle corner.",
+      boardContent: "Right Angle = 90°\nQuarter turn of a full 360° circle",
+      teacherSpeech:
+        "Look at this 90 degree right angle! Just like the square corner of a textbook page, a quarter turn creates an exact 90 degree perpendicular corner.",
+      animation: "highlight",
+      duration: 8,
+      question: "How many degrees make one exact Right Angle?",
+      options: ["90°", "45°", "180°", "360°"],
+      correctAnswer: "90°",
+      celebration: "Exactly right! A quarter turn equals 90 degrees.",
+    },
+    {
+      title: "Acute Angles (< 90°)",
+      boardInstruction: "Show a 55° angle opening narrower than a 90° right angle.",
+      boardContent: "Acute Angle: 0° < θ < 90°\nExample: 55° is sharper than a right corner",
+      teacherSpeech:
+        "Notice how a 55 degree angle is narrower than a right angle. Any angle greater than 0 degrees and strictly less than 90 degrees is called an acute angle.",
+      animation: "draw",
+      duration: 8,
+      question: "Which of these measurements is an Acute Angle?",
+      options: ["55°", "90°", "125°", "180°"],
+      correctAnswer: "55°",
+      celebration: "Great! 55° is strictly less than 90°, so it is acute.",
+    },
+    {
+      title: "Obtuse Angles (91° to 179°)",
+      boardInstruction: "Rotate ray past 90° to 125° to demonstrate an obtuse opening.",
+      boardContent: "Obtuse Angle: 90° < θ < 180°\nExample: 125° is wider than a right corner",
+      teacherSpeech:
+        "Now rotate past 90 degrees to 125 degrees. When an angle opens wider than a right angle but stays less than a straight line, we call it an obtuse angle.",
+      animation: "highlight",
+      duration: 8,
+      question: "A 125° angle is classified as:",
+      options: ["Obtuse angle", "Acute angle", "Right angle", "Straight angle"],
+      correctAnswer: "Obtuse angle",
+      celebration: "Well done! 125° lies between 90° and 180°.",
+    },
+    {
+      title: "Straight Angle (180°) & Supplementary Pairs",
+      boardInstruction: "Align both rays in opposite directions to form a 180° straight angle.",
+      boardContent: "Straight Angle = 180° = 2 × 90°\nSupplementary pair sum = 180°",
+      teacherSpeech:
+        "When the ray rotates half a full turn, both rays form a straight line measuring 180 degrees — equal to two right angles combined!",
+      animation: "arrow",
+      duration: 8,
+      question: "If two angles form a straight line (180°) and one angle is 60°, what is the other?",
+      options: ["120°", "30°", "90°", "60°"],
+      correctAnswer: "120°",
+      celebration: "Correct! 60° + 120° = 180° forms a straight angle.",
+    },
+    {
+      title: "Avoiding the Ray-Length Trap",
+      boardInstruction: "Highlight that extending ray arms does NOT change angle size.",
+      boardContent: "Angle depends ONLY on amount of turn\nLonger arms ≠ Larger angle",
+      teacherSpeech:
+        "Remember carefully: drawing longer arms on a 45 degree angle never makes it bigger than 45 degrees! Only the opening turn between rays determines the angle.",
+      animation: "highlight",
+      duration: 8,
+      question: "If you draw the two arms of a 40° angle twice as long, the angle becomes:",
+      options: ["Still 40°", "80°", "20°", "90°"],
+      correctAnswer: "Still 40°",
+      celebration: "Mastery achieved! Arm length never changes an angle's measure.",
+    },
+  ],
+  explanation: [
+    {
+      id: "c6-ang-exp-1",
+      title: "Vertex and Arms of an Angle",
+      explanation: "Two rays sharing one endpoint (vertex) enclose an angle measured in degrees.",
+      teachingMode: "visual",
+    },
+    {
+      id: "c6-ang-exp-2",
+      title: "Acute, Right, Obtuse and Straight",
+      explanation: "Angles classify cleanly against 90° (right) and 180° (straight) benchmarks.",
+      teachingMode: "explain",
+    },
+    {
+      id: "c6-ang-exp-3",
+      title: "Independence of Arm Length",
+      explanation: "Extending or shortening the drawn rays preserves the exact degree of rotation.",
+      teachingMode: "analogy",
+    },
+  ],
+  examples: [
+    "Clock hands at 3:00 form an exact 90° right angle.",
+    "Clock hands at 6:00 form a 180° straight angle.",
+    "Slightly opened scissors blades form an acute angle like 35°.",
+    "A reclined laptop lid opened past upright forms an obtuse angle like 120°.",
+    "Corners of a rectangular door frame are 90° perpendicular angles.",
+  ],
+  detailedExamples: [
+    {
+      id: "c6-ang-ex-1",
+      title: "Classifying Angles Around a Clock Face",
+      question: "Classify the smaller angle formed by clock hands at 2:00, 3:00, and 4:00.",
+      solutionSteps: [
+        "Each hour mark spans 360° ÷ 12 = 30°.",
+        "At 2:00: 2 × 30° = 60° (Acute); at 3:00: 90° (Right); at 4:00: 120° (Obtuse).",
+      ],
+      finalAnswer: "60° Acute, 90° Right, 120° Obtuse",
+      explanation: "Benchmarking each angle against 90° immediately identifies its class.",
+    },
+    {
+      id: "c6-ang-ex-2",
+      title: "Finding a Supplementary Angle",
+      question: "Two rays on a straight line split 180° into 115° and x. Find x.",
+      solutionSteps: [
+        "Angles on a straight line sum to 180°.",
+        "Subtract: x = 180° − 115° = 65°.",
+      ],
+      finalAnswer: "65°",
+      explanation: "115° and 65° are supplementary angles totaling one straight angle.",
+    },
+    {
+      id: "c6-ang-ex-3",
+      title: "Complementary Pair Inside a Right Angle",
+      question: "A 90° right corner is divided into 35° and y. Find the remaining angle y.",
+      solutionSteps: [
+        "Complementary angles inside a right corner add up to 90°.",
+        "Subtract: y = 90° − 35° = 55°.",
+      ],
+      finalAnswer: "55°",
+      explanation: "35° and 55° combine to form one exact 90° right angle.",
+    },
+  ],
+  commonMistakes: [
+    {
+      id: "c6-ang-cm-1",
+      mistake: "Thinking an angle with longer drawn rays has a larger degree measure",
+      whyItIsWrong: "Rays extend indefinitely; degree measure counts only the rotation between arms.",
+      correctApproach: "Measure the opening arc at the vertex, ignoring drawn line length.",
+    },
+    {
+      id: "c6-ang-cm-2",
+      mistake: "Reading the wrong outer/inner protractor scale (e.g., reading 130° for a sharp 50° angle)",
+      whyItIsWrong: "Protractors carry dual 0°–180° scales starting from both left and right baselines.",
+      correctApproach: "First check whether the angle is narrower (< 90°) or wider (> 90°) than a right corner.",
+    },
+    {
+      id: "c6-ang-cm-3",
+      mistake: "Confusing a line segment (2 fixed endpoints) with a ray (1 fixed endpoint)",
+      whyItIsWrong: "A line segment stops at both ends, while a ray extends infinitely in one direction.",
+      correctApproach: "Check arrow tips: 0 arrows = line segment, 1 arrow = ray, 2 arrows = line.",
+    },
+  ],
+  summary:
+    "Angles measure the turn between two rays meeting at a vertex, classify as acute (< 90°), right (90°), obtuse (90°–180°), or straight (180°), and never depend on ray length.",
+  keyPoints: [
+    "An angle is formed by two rays sharing a common vertex.",
+    "Right angle = 90°, Straight angle = 180°, Full turn = 360°.",
+    "Acute angles are strictly less than 90°; obtuse angles lie between 90° and 180°.",
+    "Drawing longer arms does not change the size of an angle.",
+    "Always verify acute vs obtuse before reading a protractor scale.",
+  ],
+  keyTakeaways: [
+    "Compare any angle against a 90° square corner first.",
+    "Two right angles combine into one 180° straight angle.",
+    "Degree measure depends solely on rotation, never on arm length.",
+    "Use the interactive protractor slider to test acute, right, and obtuse turns.",
+    "Distinguish line segments (2 endpoints), rays (1 endpoint), and lines (endless both ways).",
+  ],
+  quiz: [
+    {
+      question: "An angle measuring 90° is called a:",
+      options: ["Right angle", "Acute angle", "Obtuse angle", "Reflex angle"],
+      answer: "Right angle",
+    },
+    {
+      question: "Which of these is an Obtuse angle?",
+      options: ["135°", "45°", "90°", "180°"],
+      answer: "135°",
+    },
+    {
+      question: "How many right angles equal one straight angle (180°)?",
+      options: ["2", "1", "3", "4"],
+      answer: "2",
+    },
+    {
+      question: "What happens to a 60° angle if you extend both rays by 5 cm?",
+      options: ["It stays 60°", "It becomes 65°", "It doubles to 120°", "It becomes 90°"],
+      answer: "It stays 60°",
+    },
+    {
+      question: "The common endpoint of two rays forming an angle is called the:",
+      options: ["Vertex", "Chord", "Radius", "Edge"],
+      answer: "Vertex",
+    },
+  ],
+  practice: [
+    {
+      id: "c6-ang-pr-1",
+      type: "multiple_choice",
+      difficulty: "easy",
+      question: "Classify an angle of 35°:",
+      options: ["Acute angle", "Right angle", "Obtuse angle", "Straight angle"],
+      correctAnswer: "Acute angle",
+      explanation: "35° is greater than 0° and less than 90°.",
+    },
+    {
+      id: "c6-ang-pr-2",
+      type: "multiple_choice",
+      difficulty: "medium",
+      question: "What is the supplement of a 70° angle on a straight line?",
+      options: ["110°", "20°", "90°", "120°"],
+      correctAnswer: "110°",
+      explanation: "180° − 70° = 110°.",
+    },
+    {
+      id: "c6-ang-pr-3",
+      type: "multiple_choice",
+      difficulty: "hard",
+      question: "What is the smaller angle between clock hands at 4:00?",
+      options: ["120°", "90°", "60°", "150°"],
+      correctAnswer: "120°",
+      explanation: "4 hour spaces × 30° per hour = 120° (obtuse).",
+    },
+  ],
+  masteryCheck: [
+    {
+      id: "c6-ang-mc-1",
+      type: "multiple_choice",
+      difficulty: "medium",
+      question: "A student measures an acute angle on a protractor and writes 140°. What mistake occurred?",
+      options: [
+        "Read the opposite scale instead of starting from 0° on the baseline ray",
+        "Used too short a pencil",
+        "Right angles equal 140°",
+        "Acute angles are always over 100°",
+      ],
+      correctAnswer: "Read the opposite scale instead of starting from 0° on the baseline ray",
+      explanation: "An acute angle must be < 90°, so 180° − 140° = 40° was the real reading.",
+    },
+    {
+      id: "c6-ang-mc-2",
+      type: "multiple_choice",
+      difficulty: "hard",
+      question: "How many degrees are in 3 right angles?",
+      options: ["270°", "180°", "360°", "90°"],
+      correctAnswer: "270°",
+      explanation: "3 × 90° = 270°.",
+    },
+    {
+      id: "c6-ang-mc-3",
+      type: "multiple_choice",
+      difficulty: "hard",
+      question: "Two rays share a vertex and point in exact opposite directions. What angle do they form?",
+      options: ["180° straight angle", "90° right angle", "45° acute angle", "360° full turn"],
+      correctAnswer: "180° straight angle",
+      explanation: "Opposite rays form a straight line measuring 180°.",
+    },
+  ],
+  homework: [
+    "Spot 2 acute, 2 right, and 2 obtuse angles in objects around your home.",
+    "Use the interactive protractor lab to measure 45°, 90°, 120°, and 180°.",
+    "Draw one line segment, one ray, and one 90° corner in your notebook and label the vertex.",
+  ],
+  completionMessage: "Well done! You mastered Lines, Rays, and Angles visually!",
+  goodbyeMessage: "Next up, explore triangles and perpendicular constructions!",
   estimatedMinutes: 10,
 };
 
@@ -964,16 +1269,32 @@ const ELECTROSTATICS_EN: Lesson = {
   estimatedMinutes: 14,
 };
 
-function makeHindiOverlay(base: Lesson, hiTitle: string, hiIntro: string, hiSteps: string[]): Lesson {
+function makeLocalizedOverlay(
+  base: Lesson,
+  title: string,
+  intro: string,
+  steps: string[],
+  welcomeMessage?: string
+): Lesson {
   return {
     ...base,
-    title: hiTitle,
-    introduction: hiIntro,
+    title,
+    welcomeMessage: welcomeMessage ?? base.welcomeMessage,
+    introduction: intro,
     teachingSteps: base.teachingSteps.map((st, idx) => ({
       ...st,
-      teacherSpeech: hiSteps[idx] ?? st.teacherSpeech,
+      teacherSpeech: steps[idx] ?? st.teacherSpeech,
     })),
   };
+}
+
+export function getShowcaseLessonForLanguage(
+  sample: ShowcaseSampleMeta,
+  language: LessonLanguage
+): Lesson {
+  if (language === "Hindi") return sample.hindiLesson;
+  if (language === "Hinglish") return sample.hinglishLesson;
+  return sample.lesson;
 }
 
 export const SHOWCASE_SAMPLE_LESSONS: Record<
@@ -990,7 +1311,7 @@ export const SHOWCASE_SAMPLE_LESSONS: Record<
       "/boards/cbse/classes/6/subjects/mathematics/chapters/fractions?showcase=class6-fractions",
     tagline: "3D sliced pie visuals, numerator/denominator balance, and equivalent shares",
     lesson: FRACTIONS_EN,
-    hindiLesson: makeHindiOverlay(
+    hindiLesson: makeLocalizedOverlay(
       FRACTIONS_EN,
       "भिन्न इकाइयाँ और समान भाग (3/4)",
       "जब हम रोटी या पिज़्ज़ा बराबर हिस्सों में बाँटते हैं, तो हर हिस्सा एक समान भिन्न इकाई कहलाता है।",
@@ -1003,6 +1324,58 @@ export const SHOWCASE_SAMPLE_LESSONS: Record<
         "परीक्षा के लिए याद रखें: हर समान रहे तो केवल अंश जोड़े जाते हैं — 1/4 + 2/4 = 3/4।",
       ]
     ),
+    hinglishLesson: makeLocalizedOverlay(
+      FRACTIONS_EN,
+      "Fractional Units aur Equal Shares (3/4)",
+      "Jab hum roti, chocolate ya pizza ko bilkul barabar hisson mein baantte hain, toh har equal share ek fractional unit ban jaata hai.",
+      [
+        "Board par humara 3D fraction pie dekho — har slice bilkul equal size ka hona zaroori hai taaki sharing completely fair rahe.",
+        "Mere saath count karo: step 1, step 2 — total 4 equal parts mein se 3 shaded slices uthe hain, yaani yeh fraction 3/4 ban gaya.",
+        "Dhyan do: jab zyada friends ek hi pizza share karte hain aur 6 equal parts bante hain, toh har 1/6 slice 1/2 se chhota ho jaata hai.",
+        "Dekho 4 equal parts mein se 2 slices lena bilkul utna hi half cover karta hai jitna 2 mein se 1 slice — yaani 2/4 = 1/2!",
+        "Agar 4 mein se 3 slices le liye jaayein, toh plate mein sirf 1/4 bachta hai, aur 3/4 + 1/4 milkar phir se 1 whole bana dete hain.",
+        "Exam ke liye yaad rakhna: denominator same ho toh sirf numerators add karte hain — 1/4 + 2/4 = 3/4, kabhi denominators ko add mat karna!",
+      ],
+      "Class 6 Maths mein swagat hai! Aaj hum 3D slices ki madad se fractions aur equal parts ko aasaani se samjhenge."
+    ),
+  },
+  "class6-lines-and-angles": {
+    id: "class6-lines-and-angles",
+    classNumber: 6,
+    subject: "Mathematics",
+    chapter: "Lines and Angles",
+    topic: "2.5 Comparing and Measuring Angles",
+    routePath:
+      "/boards/cbse/classes/6/subjects/mathematics/chapters/lines-and-angles?showcase=class6-lines-and-angles",
+    tagline: "Interactive rotating protractor, acute/right/obtuse classification & ray geometry",
+    lesson: LINES_AND_ANGLES_EN,
+    hindiLesson: makeLocalizedOverlay(
+      LINES_AND_ANGLES_EN,
+      "रेखाएँ, किरणें और कोणों का मापन",
+      "जब दो किरणें एक ही शीर्ष बिंदु पर मिलती हैं, तो उनके बीच का घुमाव कोण बनाता है जिसे अंश (°) में मापा जाता है।",
+      [
+        "बोर्ड पर इस कोण को देखिए: दो किरणें एक ही शीर्ष O से निकलकर खुलती हैं।",
+        "90° का समकोण एक पूरे वृत्त का ठीक एक-चौथाई घुमाव होता है।",
+        "ध्यान दें: 90° से छोटे सभी कोण न्यून कोण (Acute Angle) कहलाते हैं।",
+        "90° से बड़ा लेकिन 180° से छोटा कोण अधिक कोण (Obtuse Angle) कहलाता है।",
+        "जब दोनों किरणें सीधी रेखा बनाती हैं तो 180° का ऋजु कोण बनता है।",
+        "याद रखें: किरणों की लंबाई बढ़ाने से कोण का माप कभी नहीं बदलता!",
+      ]
+    ),
+    hinglishLesson: makeLocalizedOverlay(
+      LINES_AND_ANGLES_EN,
+      "Lines, Rays aur Angles ka Measurement",
+      "Jab do rays ek common vertex O par milti hain, toh unke beech ka turn ek angle banata hai jise hum degrees (°) mein measure karte hain.",
+      [
+        "Board par is angle ko dekho: do rays ek hi common vertex O se nikal kar khul rahi hain — yahi rotation angle banata hai.",
+        "90° ka Right Angle ek full circle ka exact one-quarter turn hota hai, bilkul notebook ke perfect corner jaisa.",
+        "Dhyan do: 0° se bada aur 90° se chhota har angle Acute Angle kehlata hai, kyunki iska opening right angle se kam hota hai.",
+        "Jab opening 90° se zyada aur 180° se kam ho, toh woh Obtuse Angle ban jaata hai — jaise thoda zyada khula hua laptop.",
+        "Jab dono rays bilkul opposite direction mein seedhi line bana lein, toh exact 180° ka Straight Angle banta hai.",
+        "Yaad rakhna: rays ki length lambi ya chhoti karne se angle ka degree measure kabhi nahi badalta — sirf rays ke beech ka turn matter karta hai!",
+      ],
+      "Class 6 Geometry mein swagat hai! Aaj hum interactive protractor se acute, right, obtuse aur straight angles ko live samjhenge."
+    ),
   },
   "class10-electricity": {
     id: "class10-electricity",
@@ -1014,7 +1387,7 @@ export const SHOWCASE_SAMPLE_LESSONS: Record<
       "/boards/cbse/classes/10/subjects/science/chapters/electricity?showcase=class10-electricity",
     tagline: "Interactive lab circuit, switch & tungsten bulb glow, ammeter & Ohm's Law",
     lesson: ELECTRICITY_EN,
-    hindiLesson: makeHindiOverlay(
+    hindiLesson: makeLocalizedOverlay(
       ELECTRICITY_EN,
       "विद्युत धारा, विभवांतर और ओम का नियम",
       "बंद विद्युत परिपथ में बैटरी विभवांतर बनाती है जिससे आवेश बहते हैं और बल्ब का फिलामेंट चमक उठता है।",
@@ -1027,6 +1400,20 @@ export const SHOWCASE_SAMPLE_LESSONS: Record<
         "टंगस्टन फिलामेंट का उच्च प्रतिरोध विद्युत ऊर्जा को प्रकाश और ऊष्मा में बदल देता है।",
       ]
     ),
+    hinglishLesson: makeLocalizedOverlay(
+      ELECTRICITY_EN,
+      "Electric Current, Potential Difference aur Ohm's Law",
+      "Closed electric circuit mein battery potential difference create karti hai jisse charge flow hota hai aur bulb ka tungsten filament glow karne lagta hai.",
+      [
+        "Board par humara laboratory bench circuit dekho — jaise hi switch close hota hai, battery se bulb aur ammeter tak closed conducting path ban jaata hai aur blue current beads flow hone lagte hain.",
+        "Step 1: total charge Q (coulombs mein) ko time t (seconds mein) se divide karo — yahi electric current I = Q / t deta hai, jiska SI unit Ampere (A) hai.",
+        "Battery ke andar chemical energy potential difference V banati hai, jo charges ko pure circuit loop mein push karti hai.",
+        "Ammeter ki needle dekho! Ohm's Law V = I × R ke hisaab se voltage fixed rakhne par agar resistance R badhega toh current I kam ho jaayega.",
+        "Dhyan do: negative electrons minus se plus terminal ki taraf chalte hain, jabki conventional current ki direction hamesha plus se minus maani jaati hai.",
+        "Tungsten filament ka high resistance aur high melting point electrical energy ko bright light aur heat mein convert kar deta hai.",
+      ],
+      "Class 10 Science Electricity lab mein swagat hai! Aaj hum closed circuit, current flow aur Ohm's Law V = IR ko live experiment ke saath samjhenge."
+    ),
   },
   "class12-electrostatics": {
     id: "class12-electrostatics",
@@ -1038,7 +1425,7 @@ export const SHOWCASE_SAMPLE_LESSONS: Record<
       "/boards/cbse/classes/12/subjects/physics/chapters/electric-charges-and-fields?showcase=class12-electrostatics",
     tagline: "3D shaded dipole charges, Bezier field flux lines, and inverse-square force probe",
     lesson: ELECTROSTATICS_EN,
-    hindiLesson: makeHindiOverlay(
+    hindiLesson: makeLocalizedOverlay(
       ELECTROSTATICS_EN,
       "कूलॉम का नियम और विद्युत क्षेत्र रेखाएँ",
       "स्थिर बिंदु आवेशों के बीच लगने वाला बल दोनों आवेशों को मिलाने वाली रेखा के अनुदिश होता है और दूरी के वर्ग के व्युत्क्रमानुपाती होता है।",
@@ -1051,6 +1438,20 @@ export const SHOWCASE_SAMPLE_LESSONS: Record<
         "याद रखें: कूलॉम का नियम स्थिर बिंदु आवेशों के लिए है और अनेक बल सदिश रूप से जुड़ते हैं।",
       ]
     ),
+    hinglishLesson: makeLocalizedOverlay(
+      ELECTROSTATICS_EN,
+      "Coulomb's Law aur Electric Field Lines",
+      "Do stationary point charges ke beech ka electrostatic force unhe join karne wali line ke along lagta hai aur distance r ke square ke inversely proportional (1/r²) hota hai.",
+      [
+        "Board par dipole visual dekho: electric field lines hamesha positive charge +q₁ se originate hoti hain aur negative charge -q₂ par smoothly terminate hoti hain.",
+        "Yellow force vectors ko dhyan se dekho — jaise hi aap separation distance r ko double karte hain, Coulomb force F exact one-fourth (1/4) reh jaata hai.",
+        "Agar charges ko vacuum ki jagah dielectric medium (jaise water) mein rakha jaaye, toh electrostatic force dielectric constant K ke factor se kam ho jaata hai.",
+        "Chahe dono charges ka magnitude alag ho, Newton's Third Law ke mutaabik dono par hamesha equal magnitude aur opposite direction ka force lagta hai.",
+        "Kisi bhi electric field line par drawn tangent us point par net electric field vector E ki exact direction batata hai, aur do field lines kabhi intersect nahi karti.",
+        "Board exam ke liye yaad rakho: Coulomb's Law stationary point charges par lagta hai, aur multiple charges ke liye net force vector superposition se nikala jaata hai.",
+      ],
+      "Class 12 Physics Electrostatics mein swagat hai! Aaj hum Coulomb's inverse-square law aur 3D electric dipole field lines ko visually explore karenge."
+    ),
   },
 };
 
@@ -1061,6 +1462,9 @@ export function findShowcaseSampleForChapter(
   const slug = chapterSlug.toLowerCase();
   if (classNumber === 6 && slug.includes("fraction")) {
     return SHOWCASE_SAMPLE_LESSONS["class6-fractions"];
+  }
+  if (classNumber === 6 && (slug.includes("lines-and-angles") || slug.includes("angle"))) {
+    return SHOWCASE_SAMPLE_LESSONS["class6-lines-and-angles"];
   }
   if (classNumber === 10 && slug.includes("electric")) {
     return SHOWCASE_SAMPLE_LESSONS["class10-electricity"];

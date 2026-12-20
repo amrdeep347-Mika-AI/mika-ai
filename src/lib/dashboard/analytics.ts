@@ -172,6 +172,9 @@ export function findProgressForCurriculumTopic(
   const chName = normKey(params.chapterName);
   const chSlug = normKey(params.chapterSlug);
 
+  let bestMatch: StudentProgressRecord | null = null;
+  let bestMs = -Infinity;
+
   for (const row of records) {
     const rClass = normKey(row.class_id);
     if (rClass && rClass !== cStr) continue;
@@ -185,15 +188,19 @@ export function findProgressForCurriculumTopic(
     const rTopic = normKey(row.topic_id);
     const rTitle = normKey(row.lesson_title);
 
-    if (rTopic && (rTopic === tSlug || rTopic === tId)) {
-      return row;
-    }
-    if (rTitle && rTitle === tName) {
-      return row;
+    const matched =
+      (Boolean(rTopic) && (rTopic === tSlug || rTopic === tId)) ||
+      (Boolean(rTitle) && rTitle === tName);
+    if (!matched) continue;
+
+    const candidateMs = Date.parse(row.completed_at ?? "") || 0;
+    if (!bestMatch || candidateMs >= bestMs) {
+      bestMatch = row;
+      bestMs = candidateMs;
     }
   }
 
-  return null;
+  return bestMatch;
 }
 
 export function buildClassroomTopicHref(params: {
@@ -336,7 +343,9 @@ export function buildSubjectAnalytics(params: {
     let subjCompletedTopics = 0;
     let subjInProgress = 0;
     let subjCompletedChapters = 0;
-    const accuracyValues: number[] = [];
+    let subjGradedAttempts = 0;
+    let subjWeightedScore = 0;
+    let subjWeightedQuestions = 0;
     let subjTotalXp = 0;
     const weakTopics: SubjectPerformanceItem["weakTopics"] = [];
     let nextTopic: SubjectPerformanceItem["nextTopic"] = null;
@@ -361,10 +370,12 @@ export function buildSubjectAnalytics(params: {
           subjCompletedTopics += 1;
           subjTotalXp += Number(matched.xp || 0);
           if (matched.total_questions > 0) {
-            const pct = Math.round(
-              (Number(matched.score || 0) / Number(matched.total_questions)) * 100
-            );
-            accuracyValues.push(pct);
+            const q = Number(matched.total_questions);
+            const s = Math.max(0, Math.min(q, Number(matched.score || 0)));
+            const pct = Math.round((s / q) * 100);
+            subjGradedAttempts += 1;
+            subjWeightedScore += s;
+            subjWeightedQuestions += q;
             if (pct < 70) {
               weakTopics.push({
                 topicTitle: top.name,
@@ -424,22 +435,34 @@ export function buildSubjectAnalytics(params: {
         (!rc || rc === String(params.classNumber))
       );
     });
+    const unmatchedGraded = unmatchedSubjRows.filter((r) => r.total_questions > 0);
+    const unmatchedLatestByTopic = new Map<string, StudentProgressRecord>();
+    for (const r of unmatchedGraded) {
+      const tKey = normKey(r.topic_id || r.lesson_title || r.id);
+      const prev = unmatchedLatestByTopic.get(tKey);
+      if (
+        !prev ||
+        (Date.parse(r.completed_at ?? "") || 0) >= (Date.parse(prev.completed_at ?? "") || 0)
+      ) {
+        unmatchedLatestByTopic.set(tKey, r);
+      }
+    }
+    let unmatchedScore = 0;
+    let unmatchedQuestions = 0;
+    for (const r of unmatchedLatestByTopic.values()) {
+      const q = Math.max(0, Number(r.total_questions || 0));
+      const s = Math.max(0, Math.min(q, Number(r.score || 0)));
+      unmatchedScore += s;
+      unmatchedQuestions += q;
+    }
+
     const effectiveAttempts =
-      accuracyValues.length > 0
-        ? accuracyValues.length
-        : unmatchedSubjRows.filter((r) => r.total_questions > 0).length;
+      subjGradedAttempts > 0 ? subjGradedAttempts : unmatchedLatestByTopic.size;
     const effectiveAvg =
-      accuracyValues.length > 0
-        ? Math.round(accuracyValues.reduce((a, b) => a + b, 0) / accuracyValues.length)
-        : effectiveAttempts > 0
-          ? Math.round(
-              unmatchedSubjRows
-                .filter((r) => r.total_questions > 0)
-                .reduce(
-                  (sum, r) => sum + (Number(r.score || 0) / Number(r.total_questions)) * 100,
-                  0
-                ) / effectiveAttempts
-            )
+      subjWeightedQuestions > 0
+        ? Math.round((subjWeightedScore / subjWeightedQuestions) * 100)
+        : unmatchedQuestions > 0
+          ? Math.round((unmatchedScore / unmatchedQuestions) * 100)
           : null;
 
     totalChaptersCount += subj.chapters.length;

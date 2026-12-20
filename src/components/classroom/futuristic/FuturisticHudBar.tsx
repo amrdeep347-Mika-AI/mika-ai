@@ -9,6 +9,10 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react";
+import {
+  LESSON_TIMELINE_PHASES,
+  type LessonTimelinePhase,
+} from "@/lib/classroom/lessonTimelineOrchestrator";
 
 export type ClassroomJourneyStage =
   | "welcome"
@@ -30,6 +34,7 @@ interface FuturisticHudBarProps {
   currentStage: ClassroomJourneyStage;
   currentStep: number;
   totalSteps: number;
+  activeTimelinePhase?: LessonTimelinePhase;
   mikaPromptBanner?: string | null;
   onSelectStage?: (stage: ClassroomJourneyStage) => void;
 }
@@ -57,6 +62,7 @@ export function FuturisticHudBar({
   currentStage,
   currentStep,
   totalSteps,
+  activeTimelinePhase,
   mikaPromptBanner,
   onSelectStage,
 }: FuturisticHudBarProps) {
@@ -187,7 +193,7 @@ export function FuturisticHudBar({
               Chapter Progress
             </p>
             <p className="text-xs font-extrabold text-white">
-              {completedTopicCount} / {totalTopicsCount} topics mastered
+              {completedTopicCount} / {totalTopicsCount} topics completed
             </p>
           </div>
         </div>
@@ -266,6 +272,54 @@ export function FuturisticHudBar({
           );
         })}
       </nav>
+
+      {/* Wave 3 Intelligent 7-Phase Lesson Timeline Strip */}
+      {lessonLoaded && activeTimelinePhase && (
+        <div
+          data-testid="intelligent-lesson-timeline"
+          data-active-phase={activeTimelinePhase}
+          aria-label="Lesson teaching timeline phases"
+          className="flex items-center gap-1 overflow-x-auto rounded-xl border border-cyan-400/15 bg-slate-950/65 px-2.5 py-1.5 text-[10px]"
+        >
+          {LESSON_TIMELINE_PHASES.map((phase, idx) => {
+            const activeIdx = LESSON_TIMELINE_PHASES.findIndex(
+              (p) => p.id === activeTimelinePhase
+            );
+            const isActive = phase.id === activeTimelinePhase;
+            const isDone = idx < activeIdx;
+            return (
+              <div key={phase.id} className="flex shrink-0 items-center gap-1">
+                <span
+                  title={phase.description}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ${
+                    isActive
+                      ? "border border-cyan-300/50 bg-cyan-400/20 text-cyan-100"
+                      : isDone
+                        ? "text-emerald-300/90"
+                        : "text-slate-500"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isActive
+                        ? "bg-cyan-300"
+                        : isDone
+                          ? "bg-emerald-400"
+                          : "bg-slate-600"
+                    }`}
+                  />
+                  {phase.shortLabel}
+                </span>
+                {idx < LESSON_TIMELINE_PHASES.length - 1 && (
+                  <span className="text-slate-600" aria-hidden="true">
+                    →
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Context-Aware Mika Encouraging Toast */}
       {mikaPromptBanner && (

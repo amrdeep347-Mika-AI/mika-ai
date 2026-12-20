@@ -30,25 +30,25 @@ export function KnowledgeIntelligenceCard({
     {
       label: "Mastered",
       count: countsByState.mastered,
-      desc: "90%+ verified with clean recall",
+      desc: "90%+ confirmed via spaced review, 0 unresolved mistakes",
       color: "border-emerald-500/35 bg-emerald-500/10 text-emerald-200",
     },
     {
       label: "Demonstrated",
       count: countsByState.demonstrated_understanding,
-      desc: "70%+ check — confirm with review",
+      desc: "70%+ check — confirm with spaced review",
       color: "border-cyan-500/35 bg-cyan-500/10 text-cyan-200",
     },
     {
       label: "Needs Support",
       count: countsByState.completed_unverified,
-      desc: "Below 70% or unresolved trap",
+      desc: "Below 70%, high-confidence trap, or 2+ unresolved mistakes",
       color: "border-rose-500/35 bg-rose-500/10 text-rose-200",
     },
     {
       label: "Attempted",
       count: countsByState.attempted,
-      desc: "Started, quiz not done yet",
+      desc: "Lesson started; graded check pending",
       color: "border-amber-500/35 bg-amber-500/10 text-amber-200",
     },
   ];

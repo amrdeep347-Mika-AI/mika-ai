@@ -19,15 +19,18 @@ export interface AdaptiveAdjustmentDecision {
 export interface AdaptiveSignals {
   consecutiveCorrectChecks: number;
   wrongChecksInSession: number;
+  /** Explicit confusion requests only (never generic strategy rotation counts). */
   confusionRequestsInStep: number;
   recentQuizAccuracyPct: number | null;
   repeatedMistakeCountOnTopic: number;
   preferredStrategies?: TeachingStrategy[];
 }
 
+export const ADAPTIVE_CHALLENGE_STREAK_THRESHOLD = 3;
+
 /**
  * Transparent, evidence-based adaptive pacing & difficulty engine.
- * Never makes arbitrary difficulty jumps — every adjustment cites its exact evidence rule.
+ * Every adjustment cites its exact qualifying signal and threshold.
  */
 export function evaluateAdaptiveAdjustment(
   signals: AdaptiveSignals
@@ -60,7 +63,7 @@ export function evaluateAdaptiveAdjustment(
       reasons.push(`${signals.wrongChecksInSession} missed checks`);
     }
     if (signals.confusionRequestsInStep >= 2) {
-      reasons.push(`${signals.confusionRequestsInStep} re-explanation requests`);
+      reasons.push(`${signals.confusionRequestsInStep} explicit confusion requests`);
     }
     if (signals.recentQuizAccuracyPct !== null && signals.recentQuizAccuracyPct < 70) {
       reasons.push(`${signals.recentQuizAccuracyPct}% recent accuracy`);
@@ -76,9 +79,9 @@ export function evaluateAdaptiveAdjustment(
     };
   }
 
-  // 3. Consistent mastery -> step up difficulty & reduce unnecessary repetition
+  // 3. Consistent mastery (>= 3 consecutive correct checks OR verified >= 90% quiz with 0 misses)
   if (
-    signals.consecutiveCorrectChecks >= 2 ||
+    signals.consecutiveCorrectChecks >= ADAPTIVE_CHALLENGE_STREAK_THRESHOLD ||
     (signals.recentQuizAccuracyPct !== null &&
       signals.recentQuizAccuracyPct >= 90 &&
       signals.wrongChecksInSession === 0)
@@ -90,9 +93,9 @@ export function evaluateAdaptiveAdjustment(
       suggestPrerequisiteCheck: false,
       recommendedStrategy: "worked_example",
       evidenceReason:
-        signals.consecutiveCorrectChecks >= 2
-          ? `${signals.consecutiveCorrectChecks} consecutive correct checks — unlocking challenge problems and reducing basic repetition.`
-          : `${signals.recentQuizAccuracyPct}% verified accuracy — ready for harder exam-level exercises.`,
+        signals.consecutiveCorrectChecks >= ADAPTIVE_CHALLENGE_STREAK_THRESHOLD
+          ? `${signals.consecutiveCorrectChecks} consecutive correct checks (threshold: ${ADAPTIVE_CHALLENGE_STREAK_THRESHOLD}) — unlocking challenge problems and reducing basic repetition.`
+          : `${signals.recentQuizAccuracyPct}% verified accuracy with 0 session misses — ready for harder exam-level exercises.`,
     };
   }
 
@@ -124,68 +127,160 @@ export interface AnalyzedMistakeResult extends MisconceptionDiagnosticHint {
   matchedNcertMistake: CommonMistake | null;
 }
 
-function tokenizeSignificantWords(text: string): string[] {
+const GENERIC_STOPWORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "that",
+  "this",
+  "they",
+  "them",
+  "then",
+  "than",
+  "when",
+  "what",
+  "which",
+  "where",
+  "into",
+  "each",
+  "both",
+  "only",
+  "same",
+  "more",
+  "less",
+  "does",
+  "make",
+  "makes",
+  "number",
+  "numbers",
+  "value",
+  "answer",
+  "option",
+  "question",
+  "correct",
+  "wrong",
+  "part",
+  "parts",
+  "size",
+  "total",
+  "equal",
+  "always",
+  "never",
+  "just",
+  "very",
+  "using",
+  "because",
+  "about",
+]);
+
+function tokenizeDistinctiveWords(text: string): string[] {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9/+\-*=.\s]/g, " ")
+    .replace(/[^a-z0-9/+\-*=°.%\s]/g, " ")
     .split(/\s+/)
-    .filter((w) => w.length >= 3);
+    .filter((w) => w.length >= 3 && !GENERIC_STOPWORDS.has(w));
+}
+
+function extractSymbolicValues(text: string): string[] {
+  const matches =
+    text.toLowerCase().match(/\b\d+\s*\/\s*\d+\b|\b\d+(?:\.\d+)?\s*(?:°|%|cm|m|Ω|a|v|n)\b/g) ?? [];
+  return matches.map((m) => m.replace(/\s+/g, ""));
+}
+
+function findDiscriminativeNcertMistake(
+  input: StudentMistakeInput,
+  reasoning: string
+): CommonMistake | null {
+  const mistakes = input.commonMistakes ?? [];
+  if (mistakes.length === 0) return null;
+
+  const answerSymbols = new Set(extractSymbolicValues(input.studentAnswer));
+  const questionTokens = new Set(tokenizeDistinctiveWords(input.question));
+  const reasoningTokens = new Set(tokenizeDistinctiveWords(reasoning));
+  const combinedTokens = new Set([
+    ...tokenizeDistinctiveWords(input.studentAnswer),
+    ...reasoningTokens,
+    ...questionTokens,
+  ]);
+
+  let best: CommonMistake | null = null;
+  let bestScore = 0;
+
+  for (const m of mistakes) {
+    const mFull = `${m.mistake} ${m.whyItIsWrong}`;
+    const mTokens = new Set(tokenizeDistinctiveWords(mFull));
+    const mSymbols = extractSymbolicValues(m.mistake);
+
+    // Signal 1: Exact symbolic/numeric trap match (e.g., "3/8" in student answer & in mistake) + question context overlap
+    const symbolMatch = mSymbols.some((sym) => answerSymbols.has(sym));
+    const questionOverlap = [...questionTokens].filter((t) => mTokens.has(t)).length;
+
+    // Signal 2: Explicit student reasoning shares >= 2 distinctive conceptual tokens with the NCERT trap
+    const reasoningOverlap = [...reasoningTokens].filter((t) => mTokens.has(t)).length;
+
+    // Signal 3: High distinctive overlap (>= 3 domain words across question + answer + reasoning)
+    const combinedOverlap = [...combinedTokens].filter((t) => mTokens.has(t)).length;
+
+    let score = 0;
+    if (symbolMatch && (questionOverlap >= 1 || reasoningOverlap >= 1)) {
+      score = 10 + questionOverlap + reasoningOverlap;
+    } else if (reasoning.length >= 6 && reasoningOverlap >= 2) {
+      score = 6 + reasoningOverlap;
+    } else if (reasoning.length >= 6 && combinedOverlap >= 3) {
+      score = combinedOverlap;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = m;
+    }
+  }
+
+  return best;
 }
 
 /**
- * Evidence-aware misconception analyzer.
- * Strictly maintains uncertainty when reasoning evidence is missing — NEVER invents
- * a student's internal thought process.
+ * Evidence-aware, uncertainty-preserving misconception analyzer.
+ * - NEVER promotes a lone, unreasoned confident wrong answer into a proven conceptual misconception.
+ * - Requires genuine supporting evidence (discriminative NCERT trap match, repeated misses >= 2,
+ *   or student-supplied reasoning) before diagnosing a likely conceptual misconception.
  */
 export function analyzeStudentMistake(
   input: StudentMistakeInput
 ): AnalyzedMistakeResult {
   const reasoning = (input.studentReasoning ?? "").trim();
   const timesMissed = Math.max(1, input.timesMissed ?? 1);
-  const mistakes = input.commonMistakes ?? [];
+  const matchedMistake = findDiscriminativeNcertMistake(input, reasoning);
 
-  // Check for direct lexical overlap with known NCERT common mistakes
-  const studentEvidenceText = `${input.studentAnswer} ${reasoning}`.toLowerCase();
-  const studentTokens = new Set(tokenizeSignificantWords(studentEvidenceText));
-
-  let matchedMistake: CommonMistake | null = null;
-  let bestOverlap = 0;
-  for (const m of mistakes) {
-    const mTokens = tokenizeSignificantWords(`${m.mistake} ${m.whyItIsWrong}`);
-    const overlap = mTokens.filter((t) => studentTokens.has(t)).length;
-    if (overlap >= 2 && overlap > bestOverlap) {
-      bestOverlap = overlap;
-      matchedMistake = m;
-    }
-  }
-
-  // Case A: Strong conceptual misconception evidence
-  if (matchedMistake || timesMissed >= 2 || input.confidence === "confident") {
-    const isStrong = Boolean(matchedMistake || (timesMissed >= 2 && input.confidence === "confident"));
+  // Case A: Genuine supporting conceptual evidence (discriminative NCERT match OR repeated misses >= 2)
+  if (matchedMistake || timesMissed >= 2) {
+    const isStrong = Boolean(
+      (matchedMistake && (reasoning.length >= 6 || timesMissed >= 2)) ||
+        (timesMissed >= 2 && input.confidence === "confident")
+    );
     const likelyGap = matchedMistake
       ? `Likely conceptual trap: ${matchedMistake.mistake} (${matchedMistake.whyItIsWrong})`
-      : input.confidence === "confident"
-        ? `Student felt confident choosing "${input.studentAnswer}" instead of "${input.correctAnswer}" — likely an active conceptual rule mix-up rather than a random guess.`
-        : `Repeated error (${timesMissed}x) on this question indicates a persistent conceptual gap rather than a one-time slip.`;
+      : `Repeated error (${timesMissed}x) on this question suggests a persistent conceptual gap rather than a one-time slip.`;
 
     return {
       classification: "likely_conceptual_misconception",
       evidenceConfidence: isStrong ? "strong" : "moderate",
       likelyGap,
-      shouldAskDiagnosticQuestion: !reasoning,
-      diagnosticPrompt: reasoning
-        ? `Let's test your corrected idea: why does "${input.correctAnswer}" fit better here?`
-        : `What clue made "${input.studentAnswer}" seem right at first?`,
+      shouldAskDiagnosticQuestion: reasoning.length < 6,
+      diagnosticPrompt:
+        reasoning.length >= 6
+          ? `Let's verify your updated thinking: why does "${input.correctAnswer}" hold here?`
+          : `What clue made "${input.studentAnswer}" seem right before we compare it with "${input.correctAnswer}"?`,
       recommendedStrategy: matchedMistake
         ? "conceptual_comparison"
-        : timesMissed >= 2
-          ? "visual_analogy"
-          : "worked_example",
+        : "visual_analogy",
       matchedNcertMistake: matchedMistake,
     };
   }
 
-  // Case B: Student provided reasoning -> moderate conceptual diagnostic without inventing thoughts
+  // Case B: Student supplied their own reasoning -> moderate conceptual diagnostic without inventing thoughts
   if (reasoning.length >= 6) {
     return {
       classification: "likely_conceptual_misconception",
@@ -198,7 +293,20 @@ export function analyzeStudentMistake(
     };
   }
 
-  // Case C: Isolated miss by a strong recent performer (non-confident, narrowed by Case A) -> possible careless slip (uncertain)
+  // Case C: Lone confident wrong answer without reasoning or repetition -> preserve honest uncertainty!
+  if (input.confidence === "confident") {
+    return {
+      classification: "insufficient_evidence",
+      evidenceConfidence: "insufficient",
+      likelyGap: `Possible high-confidence trap: student felt confident picking "${input.studentAnswer}" instead of "${input.correctAnswer}", but reasoning has not been confirmed yet.`,
+      shouldAskDiagnosticQuestion: true,
+      diagnosticPrompt: `You felt confident choosing "${input.studentAnswer}" — what rule or clue led you there?`,
+      recommendedStrategy: "conceptual_comparison",
+      matchedNcertMistake: null,
+    };
+  }
+
+  // Case D: Isolated non-confident miss by a strong recent performer -> possible careless slip (still uncertain)
   if (
     timesMissed === 1 &&
     input.recentAccuracyPct !== null &&
@@ -217,7 +325,7 @@ export function analyzeStudentMistake(
     };
   }
 
-  // Case D: Insufficient evidence — maintain honest uncertainty and ask before assuming!
+  // Case E: Insufficient evidence — preserve uncertainty and ask before assuming
   return {
     classification: "insufficient_evidence",
     evidenceConfidence: "insufficient",

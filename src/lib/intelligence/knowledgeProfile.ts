@@ -1,6 +1,7 @@
 import type { StudentProgressRecord } from "@/lib/db/progress";
 import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
 import {
+  buildTopicCheckpointKey,
   getPreferredStrategies,
   type ConfidenceCalibrationSummary,
   type SavedMistakeItem,
@@ -14,6 +15,7 @@ import {
 import {
   buildSpacedRevisionQueue,
   computeTopicReviewSchedule,
+  resolveReviewLogForTopic,
   type SpacedRevisionQueueItem,
 } from "@/lib/dashboard/spacedRepetition";
 import {
@@ -23,8 +25,9 @@ import {
 
 /**
  * Evidence-backed concept mastery classification.
- * Completing a lesson alone NEVER earns "mastered" — verified quiz evidence
- * and clean retention/zero unresolved traps are required.
+ * Completing a lesson alone NEVER earns "mastered" — verified assessment
+ * accuracy (>= 90%), spaced retrieval confirmation (reviewCount >= 1), zero
+ * unresolved mistakes, and zero unresolved high-confidence traps are required.
  */
 export type ConceptMasteryState =
   | "attempted"
@@ -33,6 +36,7 @@ export type ConceptMasteryState =
   | "mastered";
 
 export interface ConceptKnowledgeEntry {
+  conceptKey: string;
   topicId: string;
   topicName: string;
   topicSlug: string;
@@ -46,6 +50,7 @@ export interface ConceptKnowledgeEntry {
   memoryStrengthPct: number | null;
   reviewCount: number;
   unresolvedMistakesCount: number;
+  hasUnresolvedHighConfidenceMiss: boolean;
   evidenceSummary: string;
   href: string;
 }
@@ -68,13 +73,71 @@ export interface StudentKnowledgeProfile {
   preferredStrategies: TeachingStrategy[];
   confidenceCalibration: ConfidenceCalibrationSummary;
   totalCalibratedChecks: number;
+  /** Question-weighted accuracy across deduplicated latest graded attempts per topic. */
   overallAssessmentAccuracy: number | null;
+  overallAccuracyPolicy: "latest_attempt_question_weighted";
 }
 
 function norm(v: string | null | undefined): string {
   return (v ?? "").trim().toLowerCase();
 }
 
+/**
+ * Computes question-weighted accuracy using the documented policy:
+ * deduplicate repeated progress rows per canonical topic identity by keeping
+ * the latest graded attempt (`completed_at`), then divide total correct answers
+ * by total graded questions across those attempts.
+ */
+export function computeWeightedAssessmentAccuracy(
+  progressRows: StudentProgressRecord[]
+): number | null {
+  const latestByTopic = new Map<string, StudentProgressRecord>();
+
+  for (const row of progressRows) {
+    if (!row.total_questions || row.total_questions <= 0) continue;
+    const identity = [
+      norm(row.class_id),
+      norm(row.subject_id),
+      norm(row.chapter_id),
+      norm(row.topic_id || row.lesson_title || row.id),
+    ].join(":");
+
+    const existing = latestByTopic.get(identity);
+    if (!existing) {
+      latestByTopic.set(identity, row);
+      continue;
+    }
+    const existingMs = Date.parse(existing.completed_at ?? "") || 0;
+    const candidateMs = Date.parse(row.completed_at ?? "") || 0;
+    if (candidateMs >= existingMs) {
+      latestByTopic.set(identity, row);
+    }
+  }
+
+  let totalScore = 0;
+  let totalQuestions = 0;
+  for (const row of latestByTopic.values()) {
+    const q = Math.max(0, Number(row.total_questions || 0));
+    const s = Math.max(0, Math.min(q, Number(row.score || 0)));
+    totalScore += s;
+    totalQuestions += q;
+  }
+
+  if (totalQuestions <= 0) return null;
+  return Math.round((totalScore / totalQuestions) * 100);
+}
+
+/**
+ * Single authoritative, conservative 4-state mastery contract shared across
+ * implementation, UI labels, plans, and tests:
+ * - attempted: lesson started, no graded progress row yet.
+ * - completed_unverified: ungraded completion, score < 70%, any unresolved
+ *   high-confidence trap, or >= 2 unresolved mistakes.
+ * - mastered: accuracy >= 90%, confirmed via >= 1 spaced review, memory >= 70%
+ *   (if known), 0 unresolved mistakes, and 0 unresolved high-confidence traps.
+ * - demonstrated_understanding: accuracy >= 70% without a high-confidence trap
+ *   or >= 2 unresolved mistakes, pending spaced confirmation (or clearing 1 minor mistake).
+ */
 export function classifyConceptMastery(params: {
   progressRow: StudentProgressRecord | null;
   inProgress: boolean;
@@ -121,36 +184,30 @@ export function classifyConceptMastery(params: {
         accuracyPct < 70
           ? `Scored ${accuracyPct}% (${progressRow.score}/${progressRow.total_questions}) — needs targeted reinforcement before mastery.`
           : hadHighConfidenceMiss
-            ? "Had a high-confidence mistake — review required to verify conceptual repair."
+            ? "Unresolved high-confidence mistake active — review and resolve to confirm conceptual repair."
             : `${unresolvedMistakesCount} unresolved mistakes still active for this topic.`,
     };
   }
 
   const hasConfirmedSpacedRetention =
     reviewCount >= 1 && (memoryStrengthPct === null || memoryStrengthPct >= 70);
-  const hasHighCleanFirstScore =
-    accuracyPct >= 90 &&
-    unresolvedMistakesCount === 0 &&
-    !hadHighConfidenceMiss &&
-    (memoryStrengthPct === null || memoryStrengthPct >= 75);
 
-  if (accuracyPct >= 90 && hasConfirmedSpacedRetention) {
-    return {
-      state: "mastered",
-      evidenceSummary: `Mastered: ${accuracyPct}% accuracy confirmed across ${reviewCount} spaced review${reviewCount === 1 ? "" : "s"}.`,
-    };
-  }
-
-  // Note: A single clean 90%+ check with >= 3 questions and fresh memory reaches "demonstrated_understanding"
-  // until confirmed by a spaced retrieval review (or 100% with >= 4 questions & 0 mistakes & fresh memory)
   if (
-    hasHighCleanFirstScore &&
-    accuracyPct === 100 &&
-    progressRow.total_questions >= 4
+    accuracyPct >= 90 &&
+    hasConfirmedSpacedRetention &&
+    unresolvedMistakesCount === 0 &&
+    !hadHighConfidenceMiss
   ) {
     return {
       state: "mastered",
-      evidenceSummary: `Mastered: perfect ${progressRow.score}/${progressRow.total_questions} (100%) with zero pending mistakes.`,
+      evidenceSummary: `Mastered: ${accuracyPct}% accuracy confirmed across ${reviewCount} spaced review${reviewCount === 1 ? "" : "s"} with zero unresolved mistakes.`,
+    };
+  }
+
+  if (unresolvedMistakesCount === 1) {
+    return {
+      state: "demonstrated_understanding",
+      evidenceSummary: `Demonstrated understanding (${accuracyPct}%), with 1 unresolved mistake still open before mastery.`,
     };
   }
 
@@ -158,8 +215,8 @@ export function classifyConceptMastery(params: {
     state: "demonstrated_understanding",
     evidenceSummary:
       accuracyPct >= 90
-        ? `Strong understanding (${accuracyPct}%). One quick spaced review will confirm lasting mastery.`
-        : `Demonstrated solid understanding (${accuracyPct}%). Aim for 90%+ to confirm mastery.`,
+        ? `Strong understanding (${accuracyPct}%). One clean spaced review will confirm lasting mastery.`
+        : `Demonstrated solid understanding (${accuracyPct}%). Reach 90%+ and confirm with spaced review for mastery.`,
   };
 }
 
@@ -173,9 +230,36 @@ export function buildStudentKnowledgeProfile(params: {
 }): StudentKnowledgeProfile {
   const boardSlug = params.boardSlug || "cbse";
   const refDate = params.referenceDate ?? new Date();
-  const inProgressEntries = Object.values(params.deviceState.inProgressByTopic ?? {});
   const mistakes = params.deviceState.mistakeBank ?? [];
   const reviewLogs = params.deviceState.reviewLogs ?? {};
+
+  // Index checkpoints and mistakes once by full canonical concept key (O(N) lookup)
+  const checkpointByConcept = new Map<
+    string,
+    StudentDeviceLearningState["inProgressByTopic"][string]
+  >();
+  for (const cp of Object.values(params.deviceState.inProgressByTopic ?? {})) {
+    const key = buildTopicCheckpointKey({
+      classNumber: cp.classNumber,
+      subjectSlug: cp.subjectSlug,
+      chapterSlug: cp.chapterSlug,
+      topicSlug: cp.topicSlug,
+    });
+    checkpointByConcept.set(key, cp);
+  }
+
+  const mistakesByConcept = new Map<string, SavedMistakeItem[]>();
+  for (const m of mistakes) {
+    const key = buildTopicCheckpointKey({
+      classNumber: m.classNumber,
+      subjectSlug: m.subjectSlug,
+      chapterSlug: m.chapterSlug,
+      topicSlug: m.topicSlug,
+    });
+    const list = mistakesByConcept.get(key);
+    if (list) list.push(m);
+    else mistakesByConcept.set(key, [m]);
+  }
 
   const countsByState: Record<ConceptMasteryState, number> = {
     attempted: 0,
@@ -195,6 +279,13 @@ export function buildStudentKnowledgeProfile(params: {
       let chapterHasStruggle = false;
 
       for (const top of ch.topics) {
+        const conceptKey = buildTopicCheckpointKey({
+          classNumber: params.classNumber,
+          subjectSlug: subj.slug,
+          chapterSlug: ch.slug,
+          topicSlug: top.slug,
+        });
+
         const matchedRow = findProgressForCurriculumTopic(params.progress, {
           classNumber: params.classNumber,
           subjectName: subj.name,
@@ -206,22 +297,17 @@ export function buildStudentKnowledgeProfile(params: {
           topicName: top.name,
         });
 
-        const activeCp = inProgressEntries.find(
-          (cp) =>
-            cp.classNumber === params.classNumber &&
-            norm(cp.subjectSlug) === norm(subj.slug) &&
-            norm(cp.chapterSlug) === norm(ch.slug) &&
-            norm(cp.topicSlug) === norm(top.slug)
-        );
+        const activeCp = checkpointByConcept.get(conceptKey) ?? null;
 
         if (!matchedRow && !activeCp) continue;
 
-        const topicMistakes = mistakes.filter(
-          (m) =>
-            m.classNumber === params.classNumber &&
-            norm(m.topicSlug) === norm(top.slug)
-        );
-        const log = reviewLogs[norm(top.slug)] ?? null;
+        const topicMistakes = mistakesByConcept.get(conceptKey) ?? [];
+        const log = resolveReviewLogForTopic(reviewLogs, {
+          classNumber: params.classNumber,
+          subjectSlug: subj.slug,
+          chapterSlug: ch.slug,
+          topicSlug: top.slug,
+        });
         const reviewState = matchedRow
           ? computeTopicReviewSchedule(matchedRow, log, refDate)
           : null;
@@ -231,11 +317,16 @@ export function buildStudentKnowledgeProfile(params: {
             ? Math.round((matchedRow.score / matchedRow.total_questions) * 100)
             : null;
 
+        // Derive high-confidence trap blocker from BOTH unresolved mistake bank items AND preserved log flag
+        const hasUnresolvedHighConfidenceMiss =
+          topicMistakes.some((m) => m.confidence === "confident") ||
+          Boolean(log?.unresolvedHighConfidenceMiss ?? log?.hadHighConfidenceMiss);
+
         const { state, evidenceSummary } = classifyConceptMastery({
           progressRow: matchedRow,
           inProgress: Boolean(activeCp),
           reviewCount: log?.reviewCount ?? 0,
-          hadHighConfidenceMiss: Boolean(log?.hadHighConfidenceMiss),
+          hadHighConfidenceMiss: hasUnresolvedHighConfidenceMiss,
           memoryStrengthPct: reviewState?.memoryStrengthPct ?? null,
           unresolvedMistakesCount: topicMistakes.length,
         });
@@ -243,6 +334,7 @@ export function buildStudentKnowledgeProfile(params: {
         countsByState[state] += 1;
 
         const entry: ConceptKnowledgeEntry = {
+          conceptKey,
           topicId: top.id,
           topicName: top.name,
           topicSlug: top.slug,
@@ -256,6 +348,7 @@ export function buildStudentKnowledgeProfile(params: {
           memoryStrengthPct: reviewState?.memoryStrengthPct ?? null,
           reviewCount: log?.reviewCount ?? 0,
           unresolvedMistakesCount: topicMistakes.length,
+          hasUnresolvedHighConfidenceMiss,
           evidenceSummary,
           href: buildClassroomTopicHref({
             boardSlug,
@@ -277,7 +370,6 @@ export function buildStudentKnowledgeProfile(params: {
         }
       }
 
-      // Only detect prerequisite gaps for chapters where the student actually shows struggle
       if (chapterHasStruggle) {
         const gaps = detectPrerequisiteGaps({
           classNumber: params.classNumber,
@@ -290,7 +382,7 @@ export function buildStudentKnowledgeProfile(params: {
         });
         for (const gap of gaps) {
           if (gap.status === "demonstrated") continue;
-          const uniqueKey = `${ch.slug}:${gap.prerequisite.id}`;
+          const uniqueKey = `${subj.slug}:${ch.slug}:${gap.prerequisite.id}`;
           if (seenPrereqGapIds.has(uniqueKey)) continue;
           seenPrereqGapIds.add(uniqueKey);
           prerequisiteGaps.push({
@@ -320,16 +412,9 @@ export function buildStudentKnowledgeProfile(params: {
     .filter((m) => m.timesMissed >= 2 || m.confidence === "confident")
     .sort((a, b) => b.timesMissed - a.timesMissed);
 
-  const gradedRows = params.progress.filter((r) => r.total_questions > 0);
-  const overallAssessmentAccuracy =
-    gradedRows.length > 0
-      ? Math.round(
-          gradedRows.reduce(
-            (sum, r) => sum + (Number(r.score || 0) / Number(r.total_questions)) * 100,
-            0
-          ) / gradedRows.length
-        )
-      : null;
+  const overallAssessmentAccuracy = computeWeightedAssessmentAccuracy(
+    params.progress
+  );
 
   const cal = params.deviceState.confidenceCalibration ?? {
     confidentCorrect: 0,
@@ -368,5 +453,6 @@ export function buildStudentKnowledgeProfile(params: {
     confidenceCalibration: cal,
     totalCalibratedChecks,
     overallAssessmentAccuracy,
+    overallAccuracyPolicy: "latest_attempt_question_weighted",
   };
 }

@@ -12,7 +12,11 @@ import {
   Search,
 } from "lucide-react";
 import type { StudentProgressRecord } from "@/lib/db/progress";
-import type { ActiveLessonCheckpoint } from "@/lib/dashboard/learningTracker";
+import {
+  buildTopicCheckpointKey,
+  type ActiveLessonCheckpoint,
+  type SavedMistakeItem,
+} from "@/lib/dashboard/learningTracker";
 import {
   buildClassroomTopicHref,
   findProgressForCurriculumTopic,
@@ -20,8 +24,107 @@ import {
 } from "@/lib/dashboard/analytics";
 import {
   computeTopicReviewSchedule,
+  resolveReviewLogForTopic,
   type TopicReviewLogEntry,
 } from "@/lib/dashboard/spacedRepetition";
+import { classifyConceptMastery } from "@/lib/intelligence/knowledgeProfile";
+
+export function resolveExplorerTopicMasteryBadge(params: {
+  classNumber: number;
+  subjectSlug: string;
+  chapterSlug: string;
+  topicSlug: string;
+  doneRow: StudentProgressRecord;
+  inProgress: boolean;
+  reviewLogs: Record<string, TopicReviewLogEntry>;
+  mistakeBank?: SavedMistakeItem[];
+  referenceDate?: Date;
+}): { label: string; cls: string; tier: "needs_review" | "due_revision" | "mastered" | "demonstrated" } {
+  const {
+    classNumber,
+    subjectSlug,
+    chapterSlug,
+    topicSlug,
+    doneRow,
+    inProgress,
+    reviewLogs,
+    mistakeBank = [],
+    referenceDate,
+  } = params;
+
+  const conceptKey = buildTopicCheckpointKey({
+    classNumber,
+    subjectSlug,
+    chapterSlug,
+    topicSlug,
+  });
+  const matchedLog = resolveReviewLogForTopic(reviewLogs, {
+    classNumber,
+    subjectSlug,
+    chapterSlug,
+    topicSlug,
+  });
+  const reviewState = computeTopicReviewSchedule(doneRow, matchedLog, referenceDate);
+  const topicMistakes = mistakeBank.filter(
+    (m) =>
+      buildTopicCheckpointKey({
+        classNumber: m.classNumber,
+        subjectSlug: m.subjectSlug,
+        chapterSlug: m.chapterSlug,
+        topicSlug: m.topicSlug,
+      }) === conceptKey
+  );
+  const hasUnresolvedHighConfidenceMiss =
+    topicMistakes.some((m) => m.confidence === "confident") ||
+    Boolean(matchedLog?.unresolvedHighConfidenceMiss ?? matchedLog?.hadHighConfidenceMiss);
+
+  const mastery = classifyConceptMastery({
+    progressRow: doneRow,
+    inProgress,
+    reviewCount: matchedLog?.reviewCount ?? 0,
+    hadHighConfidenceMiss: hasUnresolvedHighConfidenceMiss,
+    memoryStrengthPct: reviewState.memoryStrengthPct,
+    unresolvedMistakesCount: topicMistakes.length,
+  });
+
+  const scorePct =
+    doneRow.total_questions > 0
+      ? Math.round((doneRow.score / doneRow.total_questions) * 100)
+      : null;
+
+  if (
+    mastery.state === "completed_unverified" ||
+    reviewState.masteryTier === "needs_review"
+  ) {
+    return {
+      tier: "needs_review",
+      label: `Needs Review${scorePct !== null ? ` • ${scorePct}%` : ""}`,
+      cls: "bg-rose-500/15 text-rose-300",
+    };
+  }
+
+  if (reviewState.masteryTier === "due_revision") {
+    return {
+      tier: "due_revision",
+      label: `Due Review • ${reviewState.memoryStrengthPct}% mem`,
+      cls: "bg-amber-500/15 text-amber-200",
+    };
+  }
+
+  if (mastery.state === "mastered") {
+    return {
+      tier: "mastered",
+      label: `Mastered${scorePct !== null ? ` • ${scorePct}%` : ""}`,
+      cls: "bg-emerald-500/15 text-emerald-300",
+    };
+  }
+
+  return {
+    tier: "demonstrated",
+    label: `Demonstrated${scorePct !== null ? ` • ${scorePct}%` : ""}`,
+    cls: "bg-cyan-500/15 text-cyan-200",
+  };
+}
 
 interface CurriculumExplorerSectionProps {
   boardSlug: string;
@@ -31,6 +134,7 @@ interface CurriculumExplorerSectionProps {
   progress: StudentProgressRecord[];
   inProgressByTopic: Record<string, ActiveLessonCheckpoint>;
   reviewLogs?: Record<string, TopicReviewLogEntry>;
+  mistakeBank?: SavedMistakeItem[];
 }
 
 export function CurriculumExplorerSection({
@@ -41,6 +145,7 @@ export function CurriculumExplorerSection({
   progress,
   inProgressByTopic,
   reviewLogs = {},
+  mistakeBank = [],
 }: CurriculumExplorerSectionProps) {
   const [selectedClass, setSelectedClass] = useState<number>(initialClassNumber);
   const [subjectsByClass, setSubjectsByClass] = useState<
@@ -291,7 +396,7 @@ export function CurriculumExplorerSection({
                       </div>
                       <p className="text-xs text-slate-400">
                         {subj.chapters.length} chapters • {completedInSubject}/{totalInSubject}{" "}
-                        topics mastered
+                        topics completed
                       </p>
                     </div>
                   </div>
@@ -366,38 +471,18 @@ export function CurriculumExplorerSection({
                                     )
                                   : undefined;
 
-                                const scorePct =
-                                  doneRow && doneRow.total_questions > 0
-                                    ? Math.round(
-                                        (doneRow.score / doneRow.total_questions) * 100
-                                      )
-                                    : null;
-                                const reviewState = doneRow
-                                  ? computeTopicReviewSchedule(
+                                const masteryBadge = doneRow
+                                  ? resolveExplorerTopicMasteryBadge({
+                                      classNumber: selectedClass,
+                                      subjectSlug: subj.slug,
+                                      chapterSlug: ch.slug,
+                                      topicSlug: top.slug,
                                       doneRow,
-                                      reviewLogs[top.slug.toLowerCase()] ?? null
-                                    )
+                                      inProgress: Boolean(activeCp),
+                                      reviewLogs,
+                                      mistakeBank,
+                                    })
                                   : null;
-                                const masteryBadge =
-                                  reviewState?.masteryTier === "needs_review"
-                                    ? {
-                                        label: `Needs Review${scorePct !== null ? ` • ${scorePct}%` : ""}`,
-                                        cls: "bg-rose-500/15 text-rose-300",
-                                      }
-                                    : reviewState?.masteryTier === "due_revision"
-                                      ? {
-                                          label: `Due Review • ${reviewState.memoryStrengthPct}% mem`,
-                                          cls: "bg-amber-500/15 text-amber-200",
-                                        }
-                                      : reviewState?.masteryTier === "mastered"
-                                        ? {
-                                            label: `Mastered${scorePct !== null ? ` • ${scorePct}%` : ""}`,
-                                            cls: "bg-emerald-500/15 text-emerald-300",
-                                          }
-                                        : {
-                                            label: `Familiar${scorePct !== null ? ` • ${scorePct}%` : ""}`,
-                                            cls: "bg-cyan-500/15 text-cyan-200",
-                                          };
 
                                 const href = buildClassroomTopicHref({
                                   boardSlug,
@@ -414,7 +499,7 @@ export function CurriculumExplorerSection({
                                     className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs"
                                   >
                                     <div className="flex min-w-0 flex-1 items-center gap-2">
-                                      {doneRow ? (
+                                      {doneRow && masteryBadge ? (
                                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                                       ) : activeCp ? (
                                         <Play className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
@@ -426,7 +511,7 @@ export function CurriculumExplorerSection({
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
-                                      {doneRow ? (
+                                      {doneRow && masteryBadge ? (
                                         <span
                                           className={`rounded px-2 py-0.5 text-[10px] font-semibold ${masteryBadge.cls}`}
                                         >

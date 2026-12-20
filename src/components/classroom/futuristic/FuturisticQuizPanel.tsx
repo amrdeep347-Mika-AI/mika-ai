@@ -37,6 +37,7 @@ interface FuturisticQuizPanelProps {
     studentAnswer: string;
     correctAnswer: string;
     confidence?: QuizConfidenceLevel;
+    studentReasoning?: string;
   }) => void;
   onCheckAnswers: () => void;
   onRetryQuiz: () => void;
@@ -75,6 +76,7 @@ export function FuturisticQuizPanel({
   onBackToLesson,
 }: FuturisticQuizPanelProps) {
   const [activeQIndex, setActiveQIndex] = useState(0);
+  const [reasoningByQ, setReasoningByQ] = useState<Record<number, string>>({});
 
   if (questions.length === 0) {
     return (
@@ -283,24 +285,52 @@ export function FuturisticQuizPanel({
             )}
 
             {onExplainMistake && picked && (!isCurrentRight || isLuckyGuess) && (
-              <button
-                type="button"
-                disabled={explainLoading}
-                onClick={() =>
-                  onExplainMistake({
-                    question: currentQ.question,
-                    studentAnswer: picked,
-                    correctAnswer: currentQ.answer,
-                    confidence: pickedConfidence,
-                  })
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-300/35 bg-cyan-400/15 px-3 py-1.5 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-400/25 disabled:opacity-50"
-              >
-                <MessageCircle size={12} />
-                {isCurrentRight
-                  ? "Ask Mika to reinforce why this is right"
-                  : "Explain why I missed this with Mika"}
-              </button>
+              <div className="space-y-2 pt-1">
+                {!isCurrentRight && (
+                  <div className="space-y-1">
+                    <label
+                      htmlFor={`quiz-reasoning-${safeIdx}`}
+                      className="block text-[10px] font-bold text-slate-300"
+                    >
+                      Share your thinking (optional) — helps Mika diagnose the exact step:
+                    </label>
+                    <input
+                      id={`quiz-reasoning-${safeIdx}`}
+                      data-testid="quiz-reasoning-input"
+                      type="text"
+                      maxLength={200}
+                      value={reasoningByQ[safeIdx] ?? ""}
+                      onChange={(e) =>
+                        setReasoningByQ((prev) => ({
+                          ...prev,
+                          [safeIdx]: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. I added both denominators together..."
+                      className="w-full rounded-lg border border-white/15 bg-slate-950/75 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-400 focus:border-cyan-300 focus:outline-none"
+                    />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={explainLoading}
+                  onClick={() =>
+                    onExplainMistake({
+                      question: currentQ.question,
+                      studentAnswer: picked,
+                      correctAnswer: currentQ.answer,
+                      confidence: pickedConfidence,
+                      studentReasoning: (reasoningByQ[safeIdx] ?? "").trim() || undefined,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-300/35 bg-cyan-400/15 px-3 py-1.5 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-400/25 disabled:opacity-50"
+                >
+                  <MessageCircle size={12} />
+                  {isCurrentRight
+                    ? "Ask Mika to reinforce why this is right"
+                    : "Explain why I missed this with Mika"}
+                </button>
+              </div>
             )}
           </div>
         )}

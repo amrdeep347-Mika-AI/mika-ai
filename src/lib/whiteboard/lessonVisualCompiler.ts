@@ -7,6 +7,7 @@ import type {
   TimedBoardItem,
 } from "./sceneTypes";
 import { detectSimulationSpec } from "./simulationEngines";
+import { planVisualTeachingStrategy } from "./visualTeachingIntelligence";
 
 export interface CompileStepSceneInput {
   subjectName?: string;
@@ -1804,7 +1805,7 @@ export function compileStepToVisualScene(
     });
   }
 
-  const simulationSpec = detectSimulationSpec({
+  const rawSimulationSpec = detectSimulationSpec({
     subjectName,
     chapterName,
     topicName,
@@ -1815,6 +1816,20 @@ export function compileStepToVisualScene(
     language,
   });
 
+  const visualPlan = planVisualTeachingStrategy({
+    subjectName,
+    chapterName,
+    topicName,
+    stepTitle: step.title,
+    boardInstruction: step.boardInstruction,
+    boardContent: step.boardContent,
+    teacherSpeech: step.teacherSpeech,
+    detectedSimulationKind: rawSimulationSpec?.kind,
+  });
+
+  // Suppress decorative simulation animations for pure concise text definitions
+  const simulationSpec = visualPlan.shouldAnimate ? rawSimulationSpec : undefined;
+
   return {
     sceneId: `step-${stepIndex}-${diagramKind ?? category}`,
     category,
@@ -1824,6 +1839,7 @@ export function compileStepToVisualScene(
     items,
     language,
     simulationSpec,
+    visualPlan,
     interactiveShapeKind,
   };
 }

@@ -8,13 +8,32 @@ import type { MikaLessonContext } from "@/avatar/types/teacher";
 import { findLessonStepVideo } from "@/lib/avatar/lessonVideos";
 import {
   findShowcaseSampleForChapter,
+  getShowcaseLessonForLanguage,
   SHOWCASE_SAMPLE_LESSONS,
   type ShowcaseSampleMeta,
 } from "@/lib/curriculum/showcaseSampleLessons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "@/lib/speech/speak";
+import {
+  getBrowserSpeechCapabilities,
+  pauseSpeaking,
+  resolveSpeechLangForLessonLanguage,
+  resumeSpeaking,
+  speak,
+  stopSpeaking,
+} from "@/lib/speech/speak";
+import type { BoardHighlightSignal } from "@/lib/whiteboard/boardAnnotationEngine";
+import { buildStepParticipationActivity } from "@/lib/classroom/participationEngine";
+import {
+  createLessonContinuitySnapshot,
+  deriveLessonTimelineState,
+  restoreLessonContinuitySnapshot,
+  type LessonContinuitySnapshot,
+} from "@/lib/classroom/lessonTimelineOrchestrator";
+import { buildTopicCheckpointKey } from "@/lib/dashboard/learningTracker";
+import { detectConfusionSignal } from "@/lib/ai/adaptiveTutor";
+import { StudentParticipationCard } from "@/components/classroom/interactive/StudentParticipationCard";
 import {
   addRecordedStudySeconds,
   clearTopicCheckpoint,
@@ -229,6 +248,31 @@ export default function ChapterTopicsPage() {
   const [boardFocus, setBoardFocus] =
     useState<{ x: number; y: number } | null>(null);
 
+  const [boardHighlightSignal, setBoardHighlightSignal] =
+    useState<BoardHighlightSignal | null>(null);
+
+  const [stepInteractedMap, setStepInteractedMap] =
+    useState<Record<number, boolean>>({});
+
+  const [showCaptions, setShowCaptions] =
+    useState(true);
+
+  // Wave 2/3 remediation: explicit confusion requests per step (never strategy rotation counts)
+  const [confusionRequestsByStep, setConfusionRequestsByStep] = useState<
+    Record<string, number>
+  >({});
+
+  // Optional student reasoning capture for in-step Quick Check mistakes
+  const [stepCheckReasoning, setStepCheckReasoning] = useState<
+    Record<number, string>
+  >({});
+
+  // Lifted simulation parameters & continuity snapshot for language switch / Ask Mika preservation
+  const [simulationParamsBySim, setSimulationParamsBySim] = useState<
+    Record<string, Record<string, number>>
+  >({});
+  const continuitySnapshotRef = useRef<LessonContinuitySnapshot | null>(null);
+
   const [showSidebarInLesson, setShowSidebarInLesson] =
     useState(false);
 
@@ -360,12 +404,8 @@ export default function ChapterTopicsPage() {
         setRequestedTab(rawTab);
       }
       const sc = query.get("showcase");
-      if (
-        sc === "class6-fractions" ||
-        sc === "class10-electricity" ||
-        sc === "class12-electrostatics"
-      ) {
-        setRequestedShowcaseId(sc);
+      if (sc && sc in SHOWCASE_SAMPLE_LESSONS) {
+        setRequestedShowcaseId(sc as ShowcaseSampleMeta["id"]);
       }
 
       try {
@@ -838,32 +878,56 @@ export default function ChapterTopicsPage() {
     });
   }, [classData, subjectData, chapter, board?.slug]);
 
+  const explicitConfusionCount =
+    confusionRequestsByStep[currentStepStrategyKey] ?? 0;
+
   const adaptiveDecision = useMemo(() => {
     const devState =
       typeof window !== "undefined"
         ? readDeviceLearningState(activeStudentId)
         : null;
-    const repeatedOnTopic = devState && selectedTopic
-      ? devState.mistakeBank
-          .filter((m) => m.topicSlug === selectedTopic.slug)
-          .reduce((max, m) => Math.max(max, m.timesMissed), 0)
-      : 0;
+    const conceptKey =
+      classData && subjectData && chapter && selectedTopic
+        ? buildTopicCheckpointKey({
+            classNumber: classData.class_number,
+            subjectSlug: subjectData.slug,
+            chapterSlug: chapter.slug || chapter.id,
+            topicSlug: selectedTopic.slug,
+          })
+        : null;
+    const repeatedOnTopic =
+      devState && conceptKey
+        ? devState.mistakeBank
+            .filter(
+              (m) =>
+                buildTopicCheckpointKey({
+                  classNumber: m.classNumber,
+                  subjectSlug: m.subjectSlug,
+                  chapterSlug: m.chapterSlug,
+                  topicSlug: m.topicSlug,
+                }) === conceptKey
+            )
+            .reduce((max, m) => Math.max(max, m.timesMissed), 0)
+        : 0;
     const preferredStrategies = devState ? getPreferredStrategies(devState) : [];
 
     return evaluateAdaptiveAdjustment({
       consecutiveCorrectChecks,
       wrongChecksInSession,
-      confusionRequestsInStep: triedStrategies.length,
+      confusionRequestsInStep: explicitConfusionCount,
       recentQuizAccuracyPct: lastQuizAccuracyPct,
       repeatedMistakeCountOnTopic: repeatedOnTopic,
       preferredStrategies,
     });
   }, [
     activeStudentId,
+    classData,
+    subjectData,
+    chapter,
     selectedTopic,
     consecutiveCorrectChecks,
     wrongChecksInSession,
-    triedStrategies.length,
+    explicitConfusionCount,
     lastQuizAccuracyPct,
   ]);
 
@@ -926,6 +990,10 @@ export default function ChapterTopicsPage() {
     setMikaBanner(null);
     setAskMessages([]);
     setTriedStrategiesByStep({});
+    setConfusionRequestsByStep({});
+    setStepCheckReasoning({});
+    setSimulationParamsBySim({});
+    continuitySnapshotRef.current = null;
     setConsecutiveCorrectChecks(0);
     setWrongChecksInSession(0);
     setLastQuizAccuracyPct(null);
@@ -963,9 +1031,18 @@ export default function ChapterTopicsPage() {
     savedStep: number,
     savedLineIndex: number
   ) {
-    const safeStepIndex = nextLesson.teachingSteps?.length
-      ? Math.min(savedStep, nextLesson.teachingSteps.length - 1)
-      : 0;
+    const snapshot = continuitySnapshotRef.current;
+    const restored = snapshot
+      ? restoreLessonContinuitySnapshot(
+          snapshot,
+          nextLesson.teachingSteps?.length ?? 1
+        )
+      : null;
+    const safeStepIndex = restored
+      ? restored.stepIndex
+      : nextLesson.teachingSteps?.length
+        ? Math.min(savedStep, nextLesson.teachingSteps.length - 1)
+        : 0;
     const targetStepLines = splitSpeechLines(
       nextLesson.teachingSteps?.[safeStepIndex]?.teacherSpeech
     );
@@ -976,6 +1053,10 @@ export default function ChapterTopicsPage() {
 
     setLesson(nextLesson);
     setCurrentStep(safeStepIndex);
+    if (restored) {
+      setClassroomTab(restored.classroomTab);
+      setSimulationParamsBySim(restored.simulationParamsBySim);
+    }
     setSpeechLineIndex(safeLineIndex);
     setSpeechWordIndex(0);
     setSpeechFinished(false);
@@ -1080,11 +1161,12 @@ export default function ChapterTopicsPage() {
   }, [classData, chapter]);
 
   function startShowcaseSample(sample: ShowcaseSampleMeta, targetLang: LessonLanguage = language) {
-    const initialLesson = targetLang === "Hindi" ? sample.hindiLesson : sample.lesson;
+    const initialLesson = getShowcaseLessonForLanguage(sample, targetLang);
     if (selectedTopic) {
       lessonByLangRef.current[selectedTopic.id] = {
         English: sample.lesson,
         Hindi: sample.hindiLesson,
+        Hinglish: sample.hinglishLesson,
       };
     }
     setActiveShowcaseId(sample.id);
@@ -1140,10 +1222,19 @@ export default function ChapterTopicsPage() {
     }
 
     if (mikaVisible && lesson && !lessonLoading) {
+      continuitySnapshotRef.current = createLessonContinuitySnapshot({
+        topicId: selectedTopic?.id ?? "topic",
+        stepIndex: currentStep,
+        language: nextLang,
+        classroomTab,
+        adaptiveMode: adaptiveDecision.mode,
+        isPaused: isPausedRef.current,
+        askMikaOpen: askMessages.length > 0,
+        simulationParamsBySim,
+      });
       if (activeShowcaseId) {
         const sample = SHOWCASE_SAMPLE_LESSONS[activeShowcaseId];
-        const target =
-          nextLang === "Hindi" ? sample.hindiLesson : sample.lesson;
+        const target = getShowcaseLessonForLanguage(sample, nextLang);
         applySeamlessTranslatedLesson(
           target,
           nextLang,
@@ -1780,7 +1871,7 @@ export default function ChapterTopicsPage() {
       void speak(
         line,
         {
-          lang: language === "Hindi" ? "hi-IN" : "en-IN",
+          lang: resolveSpeechLangForLessonLanguage(language, line),
           rate: slowMode ? 0.76 : boardSpeed >= 1.2 ? 1.15 : 0.96,
           onStart: () => {
             if (speechRunRef.current === runId) {
@@ -2400,11 +2491,13 @@ export default function ChapterTopicsPage() {
     rawQuestion: string,
     options?: {
       strategy?: TeachingStrategy;
+      explicitConfusion?: boolean;
       misconceptionContext?: {
         question: string;
         studentAnswer: string;
         correctAnswer: string;
         confidence?: QuizConfidenceLevel;
+        studentReasoning?: string;
       };
     }
   ) {
@@ -2412,6 +2505,24 @@ export default function ChapterTopicsPage() {
     if (!question || !selectedTopic || !chapter || !subjectData || !classData) {
       return;
     }
+
+    if (options?.explicitConfusion || detectConfusionSignal(question)) {
+      setConfusionRequestsByStep((prev) => ({
+        ...prev,
+        [currentStepStrategyKey]: (prev[currentStepStrategyKey] ?? 0) + 1,
+      }));
+    }
+
+    continuitySnapshotRef.current = createLessonContinuitySnapshot({
+      topicId: selectedTopic.id,
+      stepIndex: currentStep,
+      language,
+      classroomTab,
+      adaptiveMode: adaptiveDecision.mode,
+      isPaused: isPausedRef.current,
+      askMikaOpen: true,
+      simulationParamsBySim,
+    });
 
     setAskError("");
     setAskLoading(true);
@@ -2748,12 +2859,6 @@ export default function ChapterTopicsPage() {
         (item) => quizConfidence[item.idx] === "confident"
       );
 
-      recordTopicSpacedReview(activeStudentId, {
-        topicKey: selectedTopic.slug,
-        accuracyPct,
-        hadHighConfidenceMiss,
-      });
-
       if (missedItems.length > 0) {
         const firstMistakeTip = lesson?.commonMistakes?.[0]?.correctApproach;
         recordSavedMistakes(
@@ -2776,6 +2881,23 @@ export default function ChapterTopicsPage() {
           }))
         );
       }
+
+      const canonicalTopicKey = buildTopicCheckpointKey({
+        classNumber: classData.class_number,
+        subjectSlug: subjectData.slug,
+        chapterSlug: chapter.slug || chapter.id,
+        topicSlug: selectedTopic.slug,
+      });
+
+      recordTopicSpacedReview(activeStudentId, {
+        topicKey: canonicalTopicKey,
+        classNumber: classData.class_number,
+        subjectSlug: subjectData.slug,
+        chapterSlug: chapter.slug || chapter.id,
+        topicSlug: selectedTopic.slug,
+        accuracyPct,
+        hadHighConfidenceMiss,
+      });
     }
 
     void persistStudentProgress(score, total);
@@ -2952,6 +3074,35 @@ export default function ChapterTopicsPage() {
           : classroomTab === "practice"
             ? "practice"
             : "concept";
+
+  const wave3Timeline = deriveLessonTimelineState({
+    lessonLoaded: Boolean(lesson),
+    classroomTab,
+    showUnderstandingCheck,
+    lessonComplete,
+    currentStep,
+    boardProgress:
+      speechLines.length > 0
+        ? Math.min(1, (speechLineIndex + (speechFinished ? 1 : 0.45)) / speechLines.length)
+        : 0.5,
+    hasVisualOrSim: Boolean(currentTeachingStep?.boardInstruction),
+    hasInteractedInStep: Boolean(stepInteractedMap[currentStep]),
+    hasAnsweredStepCheck: Boolean(stepCheckSubmitted[currentStep]),
+  });
+
+  const currentParticipationActivity =
+    lesson && currentTeachingStep
+      ? buildStepParticipationActivity({
+          lesson,
+          step: currentTeachingStep,
+          stepIndex: currentStep,
+        })
+      : null;
+
+  const speechCapabilitiesNote =
+    typeof window !== "undefined"
+      ? getBrowserSpeechCapabilities().disclaimer
+      : "";
 
   function handleSelectJourneyStage(stage: ClassroomJourneyStage) {
     if (!lesson) return;
@@ -3692,6 +3843,7 @@ export default function ChapterTopicsPage() {
                     currentStage={currentJourneyStage}
                     currentStep={currentStep}
                     totalSteps={totalSteps}
+                    activeTimelinePhase={wave3Timeline.activePhase}
                     mikaPromptBanner={effectiveBanner}
                     onSelectStage={handleSelectJourneyStage}
                   />
@@ -4103,22 +4255,52 @@ export default function ChapterTopicsPage() {
                                   onReplayExplanation={replaySpeech}
                                   onSpeedChange={handleBoardSpeedChange}
                                   onFocusPointChange={setBoardFocus}
-                                  onExplore={(detail) =>
+                                  highlightSignal={boardHighlightSignal}
+                                  simulationParamsBySim={simulationParamsBySim}
+                                  onSimulationParamsChange={(simId, nextParams) => {
+                                    setSimulationParamsBySim((prev) => ({
+                                      ...prev,
+                                      [simId]: nextParams,
+                                    }));
+                                  }}
+                                  onSimulationChallengeComplete={(simId, summary) => {
+                                    setStepInteractedMap((prev) => ({
+                                      ...prev,
+                                      [currentStep]: true,
+                                    }));
+                                    setBoardHighlightSignal({
+                                      kind: "correct",
+                                      label: "Lab Challenge Completed!",
+                                      nonce: Date.now(),
+                                    });
+                                    setConsecutiveCorrectChecks((c) => c + 1);
+                                    awardExplorationXp(
+                                      10,
+                                      summary,
+                                      `sim-${simId}-${currentStep}`
+                                    );
+                                  }}
+                                  onExplore={(detail) => {
+                                    setStepInteractedMap((prev) => ({
+                                      ...prev,
+                                      [currentStep]: true,
+                                    }));
                                     awardExplorationXp(
                                       5,
                                       `Great discovery: ${detail}!`,
                                       `${selectedTopic?.id ?? "t"}-${currentStep}`
-                                    )
-                                  }
+                                    );
+                                  }}
                                 />
 
                                 {/* ==================================================
-                                    SUBTITLE
+                                    SUBTITLE & LIVE CAPTIONS BAR
                                 ================================================== */}
 
                                 <div className="relative z-10 mt-3 rounded-2xl border border-cyan-300/15 bg-[#07152a]/85 px-4 py-3 backdrop-blur-xl">
 
-                                  <div className="flex items-start gap-2.5">
+                                  <div className="flex items-start justify-between gap-2.5">
+                                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
 
                                     <GraduationCap
                                       size={16}
@@ -4141,84 +4323,175 @@ export default function ChapterTopicsPage() {
 
                                           Professor Mika
 
+                                          <span
+                                            data-testid="caption-sync-mode"
+                                            className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-semibold normal-case text-slate-300"
+                                          >
+                                            {!isSpeaking
+                                              ? "Captions ready"
+                                              : hasBoundaryEvents
+                                                ? "Word sync"
+                                                : "Sentence sync"}
+                                          </span>
+
                                         </span>
 
+                                        {showCaptions ? (
                                         <p
+                                          data-testid="live-captions-text"
+                                          data-caption-sync={
+                                            !isSpeaking
+                                              ? "idle"
+                                              : hasBoundaryEvents
+                                                ? "word"
+                                                : "sentence"
+                                          }
                                           aria-live="polite"
-                                          className="text-sm font-medium leading-6 text-slate-100"
+                                          className={`text-sm font-medium leading-6 transition-colors ${
+                                            isSpeaking && !hasBoundaryEvents
+                                              ? "rounded-lg bg-cyan-400/10 px-2 py-0.5 text-cyan-100"
+                                              : "text-slate-100"
+                                          }`}
                                         >
 
-                                          {speechTokens.map(
-                                            (
-                                              token,
-                                              index
-                                            ) => {
+                                          {isSpeaking && hasBoundaryEvents
+                                            ? speechTokens.map(
+                                                (
+                                                  token,
+                                                  index
+                                                ) => {
+                                                  const isWord =
+                                                    !/^\s+$/.test(
+                                                      token
+                                                    );
 
-                                              const isWord =
-                                                !/^\s+$/.test(
-                                                  token
-                                                );
+                                                  if (
+                                                    !isWord
+                                                  ) {
+                                                    return token;
+                                                  }
 
-                                              if (
-                                                !isWord
-                                              ) {
-                                                return token;
-                                              }
-
-                                              const wordIndex =
-                                                speechTokens
-                                                  .slice(
-                                                    0,
-                                                    index
-                                                  )
-                                                  .filter(
-                                                    (
-                                                      part
-                                                    ) =>
-                                                      !/^\s+$/.test(
-                                                        part
+                                                  const wordIndex =
+                                                    speechTokens
+                                                      .slice(
+                                                        0,
+                                                        index
                                                       )
-                                                  )
-                                                  .length;
+                                                      .filter(
+                                                        (
+                                                          part
+                                                        ) =>
+                                                          !/^\s+$/.test(
+                                                            part
+                                                          )
+                                                      )
+                                                      .length;
 
-                                              const active =
-                                                isSpeaking &&
-                                                wordIndex ===
-                                                  speechWordIndex;
+                                                  const active =
+                                                    wordIndex ===
+                                                    speechWordIndex;
 
-                                              const spoken =
-                                                isSpeaking &&
-                                                wordIndex <
-                                                  speechWordIndex;
+                                                  const spoken =
+                                                    wordIndex <
+                                                    speechWordIndex;
 
-                                              return (
-                                                <span
-                                                  key={`${speechLineIndex}-${index}`}
-                                                  className={
-                                                    active
-                                                      ? "rounded bg-cyan-300/20 px-0.5 text-cyan-200"
-                                                      : spoken
-                                                      ? "text-slate-400"
-                                                      : "text-slate-100"
-                                                  }
-                                                >
-                                                  {
-                                                    token
-                                                  }
-                                                </span>
-                                              );
-                                            }
-                                          )}
+                                                  return (
+                                                    <span
+                                                      key={`${speechLineIndex}-${index}`}
+                                                      className={
+                                                        active
+                                                          ? "rounded bg-cyan-300/20 px-0.5 text-cyan-200"
+                                                          : spoken
+                                                          ? "text-slate-400"
+                                                          : "text-slate-100"
+                                                      }
+                                                    >
+                                                      {
+                                                        token
+                                                      }
+                                                    </span>
+                                                  );
+                                                }
+                                              )
+                                            : currentSpeechLine}
 
                                         </p>
+                                        ) : (
+                                          <p className="text-xs italic text-slate-400">
+                                            Captions hidden — click CC to restore live subtitles.
+                                          </p>
+                                        )}
 
                                       </div>
+                                      {speechCapabilitiesNote && (
+                                        <p className="mt-1 text-[10px] text-slate-400">
+                                          {speechCapabilitiesNote}
+                                        </p>
+                                      )}
 
                                     </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      data-testid="toggle-captions-btn"
+                                      aria-pressed={showCaptions}
+                                      onClick={() => setShowCaptions((v) => !v)}
+                                      className={`shrink-0 rounded-lg border px-2 py-1 text-[10px] font-black transition ${
+                                        showCaptions
+                                          ? "border-cyan-300/35 bg-cyan-400/15 text-cyan-200"
+                                          : "border-white/10 bg-white/5 text-slate-400"
+                                      }`}
+                                      title="Toggle live spoken captions"
+                                    >
+                                      CC
+                                    </button>
 
                                   </div>
 
                                 </div>
+
+                                {/* WAVE 3 INTERACTIVE STUDENT PARTICIPATION CARD */}
+                                {currentParticipationActivity && (
+                                  <div className="relative z-10 mt-3">
+                                    <StudentParticipationCard
+                                      key={`${selectedTopic?.id ?? "topic"}-${currentStep}-${currentParticipationActivity.id}`}
+                                      activity={currentParticipationActivity}
+                                      askLoading={askLoading}
+                                      onOutcome={(res) => {
+                                        setStepInteractedMap((prev) => ({
+                                          ...prev,
+                                          [currentStep]: true,
+                                        }));
+                                        setBoardHighlightSignal({
+                                          kind: res.correct ? "correct" : "incorrect",
+                                          label: res.correct
+                                            ? "Spot on!"
+                                            : "Check highlighted concept",
+                                          nonce: Date.now(),
+                                        });
+                                        if (res.correct) {
+                                          setConsecutiveCorrectChecks((c) => c + 1);
+                                          awardExplorationXp(
+                                            8,
+                                            "Awesome interactive participation (+8 XP)!",
+                                            `part-${res.activityId}`
+                                          );
+                                        } else {
+                                          setConsecutiveCorrectChecks(0);
+                                          setWrongChecksInSession((w) => w + 1);
+                                        }
+                                      }}
+                                      onAskMikaAboutMistake={(ctx) => {
+                                        void sendAskMikaPrompt(
+                                          language === "Hindi"
+                                            ? `गतिविधि "${ctx.question}" में मैंने "${ctx.studentAnswer}" चुना। कृपया सरल उदाहरण से बताएं कि "${ctx.correctAnswer}" सही क्यों है।`
+                                            : `In "${ctx.question}", I picked "${ctx.studentAnswer}".${ctx.studentReasoning ? ` My thinking was: "${ctx.studentReasoning}".` : ""} Can you explain why "${ctx.correctAnswer}" is right?`,
+                                          { misconceptionContext: ctx }
+                                        );
+                                      }}
+                                    />
+                                  </div>
+                                )}
 
                                 {/* ==================================================
                                     IN-STEP QUICK UNDERSTANDING CHECK & ADAPTIVE HELP
@@ -4233,13 +4506,14 @@ export default function ChapterTopicsPage() {
                                         <button
                                           type="button"
                                           disabled={askLoading}
-                                          onClick={() =>
+                                          onClick={() => {
                                             void sendAskMikaPrompt(
                                               language === "Hindi"
                                                 ? `कृपया Step ${currentStep + 1} (${currentTeachingStep.title}) को बहुत सरल उदाहरण से समझाइए।`
-                                                : `Please explain Step ${currentStep + 1} (${currentTeachingStep.title}) much simpler with an everyday example.`
-                                            )
-                                          }
+                                                : `Please explain Step ${currentStep + 1} (${currentTeachingStep.title}) much simpler with an everyday example.`,
+                                              { explicitConfusion: true }
+                                            );
+                                          }}
                                           className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/25 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold text-cyan-200 transition hover:bg-cyan-400/20 disabled:opacity-45"
                                         >
                                           <Lightbulb size={11} />
@@ -4322,34 +4596,55 @@ export default function ChapterTopicsPage() {
                                         stepCheckAnswers[currentStep] &&
                                         stepCheckAnswers[currentStep] !==
                                           currentTeachingStep.correctAnswer && (
-                                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-100">
+                                          <div className="mt-2.5 space-y-2 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2.5 text-[11px] text-amber-100">
                                             <span>
-                                              Not quite! Let Mika explain this a different way.
+                                              Not quite! Share your thinking (optional) and let Mika explain this a different way.
                                             </span>
-                                            <button
-                                              type="button"
-                                              disabled={askLoading}
-                                              onClick={() =>
-                                                void sendAskMikaPrompt(
-                                                  language === "Hindi"
-                                                    ? `मैंने "${stepCheckAnswers[currentStep]}" चुना था, कृपया समझाएं कि "${currentTeachingStep.correctAnswer}" सही क्यों है।`
-                                                    : `I picked "${stepCheckAnswers[currentStep]}". Can you explain why "${currentTeachingStep.correctAnswer}" is right using a different angle?`,
-                                                  {
-                                                    misconceptionContext: {
-                                                      question: currentTeachingStep.question,
-                                                      studentAnswer: stepCheckAnswers[currentStep],
-                                                      correctAnswer: currentTeachingStep.correctAnswer,
-                                                    },
-                                                  }
-                                                )
-                                              }
-                                              className="inline-flex items-center gap-1 rounded-lg bg-cyan-400 px-2.5 py-1 text-[10px] font-black text-slate-950 hover:bg-cyan-300 disabled:opacity-50"
-                                            >
-                                              <Lightbulb size={11} />
-                                              {language === "Hindi"
-                                                ? "गलती समझाएं"
-                                                : "Why did I miss this?"}
-                                            </button>
+                                            <div className="flex flex-col gap-1.5 sm:flex-row">
+                                              <input
+                                                type="text"
+                                                data-testid="step-check-reasoning-input"
+                                                maxLength={200}
+                                                value={stepCheckReasoning[currentStep] ?? ""}
+                                                onChange={(e) =>
+                                                  setStepCheckReasoning((prev) => ({
+                                                    ...prev,
+                                                    [currentStep]: e.target.value,
+                                                  }))
+                                                }
+                                                aria-label="Share your thinking (optional)"
+                                                placeholder="Share your thinking (optional)..."
+                                                className="flex-1 rounded-lg border border-white/15 bg-slate-950/75 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-400 focus:border-cyan-300 focus:outline-none"
+                                              />
+                                              <button
+                                                type="button"
+                                                disabled={askLoading}
+                                                onClick={() => {
+                                                  const reason = (
+                                                    stepCheckReasoning[currentStep] ?? ""
+                                                  ).trim();
+                                                  void sendAskMikaPrompt(
+                                                    language === "Hindi"
+                                                      ? `मैंने "${stepCheckAnswers[currentStep]}" चुना था, कृपया समझाएं कि "${currentTeachingStep.correctAnswer}" सही क्यों है।`
+                                                      : `I picked "${stepCheckAnswers[currentStep]}".${reason ? ` My thinking was: "${reason}".` : ""} Can you explain why "${currentTeachingStep.correctAnswer}" is right using a different angle?`,
+                                                    {
+                                                      misconceptionContext: {
+                                                        question: currentTeachingStep.question,
+                                                        studentAnswer: stepCheckAnswers[currentStep],
+                                                        correctAnswer: currentTeachingStep.correctAnswer,
+                                                        studentReasoning: reason || undefined,
+                                                      },
+                                                    }
+                                                  );
+                                                }}
+                                                className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-cyan-400 px-2.5 py-1.5 text-[10px] font-black text-slate-950 hover:bg-cyan-300 disabled:opacity-50"
+                                              >
+                                                <Lightbulb size={11} />
+                                                {language === "Hindi"
+                                                  ? "गलती समझाएं"
+                                                  : "Why did I miss this?"}
+                                              </button>
+                                            </div>
                                           </div>
                                         )}
 
@@ -4852,7 +5147,8 @@ export default function ChapterTopicsPage() {
                         void sendAskMikaPrompt(
                           language === "Hindi"
                             ? `मैं अभी भी "${currentTeachingStep?.title || selectedTopic?.name || "इस विषय"}" को लेकर थोड़ा उलझन में हूँ। कृपया किसी बिल्कुल नए तरीके से समझाएं।`
-                            : `I am still confused about "${currentTeachingStep?.title || selectedTopic?.name || "this step"}". Please explain it using a completely different way.`
+                            : `I am still confused about "${currentTeachingStep?.title || selectedTopic?.name || "this step"}". Please explain it using a completely different way.`,
+                          { explicitConfusion: true }
                         );
                       }}
                     />

@@ -207,7 +207,7 @@ export function WelcomeCommandHero({
               <p className="mt-1 text-sm text-slate-300">
                 {completedTopicsCount === 0
                   ? "Your NCERT learning command center is ready. Start your first topic with Professor Mika."
-                  : `You have mastered ${completedTopicsCount}${
+                  : `You have completed ${completedTopicsCount}${
                       totalTopicsCount > 0 ? ` of ${totalTopicsCount}` : ""
                     } Class ${classNumber} topics so far.`}
               </p>

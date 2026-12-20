@@ -43,12 +43,6 @@ export function detectSubjectMood(
 export function resolveTeacherBehavior(
   ctx: MikaLessonContext
 ): MikaTeacherBehavior {
-  const withExpr = (base: MikaTeacherBehavior): MikaTeacherBehavior => ({
-    ...base,
-    boardFocus: ctx.boardFocus ?? null,
-    expression: resolveTeacherExpression(base.state, base.emotion, base.lookTarget),
-  });
-
   const subjectMood = detectSubjectMood(
     ctx.subject,
     ctx.topic,
@@ -64,6 +58,12 @@ export function resolveTeacherBehavior(
     ctx.boardCaption,
     ctx.speechLineIndex ?? 0
   );
+
+  const withExpr = (base: MikaTeacherBehavior): MikaTeacherBehavior => ({
+    ...base,
+    boardFocus: ctx.boardFocus ?? speechSync.suggestedFocusPoint ?? null,
+    expression: resolveTeacherExpression(base.state, base.emotion, base.lookTarget),
+  });
 
   // 1. Highest-priority interactive states (loading, typing, lesson complete, quiz reaction)
   if (ctx.isLoading || ctx.askStatus === "loading") {
@@ -231,6 +231,16 @@ export function resolveTeacherBehavior(
     ctx.boardProgress < 0.82;
 
   if (boardDrawingActive && speechSync.isPointingCue) {
+    const targetLabels: Record<string, string> = {
+      angle: "Pointing to the angle",
+      circuit: "Pointing to the circuit",
+      graph: "Pointing to the graph",
+      equation: "Pointing to the equation",
+      diagram: "Pointing to the diagram",
+    };
+    const label =
+      (speechSync.targetVisualFocus && targetLabels[speechSync.targetVisualFocus]) ||
+      "Pointing to the board";
     return withExpr({
       state: "pointing",
       emotion: "happy",
@@ -238,7 +248,7 @@ export function resolveTeacherBehavior(
       lookTarget: "board",
       subjectMood,
       pace: "normal",
-      statusLabel: "Pointing to the board",
+      statusLabel: label,
     });
   }
 
