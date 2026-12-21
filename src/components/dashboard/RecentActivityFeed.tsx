@@ -3,15 +3,21 @@
 import Link from "next/link";
 import { Award, CheckCircle2, Clock, Play } from "lucide-react";
 import type { RecentActivityItem } from "@/lib/dashboard/analytics";
+import {
+  DEFAULT_STUDENT_TIMEZONE,
+  formatStudentShortDayMonth,
+} from "@/lib/time/studentCalendar";
 
 interface RecentActivityFeedProps {
   items: RecentActivityItem[];
   maxItems?: number;
+  timeZone?: string;
 }
 
 export function RecentActivityFeed({
   items,
   maxItems = 8,
+  timeZone = DEFAULT_STUDENT_TIMEZONE,
 }: RecentActivityFeedProps) {
   const visible = items.slice(0, maxItems);
 
@@ -87,10 +93,7 @@ export function RecentActivityFeed({
                   )}
                   {item.timestamp && (
                     <p className="mt-1 text-[10px] text-slate-500">
-                      {new Date(item.timestamp).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                      })}
+                      {formatStudentShortDayMonth(item.timestamp, timeZone)}
                     </p>
                   )}
                 </div>

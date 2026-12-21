@@ -21,6 +21,10 @@ import {
 } from "@/lib/dashboard/analytics";
 import type { SavedMistakeItem } from "@/lib/dashboard/learningTracker";
 import type { SpacedRevisionQueueItem } from "@/lib/dashboard/spacedRepetition";
+import {
+  DEFAULT_STUDENT_TIMEZONE,
+  formatStudentDayMonthYear,
+} from "@/lib/time/studentCalendar";
 
 interface PracticeAndTestsSectionProps {
   boardSlug: string;
@@ -30,6 +34,7 @@ interface PracticeAndTestsSectionProps {
   progress: StudentProgressRecord[];
   spacedRevisionQueue?: SpacedRevisionQueueItem[];
   mistakeBank?: SavedMistakeItem[];
+  timeZone?: string;
   onResolveMistake?: (mistakeId: string) => void;
 }
 
@@ -41,6 +46,7 @@ export function PracticeAndTestsSection({
   progress,
   spacedRevisionQueue = [],
   mistakeBank = [],
+  timeZone = DEFAULT_STUDENT_TIMEZONE,
   onResolveMistake,
 }: PracticeAndTestsSectionProps) {
   const [mistakeChoices, setMistakeChoices] = useState<Record<string, string>>({});
@@ -502,11 +508,7 @@ export function PracticeAndTestsSection({
                       </td>
                       <td className="py-3 pr-3 text-slate-400">
                         {row.completed_at
-                          ? new Date(row.completed_at).toLocaleDateString("en-IN", {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            })
+                          ? formatStudentDayMonthYear(row.completed_at, timeZone)
                           : "Recorded"}
                       </td>
                       <td className="py-3 text-right">

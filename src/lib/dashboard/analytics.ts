@@ -2,6 +2,12 @@ import type {
   StudentAchievement,
   StudentProgressRecord,
 } from "@/lib/db/progress";
+import {
+  formatDateKeyMonthDay,
+  formatDateKeyWeekday,
+  getRecentDateKeys,
+  toStudentDateKey,
+} from "@/lib/time/studentCalendar";
 import type {
   ActiveLessonCheckpoint,
   StudentDeviceLearningState,
@@ -139,13 +145,6 @@ function normKey(value: string | null | undefined): string {
   return (value ?? "").trim().toLowerCase();
 }
 
-function toUtcDateKey(isoString: string | null | undefined): string | null {
-  if (!isoString) return null;
-  const d = new Date(isoString);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * Resolves a matching student_progress record for a curriculum topic node,
  * safely respecting class_id, subject_id, chapter_id, topic_id, and lesson_title.
@@ -226,11 +225,12 @@ export function buildClassroomTopicHref(params: {
 
 export function buildWeeklyActivity(
   records: StudentProgressRecord[],
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  timeZone: string = "UTC"
 ): DailyActivityPoint[] {
   const dayBuckets = new Map<string, { count: number; xp: number }>();
   for (const r of records) {
-    const k = toUtcDateKey(r.completed_at);
+    const k = toStudentDateKey(r.completed_at, timeZone);
     if (!k) continue;
     const prev = dayBuckets.get(k) ?? { count: 0, xp: 0 };
     prev.count += 1;
@@ -238,38 +238,28 @@ export function buildWeeklyActivity(
     dayBuckets.set(k, prev);
   }
 
-  const out: DailyActivityPoint[] = [];
-  for (let offset = 6; offset >= 0; offset--) {
-    const d = new Date(
-      Date.UTC(
-        referenceDate.getUTCFullYear(),
-        referenceDate.getUTCMonth(),
-        referenceDate.getUTCDate() - offset
-      )
-    );
-    const key = d.toISOString().slice(0, 10);
-    const label = d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+  return getRecentDateKeys(7, referenceDate, timeZone).map((key) => {
     const entry = dayBuckets.get(key) ?? { count: 0, xp: 0 };
-    out.push({
+    return {
       dateKey: key,
-      label,
+      label: formatDateKeyWeekday(key),
       lessonsCount: entry.count,
       xp: entry.xp,
-    });
-  }
-  return out;
+    };
+  });
 }
 
 export function buildMonthlyActivity(
   records: StudentProgressRecord[],
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  timeZone: string = "UTC"
 ): {
   calendarDays: DailyActivityPoint[];
   weeklyBuckets: MonthlyWeekBucket[];
 } {
   const dayBuckets = new Map<string, { count: number; xp: number }>();
   for (const r of records) {
-    const k = toUtcDateKey(r.completed_at);
+    const k = toStudentDateKey(r.completed_at, timeZone);
     if (!k) continue;
     const prev = dayBuckets.get(k) ?? { count: 0, xp: 0 };
     prev.count += 1;
@@ -277,29 +267,19 @@ export function buildMonthlyActivity(
     dayBuckets.set(k, prev);
   }
 
-  const calendarDays: DailyActivityPoint[] = [];
-  for (let offset = 27; offset >= 0; offset--) {
-    const d = new Date(
-      Date.UTC(
-        referenceDate.getUTCFullYear(),
-        referenceDate.getUTCMonth(),
-        referenceDate.getUTCDate() - offset
-      )
-    );
-    const key = d.toISOString().slice(0, 10);
-    const label = d.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
+  const calendarDays: DailyActivityPoint[] = getRecentDateKeys(
+    28,
+    referenceDate,
+    timeZone
+  ).map((key) => {
     const entry = dayBuckets.get(key) ?? { count: 0, xp: 0 };
-    calendarDays.push({
+    return {
       dateKey: key,
-      label,
+      label: formatDateKeyMonthDay(key),
       lessonsCount: entry.count,
       xp: entry.xp,
-    });
-  }
+    };
+  });
 
   const weeklyBuckets: MonthlyWeekBucket[] = [];
   for (let w = 0; w < 4; w++) {
@@ -516,12 +496,19 @@ export function resolveContinueLearningTarget(params: {
   const boardSlug = params.boardSlug || "cbse";
   const lastCp = params.deviceState.lastSession;
 
-  // 1. Exact in-progress session checkpoint if still uncompleted
+  // 1. Exact in-progress session checkpoint if still uncompleted (canonically scoped to avoid slug collisions)
   if (lastCp) {
-    const alreadyCompleted = params.progress.some(
-      (r) =>
-        normKey(r.topic_id) === normKey(lastCp.topicSlug) ||
-        normKey(r.lesson_title) === normKey(lastCp.topicName)
+    const alreadyCompleted = Boolean(
+      findProgressForCurriculumTopic(params.progress, {
+        classNumber: lastCp.classNumber,
+        subjectName: lastCp.subjectName,
+        subjectSlug: lastCp.subjectSlug,
+        chapterName: lastCp.chapterName,
+        chapterSlug: lastCp.chapterSlug,
+        topicId: lastCp.topicSlug,
+        topicSlug: lastCp.topicSlug,
+        topicName: lastCp.topicName,
+      })
     );
     if (!alreadyCompleted) {
       const total = Math.max(1, lastCp.totalSteps || 6);

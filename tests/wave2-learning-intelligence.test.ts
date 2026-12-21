@@ -1117,14 +1117,21 @@ async function main() {
     55,
     "Subject accuracy must agree with weighted 55%"
   );
-  // Confirm DashboardCommandCenter wires LearningAnalyticsSection directly to knowledgeProfile.overallAssessmentAccuracy
+  // Confirm DashboardCommandCenter & ProgressIntelligence wire weighted accuracy from knowledgeProfile.overallAssessmentAccuracy (zero unweighted averaging)
   const dashCenterSrc = fs.readFileSync(
     path.join(process.cwd(), "src/components/dashboard/DashboardCommandCenter.tsx"),
     "utf8"
   );
+  const progressIntelSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/intelligence/progressIntelligence.ts"),
+    "utf8"
+  );
   assert.ok(
-    dashCenterSrc.includes("averageQuizAccuracy={knowledgeProfile.overallAssessmentAccuracy}"),
-    "DashboardCommandCenter must pass knowledgeProfile.overallAssessmentAccuracy to LearningAnalyticsSection"
+    dashCenterSrc.includes("buildUnifiedLearningProfile") &&
+      progressIntelSrc.includes(
+        "weightedOverallAccuracyPct: params.knowledgeProfile.overallAssessmentAccuracy"
+      ),
+    "DashboardCommandCenter must wire weighted accuracy from knowledgeProfile.overallAssessmentAccuracy via UnifiedLearningProfile"
   );
   assert.ok(
     !dashCenterSrc.includes("sum / quizRows.length"),

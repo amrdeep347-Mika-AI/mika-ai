@@ -1,5 +1,12 @@
 import type { StudentProgressRecord } from "@/lib/db/progress";
 import {
+  addDaysToDateKey,
+  diffDateKeys,
+  getStudentTodayKey,
+  normalizeStudentTimeZone,
+  toStudentDateKey,
+} from "@/lib/time/studentCalendar";
+import {
   buildClassroomTopicHref,
   type DashboardSubjectNode,
 } from "./analytics";
@@ -29,6 +36,8 @@ export interface TopicReviewLogEntry {
   hadHighConfidenceMiss?: boolean;
   /** Preserved across later clean reviews until explicitly resolved. */
   unresolvedHighConfidenceMiss?: boolean;
+  /** Adaptive SM-2-inspired ease multiplier bounded in [0.75, 1.35] (default 1.0). */
+  easeMultiplier?: number;
   attemptHistory?: TopicReviewAttemptRecord[];
 }
 
@@ -36,6 +45,11 @@ export interface TopicSpacedReviewState {
   status: ReviewUrgencyStatus;
   masteryTier: MasteryTier;
   memoryStrengthPct: number;
+  /** Null when the topic has no graded assessment evidence yet. */
+  verifiedMemoryStrengthPct: number | null;
+  hasGradedEvidence: boolean;
+  isForgottenRisk: boolean;
+  adaptiveEaseMultiplier: number;
   intervalDays: number;
   daysSinceLastStudy: number;
   daysUntilDue: number;
@@ -46,16 +60,44 @@ export interface TopicSpacedReviewState {
 
 export interface SpacedRevisionQueueItem {
   id: string;
+  conceptKey: string;
   topicTitle: string;
+  topicSlug: string;
   subjectName: string;
+  subjectSlug: string;
   chapterName: string;
+  chapterSlug: string;
+  classNumber: number;
   accuracyPct: number | null;
+  hasUnresolvedHighConfidenceMiss: boolean;
   reviewState: TopicSpacedReviewState;
   href: string;
 }
 
 /** Expanding Leitner / SM-2 inspired review intervals (in days). */
 export const SPACED_INTERVAL_DAYS = [1, 3, 7, 14, 30] as const;
+
+/** Extended maintenance intervals including 60-day long-term mastery check. */
+export const EXTENDED_SPACED_INTERVAL_DAYS = [1, 3, 7, 14, 30, 60] as const;
+
+export function computeAdaptiveEaseMultiplier(
+  prevEase: number | undefined,
+  accuracyPct: number,
+  hadHighConfidenceMiss: boolean
+): number {
+  const base =
+    typeof prevEase === "number" && Number.isFinite(prevEase)
+      ? Math.max(0.75, Math.min(1.35, prevEase))
+      : 1.0;
+
+  if (hadHighConfidenceMiss || accuracyPct < 70) {
+    return Math.max(0.75, Number((base - 0.15).toFixed(2)));
+  }
+  if (accuracyPct >= 90) {
+    return Math.min(1.35, Number((base + 0.1).toFixed(2)));
+  }
+  return base;
+}
 
 const MS_PER_DAY = 86_400_000;
 
@@ -117,8 +159,16 @@ export function resolveReviewLogForTopic(
 export function computeTopicReviewSchedule(
   record: StudentProgressRecord,
   reviewLog?: TopicReviewLogEntry | null,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  timeZone: string = "UTC"
 ): TopicSpacedReviewState {
+  const tz = normalizeStudentTimeZone(timeZone, "UTC");
+  const hasGradedEvidence =
+    record.total_questions > 0 ||
+    (reviewLog !== null &&
+      reviewLog !== undefined &&
+      typeof reviewLog.lastAccuracyPct === "number");
+
   const accuracyPct =
     record.total_questions > 0
       ? Math.round((Number(record.score || 0) / Number(record.total_questions)) * 100)
@@ -137,10 +187,16 @@ export function computeTopicReviewSchedule(
 
   const studiedMs = baseTimestamp ? Date.parse(baseTimestamp) : referenceDate.getTime();
   const safeStudiedMs = Number.isNaN(studiedMs) ? referenceDate.getTime() : studiedMs;
-  const daysSinceLastStudy = Math.max(
-    0,
-    Math.floor((referenceDate.getTime() - safeStudiedMs) / MS_PER_DAY)
-  );
+
+  const studiedDateKey =
+    toStudentDateKey(new Date(safeStudiedMs), tz) ??
+    getStudentTodayKey(referenceDate, tz);
+  const todayDateKey = getStudentTodayKey(referenceDate, tz);
+
+  const daysSinceLastStudy =
+    tz === "UTC"
+      ? Math.max(0, Math.floor((referenceDate.getTime() - safeStudiedMs) / MS_PER_DAY))
+      : Math.max(0, diffDateKeys(studiedDateKey, todayDateKey));
 
   // Determine base interval bucket from real performance + unresolved high-confidence trap flag
   const activeHighConfTrap = Boolean(
@@ -156,14 +212,31 @@ export function computeTopicReviewSchedule(
   }
 
   const completedReviews = Math.max(0, reviewLog?.reviewCount ?? 0);
+  const adaptiveEaseMultiplier =
+    typeof reviewLog?.easeMultiplier === "number" &&
+    Number.isFinite(reviewLog.easeMultiplier)
+      ? clamp(Number(reviewLog.easeMultiplier.toFixed(2)), 0.75, 1.35)
+      : 1.0;
+
+  const useExtended = completedReviews >= 3 && !activeHighConfTrap && effectiveAccuracy >= 90;
+  const intervalTable = useExtended
+    ? EXTENDED_SPACED_INTERVAL_DAYS
+    : SPACED_INTERVAL_DAYS;
   const effectiveBucketIndex =
     activeHighConfTrap || effectiveAccuracy < 70
       ? 0
-      : Math.min(SPACED_INTERVAL_DAYS.length - 1, baseBucketIndex + completedReviews);
+      : Math.min(intervalTable.length - 1, baseBucketIndex + completedReviews);
 
-  const intervalDays = SPACED_INTERVAL_DAYS[effectiveBucketIndex];
-  const nextReviewMs = safeStudiedMs + intervalDays * MS_PER_DAY;
-  const nextReviewDate = new Date(nextReviewMs).toISOString().slice(0, 10);
+  const rawIntervalDays = intervalTable[effectiveBucketIndex];
+  const intervalDays =
+    adaptiveEaseMultiplier === 1.0 || effectiveBucketIndex === 0
+      ? rawIntervalDays
+      : Math.max(1, Math.round(rawIntervalDays * adaptiveEaseMultiplier));
+
+  const nextReviewDate =
+    tz === "UTC"
+      ? new Date(safeStudiedMs + intervalDays * MS_PER_DAY).toISOString().slice(0, 10)
+      : addDaysToDateKey(studiedDateKey, intervalDays);
 
   const daysUntilDue = Math.max(0, intervalDays - daysSinceLastStudy);
   const daysOverdue = Math.max(0, daysSinceLastStudy - intervalDays);
@@ -173,16 +246,12 @@ export function computeTopicReviewSchedule(
   const accuracyFactor = clamp(effectiveAccuracy / 100, 0.35, 1);
   const rawMemory = Math.round(100 * accuracyFactor * Math.exp(-0.45 * decayRatio));
   const memoryStrengthPct = clamp(rawMemory, 12, 100);
+  const verifiedMemoryStrengthPct = hasGradedEvidence ? memoryStrengthPct : null;
 
   let status: ReviewUrgencyStatus;
   let masteryTier: MasteryTier;
   let reason: string;
 
-  const hasGradedEvidence =
-    record.total_questions > 0 ||
-    (reviewLog !== null &&
-      reviewLog !== undefined &&
-      typeof reviewLog.lastAccuracyPct === "number");
   const isSpacedMastered =
     hasGradedEvidence &&
     effectiveAccuracy >= 90 &&
@@ -220,10 +289,20 @@ export function computeTopicReviewSchedule(
       : `Fresh in memory — complete 1 spaced review in ${daysUntilDue} days to confirm mastery.`;
   }
 
+  const isForgottenRisk = Boolean(
+    activeHighConfTrap ||
+      (verifiedMemoryStrengthPct !== null && verifiedMemoryStrengthPct < 45) ||
+      (daysOverdue >= 3 && masteryTier !== "mastered")
+  );
+
   return {
     status,
     masteryTier,
     memoryStrengthPct,
+    verifiedMemoryStrengthPct,
+    hasGradedEvidence,
+    isForgottenRisk,
+    adaptiveEaseMultiplier,
     intervalDays,
     daysSinceLastStudy,
     daysUntilDue,
@@ -240,9 +319,11 @@ export function buildSpacedRevisionQueue(params: {
   boardSlug?: string;
   reviewLogs?: Record<string, TopicReviewLogEntry>;
   referenceDate?: Date;
+  timeZone?: string;
 }): SpacedRevisionQueueItem[] {
   const boardSlug = params.boardSlug || "cbse";
   const refDate = params.referenceDate ?? new Date();
+  const tz = normalizeStudentTimeZone(params.timeZone, "UTC");
   const logs = params.reviewLogs ?? {};
 
   const items: SpacedRevisionQueueItem[] = params.progress.map((row) => {
@@ -265,6 +346,18 @@ export function buildSpacedRevisionQueue(params: {
     );
 
     const rowClassNum = Number(row.class_id) || params.classNumber;
+    const subjectSlug = matchedSubj?.slug ?? normKey(row.subject_id) ?? "general";
+    const chapterSlug = matchedCh?.slug ?? normKey(row.chapter_id) ?? "chapter";
+    const topicSlug =
+      matchedTopic?.slug ?? normKey(row.topic_id || row.lesson_title || row.id);
+
+    const conceptKey = buildCanonicalConceptKey({
+      classNumber: rowClassNum,
+      subjectSlug,
+      chapterSlug,
+      topicSlug,
+    });
+
     const matchingLog = resolveReviewLogForTopic(logs, {
       classNumber: rowClassNum,
       subjectSlug: matchedSubj?.slug ?? row.subject_id,
@@ -272,7 +365,7 @@ export function buildSpacedRevisionQueue(params: {
       topicSlug: matchedTopic?.slug ?? row.topic_id ?? row.lesson_title,
     });
 
-    const reviewState = computeTopicReviewSchedule(row, matchingLog, refDate);
+    const reviewState = computeTopicReviewSchedule(row, matchingLog, refDate, tz);
     const accuracyPct =
       row.total_questions > 0
         ? Math.round((Number(row.score || 0) / Number(row.total_questions)) * 100)
@@ -294,10 +387,18 @@ export function buildSpacedRevisionQueue(params: {
 
     return {
       id: `rev-${row.id}`,
-      topicTitle: row.lesson_title || "Completed Topic",
-      subjectName: row.subject_id || "General",
-      chapterName: row.chapter_id || "",
+      conceptKey,
+      topicTitle: matchedTopic?.name || row.lesson_title || "Completed Topic",
+      topicSlug,
+      subjectName: matchedSubj?.name || row.subject_id || "General",
+      subjectSlug,
+      chapterName: matchedCh?.name || row.chapter_id || "",
+      chapterSlug,
+      classNumber: rowClassNum,
       accuracyPct,
+      hasUnresolvedHighConfidenceMiss: Boolean(
+        matchingLog?.unresolvedHighConfidenceMiss ?? matchingLog?.hadHighConfidenceMiss
+      ),
       reviewState,
       href,
     };

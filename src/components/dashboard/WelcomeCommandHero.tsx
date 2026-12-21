@@ -17,6 +17,10 @@ import type {
   DashboardNotificationItem,
 } from "@/lib/dashboard/analytics";
 import { formatStudyDuration } from "@/lib/dashboard/learningTracker";
+import {
+  DEFAULT_STUDENT_TIMEZONE,
+  formatStudentFullDate,
+} from "@/lib/time/studentCalendar";
 
 interface WelcomeCommandHeroProps {
   displayName: string;
@@ -31,14 +35,18 @@ interface WelcomeCommandHeroProps {
   totalTopicsCount: number;
   dailyCompletedCount: number;
   dailyGoalTopics: number;
-  levelTitle: string;
-  levelNumber: number;
+  masteredTopicsCount?: number;
+  timeZone?: string;
+  referenceDateIso?: string;
+  cloudSyncStatus?: "synced" | "local_only" | "syncing";
+  levelTitle?: string;
+  levelNumber?: number;
   continueTarget: ContinueLearningTarget | null;
   notifications: DashboardNotificationItem[];
   onDismissNotification: (id: string) => void;
   showNotifications: boolean;
   onToggleNotifications: () => void;
-  onSelectSection: (section: "curriculum" | "profile") => void;
+  onSelectSection: (section: "syllabus" | "profile") => void;
 }
 
 export function WelcomeCommandHero({
@@ -54,8 +62,10 @@ export function WelcomeCommandHero({
   totalTopicsCount,
   dailyCompletedCount,
   dailyGoalTopics,
-  levelTitle,
-  levelNumber,
+  masteredTopicsCount = 0,
+  timeZone = DEFAULT_STUDENT_TIMEZONE,
+  referenceDateIso,
+  cloudSyncStatus = "local_only",
   continueTarget,
   notifications,
   onDismissNotification,
@@ -63,13 +73,10 @@ export function WelcomeCommandHero({
   onToggleNotifications,
   onSelectSection,
 }: WelcomeCommandHeroProps) {
-  const now = new Date();
-  const formattedDate = now.toLocaleDateString("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  const formattedDate = formatStudentFullDate(
+    referenceDateIso ?? new Date(),
+    timeZone
+  );
 
   const goalPct =
     dailyGoalTopics > 0
@@ -197,8 +204,17 @@ export function WelcomeCommandHero({
                 <span className="rounded-md border border-slate-800 bg-slate-900/70 px-2 py-0.5 text-[11px] font-medium text-slate-300">
                   Session {academicSession}
                 </span>
-                <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-200">
-                  Lv {levelNumber} • {levelTitle}
+                <span className="rounded-md border border-slate-800 bg-slate-900/70 px-2 py-0.5 text-[11px] font-medium text-slate-400">
+                  {timeZone}
+                </span>
+                <span
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                    cloudSyncStatus === "synced"
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                      : "border-slate-700 bg-slate-900/80 text-slate-300"
+                  }`}
+                >
+                  {cloudSyncStatus === "synced" ? "Cloud Synced" : "Device Local Mode"}
                 </span>
               </div>
               <h1 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-3xl">
@@ -206,10 +222,10 @@ export function WelcomeCommandHero({
               </h1>
               <p className="mt-1 text-sm text-slate-300">
                 {completedTopicsCount === 0
-                  ? "Your NCERT learning command center is ready. Start your first topic with Professor Mika."
-                  : `You have completed ${completedTopicsCount}${
+                  ? "Your personalised NCERT learning companion is ready. Start your first topic with Professor Mika."
+                  : `${masteredTopicsCount} mastered • ${completedTopicsCount}${
                       totalTopicsCount > 0 ? ` of ${totalTopicsCount}` : ""
-                    } Class ${classNumber} topics so far.`}
+                    } Class ${classNumber} topics completed.`}
               </p>
             </div>
           </div>
@@ -304,7 +320,7 @@ export function WelcomeCommandHero({
           ) : (
             <button
               type="button"
-              onClick={() => onSelectSection("curriculum")}
+              onClick={() => onSelectSection("syllabus")}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:from-cyan-300 hover:to-sky-400 sm:w-auto sm:shrink-0 lg:w-full"
             >
               <Sparkles className="h-4 w-4" />

@@ -1,3 +1,10 @@
+import {
+  addDaysToDateKey,
+  diffDateKeys,
+  getStudentTodayKey,
+  toStudentDateKey,
+} from "@/lib/time/studentCalendar";
+
 export interface StudentProgressRecord {
   id: string;
   student_id?: string;
@@ -33,49 +40,38 @@ export interface AchievementContext {
   bestStreakDays?: number;
 }
 
-function toUtcDateKey(isoString: string): string | null {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString().slice(0, 10);
-}
-
 /**
- * Computes consecutive daily learning streak ending today or yesterday (UTC).
+ * Computes consecutive daily learning streak ending today or yesterday
+ * in the specified timezone (defaults to UTC for legacy callers; pass
+ * student timezone such as "Asia/Kolkata" for Indian student dashboards).
  */
 export function computeLearningStreak(
   records: StudentProgressRecord[],
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  timeZone: string = "UTC"
 ): number {
   if (records.length === 0) return 0;
 
   const uniqueDays = new Set<string>();
   for (const r of records) {
-    const key = toUtcDateKey(r.completed_at);
+    const key = toStudentDateKey(r.completed_at, timeZone);
     if (key) uniqueDays.add(key);
   }
   if (uniqueDays.size === 0) return 0;
 
-  const cursor = new Date(
-    Date.UTC(
-      referenceDate.getUTCFullYear(),
-      referenceDate.getUTCMonth(),
-      referenceDate.getUTCDate()
-    )
-  );
-  const todayKey = cursor.toISOString().slice(0, 10);
+  let cursorKey = getStudentTodayKey(referenceDate, timeZone);
 
-  if (!uniqueDays.has(todayKey)) {
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-    const yesterdayKey = cursor.toISOString().slice(0, 10);
-    if (!uniqueDays.has(yesterdayKey)) {
+  if (!uniqueDays.has(cursorKey)) {
+    cursorKey = addDaysToDateKey(cursorKey, -1);
+    if (!uniqueDays.has(cursorKey)) {
       return 0;
     }
   }
 
   let streak = 0;
-  while (uniqueDays.has(cursor.toISOString().slice(0, 10))) {
+  while (uniqueDays.has(cursorKey)) {
     streak += 1;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
+    cursorKey = addDaysToDateKey(cursorKey, -1);
   }
   return streak;
 }
@@ -85,19 +81,23 @@ export function computeSubjectBreakdown(
 ): SubjectProgressSummary[] {
   const buckets = new Map<
     string,
-    { count: number; accuracySum: number; xpSum: number }
+    { count: number; scoreSum: number; questionSum: number; xpSum: number }
   >();
 
   for (const row of records) {
     const subject = (row.subject_id ?? "").trim() || "General";
-    const current = buckets.get(subject) ?? { count: 0, accuracySum: 0, xpSum: 0 };
-    const acc =
-      row.total_questions > 0
-        ? (Number(row.score || 0) / Number(row.total_questions)) * 100
-        : 0;
+    const current = buckets.get(subject) ?? {
+      count: 0,
+      scoreSum: 0,
+      questionSum: 0,
+      xpSum: 0,
+    };
+    const q = Math.max(0, Number(row.total_questions || 0));
+    const s = q > 0 ? Math.max(0, Math.min(q, Number(row.score || 0))) : 0;
 
     current.count += 1;
-    current.accuracySum += acc;
+    current.scoreSum += s;
+    current.questionSum += q;
     current.xpSum += Number(row.xp || 0);
     buckets.set(subject, current);
   }
@@ -106,18 +106,24 @@ export function computeSubjectBreakdown(
     .map(([subject, stats]) => ({
       subject,
       lessonsCompleted: stats.count,
-      averageAccuracy: Math.round(stats.accuracySum / stats.count),
+      averageAccuracy:
+        stats.questionSum > 0
+          ? Math.round((stats.scoreSum / stats.questionSum) * 100)
+          : 0,
       totalXp: stats.xpSum,
     }))
     .sort((a, b) => b.lessonsCompleted - a.lessonsCompleted);
 }
 
-export function computeBestLearningStreak(records: StudentProgressRecord[]): number {
+export function computeBestLearningStreak(
+  records: StudentProgressRecord[],
+  timeZone: string = "UTC"
+): number {
   if (records.length === 0) return 0;
   const days = Array.from(
     new Set(
       records
-        .map((r) => toUtcDateKey(r.completed_at))
+        .map((r) => toStudentDateKey(r.completed_at, timeZone))
         .filter((d): d is string => Boolean(d))
     )
   ).sort();
@@ -126,9 +132,7 @@ export function computeBestLearningStreak(records: StudentProgressRecord[]): num
   let best = 1;
   let current = 1;
   for (let i = 1; i < days.length; i++) {
-    const prev = Date.parse(`${days[i - 1]}T00:00:00Z`);
-    const next = Date.parse(`${days[i]}T00:00:00Z`);
-    const diffDays = Math.round((next - prev) / 86_400_000);
+    const diffDays = diffDateKeys(days[i - 1], days[i]);
     if (diffDays === 1) {
       current += 1;
       if (current > best) best = current;

@@ -6,6 +6,8 @@ import { CheckCircle2, LogOut, Save, UserCog } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { saveMyStudentProfile, type StudentProfile } from "@/lib/db/students";
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
+import { SUPPORTED_STUDENT_TIMEZONES } from "@/lib/time/studentCalendar";
+import type { CloudSyncStatus } from "@/lib/intelligence/learningEvents";
 
 interface ProfileSettingsPanelProps {
   email: string;
@@ -13,7 +15,12 @@ interface ProfileSettingsPanelProps {
   profile: StudentProfile | null;
   availableClassNumbers: number[];
   dailyGoalTopics: number;
+  dailyRevisionCap?: number;
+  timeZone?: string;
+  cloudSyncStatus?: CloudSyncStatus;
   onUpdateDailyGoal: (n: number) => void;
+  onUpdateRevisionCap?: (n: number) => void;
+  onUpdateTimeZone?: (tz: string) => void;
   onProfileSaved: (updated: StudentProfile) => void;
 }
 
@@ -23,7 +30,12 @@ export function ProfileSettingsPanel({
   profile,
   availableClassNumbers,
   dailyGoalTopics,
+  dailyRevisionCap = 4,
+  timeZone = "Asia/Kolkata",
+  cloudSyncStatus = "local_only",
   onUpdateDailyGoal,
+  onUpdateRevisionCap,
+  onUpdateTimeZone,
   onProfileSaved,
 }: ProfileSettingsPanelProps) {
   const router = useRouter();
@@ -53,6 +65,8 @@ export function ProfileSettingsPanel({
       board: board.trim() || "CBSE",
       class_number: classNumber,
       teaching_language: teachingLanguage,
+      timezone: timeZone,
+      daily_revision_cap: dailyRevisionCap,
     });
     setSaving(false);
 
@@ -72,6 +86,8 @@ export function ProfileSettingsPanel({
       board: board.trim() || "CBSE",
       class_number: classNumber,
       teaching_language: teachingLanguage,
+      timezone: timeZone,
+      daily_revision_cap: dailyRevisionCap,
     });
     setStatusMessage({
       type: "success",
@@ -234,6 +250,55 @@ export function ProfileSettingsPanel({
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 space-y-3">
+          <h3 className="text-sm font-bold text-white">Daily Revision Capacity</h3>
+          <p className="text-xs text-slate-400">
+            Cap how many due spaced reviews appear in Today&apos;s Revision Queue so catch-up stays calm.
+          </p>
+          <div className="flex gap-2">
+            {[2, 3, 4, 6, 8].map((cap) => (
+              <button
+                key={cap}
+                type="button"
+                onClick={() => onUpdateRevisionCap?.(cap)}
+                className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
+                  dailyRevisionCap === cap
+                    ? "bg-cyan-500 text-slate-950"
+                    : "border border-slate-800 bg-slate-950 text-slate-300 hover:border-cyan-500/40"
+                }`}
+              >
+                {cap}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 space-y-3">
+          <h3 className="text-sm font-bold text-white">Study Calendar Timezone</h3>
+          <p className="text-xs text-slate-400">
+            Streaks, daily goals, and spaced revision dates follow your local calendar day.
+          </p>
+          <select
+            value={timeZone}
+            onChange={(e) => onUpdateTimeZone?.(e.target.value)}
+            className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+          >
+            {SUPPORTED_STUDENT_TIMEZONES.map((tz) => (
+              <option key={tz.value} value={tz.value}>
+                {tz.label}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-slate-400">
+            Sync status:{" "}
+            <span className="font-semibold text-cyan-200">
+              {cloudSyncStatus === "synced"
+                ? "Cloud synced across devices"
+                : "Local device mode (auto-syncs when cloud tables are active)"}
+            </span>
+          </p>
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 space-y-3">

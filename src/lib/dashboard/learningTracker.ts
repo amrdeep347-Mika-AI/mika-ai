@@ -1,8 +1,18 @@
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
 import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
+import {
+  DEFAULT_STUDENT_TIMEZONE,
+  getStudentTodayKey,
+  normalizeStudentTimeZone,
+} from "@/lib/time/studentCalendar";
 import type {
-  QuizConfidenceLevel,
-  TopicReviewLogEntry,
+  StudentLearningEvent,
+  StudentLearningGoalRecord,
+} from "@/lib/intelligence/learningEvents";
+import {
+  computeAdaptiveEaseMultiplier,
+  type QuizConfidenceLevel,
+  type TopicReviewLogEntry,
 } from "./spacedRepetition";
 
 export interface StrategyFeedbackStats {
@@ -59,7 +69,13 @@ export interface StudentDeviceLearningState {
   lastSession: ActiveLessonCheckpoint | null;
   inProgressByTopic: Record<string, ActiveLessonCheckpoint>;
   totalStudySeconds: number;
+  studySecondsByDay?: Record<string, number>;
+  studySecondsBySubject?: Record<string, number>;
   dailyGoalTopics: number;
+  dailyRevisionCap?: number;
+  timeZone?: string;
+  localGoals?: StudentLearningGoalRecord[];
+  pendingSyncEvents?: StudentLearningEvent[];
   dismissedNotificationIds: string[];
   mistakeBank: SavedMistakeItem[];
   reviewLogs: Record<string, TopicReviewLogEntry>;
@@ -76,17 +92,25 @@ const DEFAULT_CALIBRATION: ConfidenceCalibrationSummary = {
   somewhatWrong: 0,
 };
 
-const DEFAULT_STATE: StudentDeviceLearningState = {
-  lastSession: null,
-  inProgressByTopic: {},
-  totalStudySeconds: 0,
-  dailyGoalTopics: 1,
-  dismissedNotificationIds: [],
-  mistakeBank: [],
-  reviewLogs: {},
-  strategyStats: {},
-  confidenceCalibration: { ...DEFAULT_CALIBRATION },
-};
+function createDefaultDeviceLearningState(): StudentDeviceLearningState {
+  return {
+    lastSession: null,
+    inProgressByTopic: {},
+    totalStudySeconds: 0,
+    studySecondsByDay: {},
+    studySecondsBySubject: {},
+    dailyGoalTopics: 1,
+    dailyRevisionCap: 4,
+    timeZone: DEFAULT_STUDENT_TIMEZONE,
+    localGoals: [],
+    pendingSyncEvents: [],
+    dismissedNotificationIds: [],
+    mistakeBank: [],
+    reviewLogs: {},
+    strategyStats: {},
+    confidenceCalibration: { ...DEFAULT_CALIBRATION },
+  };
+}
 
 function storageKey(userId: string): string {
   const safeId = (userId || "guest").replace(/[^a-zA-Z0-9_-]/g, "");
@@ -103,10 +127,10 @@ export function buildTopicCheckpointKey(params: {
 }
 
 export function readDeviceLearningState(userId: string): StudentDeviceLearningState {
-  if (typeof window === "undefined") return { ...DEFAULT_STATE };
+  if (typeof window === "undefined") return createDefaultDeviceLearningState();
   try {
     const raw = window.localStorage.getItem(storageKey(userId));
-    if (!raw) return { ...DEFAULT_STATE };
+    if (!raw) return createDefaultDeviceLearningState();
     const parsed = JSON.parse(raw) as Partial<StudentDeviceLearningState>;
     return {
       lastSession: parsed.lastSession ?? null,
@@ -115,12 +139,35 @@ export function readDeviceLearningState(userId: string): StudentDeviceLearningSt
         typeof parsed.totalStudySeconds === "number" && Number.isFinite(parsed.totalStudySeconds)
           ? Math.max(0, Math.round(parsed.totalStudySeconds))
           : 0,
+      studySecondsByDay:
+        parsed.studySecondsByDay && typeof parsed.studySecondsByDay === "object"
+          ? (parsed.studySecondsByDay as Record<string, number>)
+          : {},
+      studySecondsBySubject:
+        parsed.studySecondsBySubject && typeof parsed.studySecondsBySubject === "object"
+          ? (parsed.studySecondsBySubject as Record<string, number>)
+          : {},
       dailyGoalTopics:
         typeof parsed.dailyGoalTopics === "number" &&
         parsed.dailyGoalTopics >= 1 &&
         parsed.dailyGoalTopics <= 5
           ? Math.round(parsed.dailyGoalTopics)
           : 1,
+      dailyRevisionCap:
+        typeof parsed.dailyRevisionCap === "number" &&
+        parsed.dailyRevisionCap >= 2 &&
+        parsed.dailyRevisionCap <= 8
+          ? Math.round(parsed.dailyRevisionCap)
+          : 4,
+      timeZone: normalizeStudentTimeZone(parsed.timeZone, DEFAULT_STUDENT_TIMEZONE),
+      localGoals: Array.isArray(parsed.localGoals)
+        ? (parsed.localGoals as StudentLearningGoalRecord[]).filter(
+            (g) => Boolean(g && typeof g.id === "string" && typeof g.title === "string")
+          )
+        : [],
+      pendingSyncEvents: Array.isArray(parsed.pendingSyncEvents)
+        ? (parsed.pendingSyncEvents as StudentLearningEvent[]).slice(-100)
+        : [],
       dismissedNotificationIds: Array.isArray(parsed.dismissedNotificationIds)
         ? parsed.dismissedNotificationIds.filter((id): id is string => typeof id === "string")
         : [],
@@ -149,7 +196,7 @@ export function readDeviceLearningState(userId: string): StudentDeviceLearningSt
           : { ...DEFAULT_CALIBRATION },
     };
   } catch {
-    return { ...DEFAULT_STATE };
+    return createDefaultDeviceLearningState();
   }
 }
 
@@ -198,10 +245,88 @@ export function clearTopicCheckpoint(
   writeDeviceLearningState(userId, state);
 }
 
-export function addRecordedStudySeconds(userId: string, deltaSeconds: number): void {
+export function addRecordedStudySeconds(
+  userId: string,
+  deltaSeconds: number,
+  context?: {
+    subjectSlug?: string;
+    dateKey?: string;
+    timeZone?: string;
+  }
+): void {
   if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+  const rounded = Math.round(deltaSeconds);
   const state = readDeviceLearningState(userId);
-  state.totalStudySeconds = Math.max(0, state.totalStudySeconds + Math.round(deltaSeconds));
+  state.totalStudySeconds = Math.max(0, state.totalStudySeconds + rounded);
+
+  const tz = normalizeStudentTimeZone(context?.timeZone ?? state.timeZone);
+  const dayKey = context?.dateKey || getStudentTodayKey(new Date(), tz);
+  const nextByDay = { ...(state.studySecondsByDay ?? {}) };
+  nextByDay[dayKey] = Math.max(0, (nextByDay[dayKey] ?? 0) + rounded);
+  // Keep last 90 active study days bounded in localStorage
+  const dayEntries = Object.entries(nextByDay)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-90);
+  state.studySecondsByDay = Object.fromEntries(dayEntries);
+
+  const subjKey = (context?.subjectSlug ?? "").trim().toLowerCase();
+  if (subjKey) {
+    const nextBySubj = { ...(state.studySecondsBySubject ?? {}) };
+    nextBySubj[subjKey] = Math.max(0, (nextBySubj[subjKey] ?? 0) + rounded);
+    state.studySecondsBySubject = nextBySubj;
+  }
+
+  writeDeviceLearningState(userId, state);
+}
+
+export function saveDailyRevisionCap(userId: string, cap: number): void {
+  const safe = Math.max(2, Math.min(8, Math.round(cap)));
+  const state = readDeviceLearningState(userId);
+  state.dailyRevisionCap = safe;
+  writeDeviceLearningState(userId, state);
+}
+
+export function saveStudentTimeZonePreference(userId: string, timeZone: string): void {
+  const state = readDeviceLearningState(userId);
+  state.timeZone = normalizeStudentTimeZone(timeZone, DEFAULT_STUDENT_TIMEZONE);
+  writeDeviceLearningState(userId, state);
+}
+
+export function saveLocalLearningGoals(
+  userId: string,
+  goals: StudentLearningGoalRecord[]
+): void {
+  const state = readDeviceLearningState(userId);
+  state.localGoals = goals.slice(0, 20);
+  writeDeviceLearningState(userId, state);
+}
+
+export function enqueuePendingSyncEvent(
+  userId: string,
+  event: StudentLearningEvent
+): void {
+  const state = readDeviceLearningState(userId);
+  const prev = state.pendingSyncEvents ?? [];
+  if (
+    event.client_event_id &&
+    prev.some((item) => item.client_event_id === event.client_event_id)
+  ) {
+    return;
+  }
+  state.pendingSyncEvents = [...prev, event].slice(-100);
+  writeDeviceLearningState(userId, state);
+}
+
+export function removeSyncedPendingEvents(
+  userId: string,
+  syncedClientIds: string[]
+): void {
+  if (syncedClientIds.length === 0) return;
+  const idSet = new Set(syncedClientIds);
+  const state = readDeviceLearningState(userId);
+  state.pendingSyncEvents = (state.pendingSyncEvents ?? []).filter(
+    (ev) => !ev.client_event_id || !idSet.has(ev.client_event_id)
+  );
   writeDeviceLearningState(userId, state);
 }
 
@@ -380,6 +505,12 @@ export function recordTopicSpacedReview(
     },
   ].slice(-20);
 
+  const nextEase = computeAdaptiveEaseMultiplier(
+    prev?.easeMultiplier,
+    safeAccuracy,
+    unresolvedHighConfidenceMiss
+  );
+
   state.reviewLogs[canonicalKey] = {
     topicKey: canonicalKey,
     reviewCount: passed ? (prev?.reviewCount ?? 0) + 1 : 0,
@@ -387,6 +518,7 @@ export function recordTopicSpacedReview(
     lastAccuracyPct: safeAccuracy,
     hadHighConfidenceMiss: unresolvedHighConfidenceMiss,
     unresolvedHighConfidenceMiss,
+    easeMultiplier: nextEase,
     attemptHistory: nextHistory,
   };
   writeDeviceLearningState(userId, state);

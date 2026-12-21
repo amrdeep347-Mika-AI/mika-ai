@@ -3,63 +3,72 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Award,
-  BarChart3,
   BookOpen,
-  ClipboardCheck,
+  Brain,
   Compass,
-  GraduationCap,
   LayoutDashboard,
-  Play,
   Settings,
   Sparkles,
+  Target,
 } from "lucide-react";
-import {
-  computeAchievements,
-  computeBestLearningStreak,
-  computeLearningStreak,
-} from "@/lib/db/progress";
-import { getLevel } from "@/lib/level";
+import { computeAchievements } from "@/lib/db/progress";
 import type { DashboardServerPayload } from "@/lib/dashboard/serverData";
 import {
   dismissDashboardNotification,
+  enqueuePendingSyncEvent,
   readDeviceLearningState,
   resolveSavedMistake,
   saveDailyGoalTopics,
+  saveDailyRevisionCap,
+  saveLocalLearningGoals,
+  saveStudentTimeZonePreference,
   type StudentDeviceLearningState,
 } from "@/lib/dashboard/learningTracker";
-import { buildSpacedRevisionQueue } from "@/lib/dashboard/spacedRepetition";
 import {
   buildDashboardNotifications,
   buildMikaRecommendations,
   buildMonthlyActivity,
   buildRecentActivityTimeline,
   buildSubjectAnalytics,
-  buildWeeklyActivity,
   resolveContinueLearningTarget,
 } from "@/lib/dashboard/analytics";
-import type { StudentProfile } from "@/lib/db/students";
-import { buildStudentKnowledgeProfile } from "@/lib/intelligence/knowledgeProfile";
-import { buildNextBestLearningActivities } from "@/lib/intelligence/nextBestActivity";
+import {
+  saveStudentLearningPreferences,
+  type StudentProfile,
+} from "@/lib/db/students";
+import { buildUnifiedLearningProfile } from "@/lib/intelligence/unifiedProfile";
+import { buildSmartRevisionPlan } from "@/lib/intelligence/revisionPlanner";
+import { buildPersonalisedLearningPath } from "@/lib/intelligence/learningPath";
+import { evaluateLearningGoals } from "@/lib/intelligence/goalsEngine";
+import {
+  buildCoachFactSheet,
+  buildDeterministicStudyBlocksAndWeek,
+} from "@/lib/coach/deterministicCoach";
+import {
+  flushPendingLearningEvents,
+  syncLearningEventToCloud,
+} from "@/lib/dashboard/cloudSyncClient";
+import type {
+  CloudSyncStatus,
+  LearningGoalType,
+  StudentLearningEvent,
+  StudentLearningGoalRecord,
+} from "@/lib/intelligence/learningEvents";
+import { DEFAULT_STUDENT_TIMEZONE } from "@/lib/time/studentCalendar";
 import { WelcomeCommandHero } from "./WelcomeCommandHero";
-import { ContinueAndRecommendations } from "./ContinueAndRecommendations";
+import { TodayCommandHub } from "./TodayCommandHub";
 import { KnowledgeIntelligenceCard } from "./KnowledgeIntelligenceCard";
-import { LearningAnalyticsSection } from "./LearningAnalyticsSection";
 import { SubjectPerformanceGrid } from "./SubjectPerformanceGrid";
 import { CurriculumExplorerSection } from "./CurriculumExplorerSection";
-import { PracticeAndTestsSection } from "./PracticeAndTestsSection";
-import { AchievementsSection } from "./AchievementsSection";
-import { RecentActivityFeed } from "./RecentActivityFeed";
+import { SmartRevisionPlannerSection } from "./SmartRevisionPlannerSection";
+import { GoalsAndProgressSection } from "./GoalsAndProgressSection";
 import { ProfileSettingsPanel } from "./ProfileSettingsPanel";
 
 export type DashboardSectionId =
-  | "overview"
-  | "learning"
-  | "curriculum"
-  | "subjects"
-  | "practice"
-  | "achievements"
-  | "analytics"
+  | "today"
+  | "syllabus"
+  | "revision"
+  | "goals"
   | "profile";
 
 const NAV_ITEMS: Array<{
@@ -67,13 +76,10 @@ const NAV_ITEMS: Array<{
   label: string;
   icon: typeof LayoutDashboard;
 }> = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "learning", label: "My Learning", icon: Play },
-  { id: "curriculum", label: "My Curriculum", icon: BookOpen },
-  { id: "subjects", label: "Subjects", icon: GraduationCap },
-  { id: "practice", label: "Practice & Tests", icon: ClipboardCheck },
-  { id: "achievements", label: "Achievements", icon: Award },
-  { id: "analytics", label: "Learning Analytics", icon: BarChart3 },
+  { id: "today", label: "Today", icon: LayoutDashboard },
+  { id: "syllabus", label: "Path & Syllabus", icon: BookOpen },
+  { id: "revision", label: "Revision Planner", icon: Brain },
+  { id: "goals", label: "Goals & Progress", icon: Target },
   { id: "profile", label: "Profile & Settings", icon: Settings },
 ];
 
@@ -81,7 +87,13 @@ const EMPTY_DEVICE_STATE: StudentDeviceLearningState = {
   lastSession: null,
   inProgressByTopic: {},
   totalStudySeconds: 0,
+  studySecondsByDay: {},
+  studySecondsBySubject: {},
   dailyGoalTopics: 1,
+  dailyRevisionCap: 4,
+  timeZone: DEFAULT_STUDENT_TIMEZONE,
+  localGoals: [],
+  pendingSyncEvents: [],
   dismissedNotificationIds: [],
   mistakeBank: [],
   reviewLogs: {},
@@ -100,27 +112,82 @@ interface DashboardCommandCenterProps {
   initialData: DashboardServerPayload;
 }
 
-export function DashboardCommandCenter({ initialData }: DashboardCommandCenterProps) {
+export function DashboardCommandCenter({
+  initialData,
+}: DashboardCommandCenterProps) {
   const [activeSection, setActiveSection] =
-    useState<DashboardSectionId>("overview");
+    useState<DashboardSectionId>("today");
   const [profile, setProfile] = useState<StudentProfile | null>(
     initialData.profile
   );
   const [deviceState, setDeviceState] =
     useState<StudentDeviceLearningState>(EMPTY_DEVICE_STATE);
+  const [cloudEvents] = useState<StudentLearningEvent[]>(
+    initialData.learningEvents ?? []
+  );
+  const [cloudGoals, setCloudGoals] = useState<StudentLearningGoalRecord[]>(
+    initialData.learningGoals ?? []
+  );
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>(
+    initialData.cloudSyncStatus ?? "local_only"
+  );
   const [showNotifications, setShowNotifications] = useState(false);
+  const [hasHydratedDeviceState, setHasHydratedDeviceState] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDeviceState(readDeviceLearningState(initialData.user.id));
+      setHasHydratedDeviceState(true);
     }, 0);
+
+    // Gate cloud sync flush strictly behind active migrated cloud tables so
+    // pre-migration local_only sessions never fire premature POST requests
+    // and pending local events stay preserved until migration is applied.
+    if (initialData.cloudSyncStatus === "synced") {
+      void flushPendingLearningEvents(initialData.user.id).then((res) => {
+        if (res.syncedCount > 0) {
+          setCloudSyncStatus("synced");
+          setDeviceState(readDeviceLearningState(initialData.user.id));
+        }
+      });
+    }
+
     return () => window.clearTimeout(timer);
-  }, [initialData.user.id]);
+  }, [initialData.user.id, initialData.cloudSyncStatus]);
+
+  // Stable reference timestamp anchored to SSR render instant so server HTML
+  // and initial client hydration always agree byte-for-byte across timezones.
+  const referenceDate = useMemo(
+    () =>
+      initialData.serverRenderedAtIso
+        ? new Date(initialData.serverRenderedAtIso)
+        : new Date("2026-12-21T06:00:00Z"),
+    [initialData.serverRenderedAtIso]
+  );
 
   const enrolledClassNumber =
     profile?.class_number ?? initialData.enrolledClassNumber;
-  const boardLabel = (profile?.board || initialData.boardSlug || "CBSE").toUpperCase();
-  const boardSlug = (profile?.board || initialData.boardSlug || "cbse").toLowerCase();
+  const boardLabel = (
+    profile?.board ||
+    initialData.boardSlug ||
+    "CBSE"
+  ).toUpperCase();
+  const boardSlug = (
+    profile?.board ||
+    initialData.boardSlug ||
+    "cbse"
+  ).toLowerCase();
+  const activeTimeZone =
+    (hasHydratedDeviceState ? deviceState.timeZone : undefined) ||
+    profile?.timezone ||
+    initialData.studentTimeZone ||
+    DEFAULT_STUDENT_TIMEZONE;
+  const activeRevisionCap =
+    (hasHydratedDeviceState ? deviceState.dailyRevisionCap : undefined) ||
+    profile?.daily_revision_cap ||
+    initialData.dailyRevisionCap ||
+    4;
+  const teachingLanguage = profile?.teaching_language ?? "English";
 
   const displayName = useMemo(() => {
     const first = profile?.first_name?.trim() ?? "";
@@ -130,6 +197,14 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
     if (initialData.user.fullName?.trim()) return initialData.user.fullName.trim();
     return initialData.user.email.split("@")[0] || "Student";
   }, [profile, initialData.user]);
+
+  const firstName = useMemo(() => {
+    return (
+      profile?.first_name?.trim() ||
+      displayName.split(/\s+/)[0] ||
+      "Student"
+    );
+  }, [profile, displayName]);
 
   const initials = useMemo(() => {
     const parts = displayName.split(/\s+/).filter(Boolean);
@@ -141,22 +216,12 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
 
   const progress = initialData.progress;
 
-  const totalXp = useMemo(
-    () => progress.reduce((sum, r) => sum + Number(r.xp || 0), 0),
-    [progress]
-  );
-  const totalCoins = useMemo(
-    () => progress.reduce((sum, r) => sum + Number(r.coins || 0), 0),
-    [progress]
-  );
-
-  const streakDays = useMemo(() => computeLearningStreak(progress), [progress]);
-  const bestStreakDays = useMemo(
-    () => computeBestLearningStreak(progress),
-    [progress]
-  );
-
-  const levelInfo = useMemo(() => getLevel(totalXp), [totalXp]);
+  const mergedGoals = useMemo(() => {
+    const map = new Map<string, StudentLearningGoalRecord>();
+    for (const g of deviceState.localGoals ?? []) map.set(g.id, g);
+    for (const g of cloudGoals) map.set(g.id, g);
+    return Array.from(map.values());
+  }, [deviceState.localGoals, cloudGoals]);
 
   const {
     subjectsPerformance,
@@ -181,29 +246,54 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
     ]
   );
 
-  const achievements = useMemo(
+  // Authoritative Wave 4 Unified Learning Profile (wraps Wave 2 Knowledge Profile + Progress Intelligence)
+  const unifiedProfile = useMemo(
     () =>
-      computeAchievements(progress, streakDays, {
-        bestStreakDays,
-        completedChaptersCount,
+      buildUnifiedLearningProfile({
+        studentId: initialData.user.id,
+        firstName,
+        boardSlug,
+        classNumber: enrolledClassNumber,
+        academicSession: initialData.academicSession,
+        teachingLanguage,
+        timeZone: activeTimeZone,
+        dailyRevisionCap: activeRevisionCap,
+        subjects: initialData.subjects,
+        progress,
+        deviceState,
+        learningEvents: cloudEvents,
+        referenceDate,
       }),
-    [progress, streakDays, bestStreakDays, completedChaptersCount]
+    [
+      initialData.user.id,
+      firstName,
+      boardSlug,
+      enrolledClassNumber,
+      initialData.academicSession,
+      teachingLanguage,
+      activeTimeZone,
+      activeRevisionCap,
+      initialData.subjects,
+      progress,
+      deviceState,
+      cloudEvents,
+      referenceDate,
+    ]
   );
 
-  const weeklyActivity = useMemo(() => buildWeeklyActivity(progress), [progress]);
-  const monthlyActivity = useMemo(
-    () => buildMonthlyActivity(progress),
-    [progress]
-  );
-
-  const spacedRevisionQueue = useMemo(
+  const revisionPlan = useMemo(
     () =>
-      buildSpacedRevisionQueue({
+      buildSmartRevisionPlan({
         progress,
         subjects: initialData.subjects,
         classNumber: enrolledClassNumber,
         boardSlug,
         reviewLogs: deviceState.reviewLogs,
+        learningEvents: cloudEvents,
+        activeGoals: mergedGoals,
+        dailyCap: activeRevisionCap,
+        timeZone: activeTimeZone,
+        referenceDate,
       }),
     [
       progress,
@@ -211,12 +301,12 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
       enrolledClassNumber,
       boardSlug,
       deviceState.reviewLogs,
+      cloudEvents,
+      mergedGoals,
+      activeRevisionCap,
+      activeTimeZone,
+      referenceDate,
     ]
-  );
-
-  const dueRevisionCount = useMemo(
-    () => spacedRevisionQueue.filter((item) => item.reviewState.status === "due").length,
-    [spacedRevisionQueue]
   );
 
   const continueTarget = useMemo(
@@ -237,29 +327,86 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
     ]
   );
 
-  const knowledgeProfile = useMemo(
+  const learningPath = useMemo(
     () =>
-      buildStudentKnowledgeProfile({
-        classNumber: enrolledClassNumber,
-        boardSlug,
+      buildPersonalisedLearningPath({
+        profile: unifiedProfile,
+        revisionPlan,
         subjects: initialData.subjects,
-        progress,
-        deviceState,
-      }),
-    [enrolledClassNumber, boardSlug, initialData.subjects, progress, deviceState]
-  );
-
-  const nextBestActivities = useMemo(
-    () =>
-      buildNextBestLearningActivities({
-        profile: knowledgeProfile,
         subjectsPerformance,
         continueTarget,
+        activeGoals: mergedGoals,
       }),
-    [knowledgeProfile, subjectsPerformance, continueTarget]
+    [
+      unifiedProfile,
+      revisionPlan,
+      initialData.subjects,
+      subjectsPerformance,
+      continueTarget,
+      mergedGoals,
+    ]
   );
 
-  const recommendations = useMemo(
+  const goalsOverview = useMemo(
+    () =>
+      evaluateLearningGoals({
+        profile: unifiedProfile,
+        progress,
+        learningEvents: cloudEvents,
+        savedGoals: mergedGoals,
+        dailyGoalTopics: deviceState.dailyGoalTopics,
+        referenceDate,
+      }),
+    [
+      unifiedProfile,
+      progress,
+      cloudEvents,
+      mergedGoals,
+      deviceState.dailyGoalTopics,
+      referenceDate,
+    ]
+  );
+
+  const coachFactSheet = useMemo(
+    () =>
+      buildCoachFactSheet({
+        profile: unifiedProfile,
+        revisionPlan,
+        learningPath,
+        goalsOverview,
+        referenceDate,
+      }),
+    [unifiedProfile, revisionPlan, learningPath, goalsOverview, referenceDate]
+  );
+
+  const { todayBlocks, weeklyPlan } = useMemo(
+    () =>
+      buildDeterministicStudyBlocksAndWeek({
+        factSheet: coachFactSheet,
+        revisionPlan,
+        learningPath,
+      }),
+    [coachFactSheet, revisionPlan, learningPath]
+  );
+
+  const monthlyActivity = useMemo(
+    () => buildMonthlyActivity(progress, referenceDate, activeTimeZone),
+    [progress, referenceDate, activeTimeZone]
+  );
+
+  const streakDays = unifiedProfile.intelligence.consistency.currentStreakDays;
+  const bestStreakDays = unifiedProfile.intelligence.consistency.bestStreakDays;
+
+  const achievements = useMemo(
+    () =>
+      computeAchievements(progress, streakDays, {
+        bestStreakDays,
+        completedChaptersCount,
+      }),
+    [progress, streakDays, bestStreakDays, completedChaptersCount]
+  );
+
+  const legacyRecommendations = useMemo(
     () =>
       buildMikaRecommendations({
         classNumber: enrolledClassNumber,
@@ -277,33 +424,25 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
     ]
   );
 
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const dailyCompletedCount = useMemo(
-    () =>
-      progress.filter((r) => (r.completed_at ?? "").slice(0, 10) === todayKey)
-        .length,
-    [progress, todayKey]
-  );
-
   const notifications = useMemo(
     () =>
       buildDashboardNotifications({
         progress,
         achievements,
-        recommendations,
+        recommendations: legacyRecommendations,
         academicSession: initialData.academicSession,
         classNumber: enrolledClassNumber,
-        dailyCompletedCount,
-        dailyGoalTopics: deviceState.dailyGoalTopics,
+        dailyCompletedCount: goalsOverview.dailyGoal.currentValue,
+        dailyGoalTopics: goalsOverview.dailyGoal.targetValue,
       }).filter((n) => !deviceState.dismissedNotificationIds.includes(n.id)),
     [
       progress,
       achievements,
-      recommendations,
+      legacyRecommendations,
       initialData.academicSession,
       enrolledClassNumber,
-      dailyCompletedCount,
-      deviceState.dailyGoalTopics,
+      goalsOverview.dailyGoal.currentValue,
+      goalsOverview.dailyGoal.targetValue,
       deviceState.dismissedNotificationIds,
     ]
   );
@@ -317,32 +456,6 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
         boardSlug,
       }),
     [progress, achievements, deviceState, boardSlug]
-  );
-
-  const quizRows = useMemo(
-    () => progress.filter((r) => r.total_questions > 0),
-    [progress]
-  );
-
-  const bestQuizPct = useMemo(() => {
-    if (quizRows.length === 0) return null;
-    return Math.max(
-      ...quizRows.map((r) =>
-        Math.round((Number(r.score || 0) / Number(r.total_questions)) * 100)
-      )
-    );
-  }, [quizRows]);
-
-  const uniqueTopicsStudied = useMemo(() => {
-    const keys = new Set(
-      progress.map((r) => (r.topic_id || r.lesson_title || r.id).toLowerCase())
-    );
-    return keys.size;
-  }, [progress]);
-
-  const inProgressTopicsCount = useMemo(
-    () => Object.keys(deviceState.inProgressByTopic).length,
-    [deviceState.inProgressByTopic]
   );
 
   const overallProgressPct =
@@ -360,8 +473,112 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
     setDeviceState(readDeviceLearningState(initialData.user.id));
   }
 
+  function handleUpdateRevisionCap(cap: number) {
+    saveDailyRevisionCap(initialData.user.id, cap);
+    setDeviceState(readDeviceLearningState(initialData.user.id));
+    setProfile((prev) => (prev ? { ...prev, daily_revision_cap: cap } : prev));
+    if (cloudSyncStatus === "synced") {
+      void saveStudentLearningPreferences({ daily_revision_cap: cap });
+    }
+  }
+
+  function handleUpdateTimeZone(tz: string) {
+    saveStudentTimeZonePreference(initialData.user.id, tz);
+    setDeviceState(readDeviceLearningState(initialData.user.id));
+    setProfile((prev) => (prev ? { ...prev, timezone: tz } : prev));
+    if (cloudSyncStatus === "synced") {
+      void saveStudentLearningPreferences({ timezone: tz });
+    }
+  }
+
   function handleResolveMistake(mistakeId: string) {
+    const target = deviceState.mistakeBank.find((m) => m.id === mistakeId);
     resolveSavedMistake(initialData.user.id, mistakeId);
+    setDeviceState(readDeviceLearningState(initialData.user.id));
+    if (target) {
+      const resolvedEvent = {
+        concept_key: `${target.classNumber}:${target.subjectSlug.toLowerCase()}:${target.chapterSlug.toLowerCase()}:${target.topicSlug.toLowerCase()}`,
+        class_number: target.classNumber,
+        subject_slug: target.subjectSlug,
+        chapter_slug: target.chapterSlug,
+        topic_slug: target.topicSlug,
+        event_type: "mistake_resolved" as const,
+        occurred_at: new Date().toISOString(),
+      };
+      if (cloudSyncStatus === "synced") {
+        void syncLearningEventToCloud(initialData.user.id, resolvedEvent);
+      } else {
+        enqueuePendingSyncEvent(initialData.user.id, {
+          ...resolvedEvent,
+          client_event_id: `mistake_resolved-${target.id}`,
+        });
+        setDeviceState(readDeviceLearningState(initialData.user.id));
+      }
+    }
+  }
+
+  async function handleCreateGoal(payload: {
+    goal_type: LearningGoalType;
+    title: string;
+    target_value: number;
+    class_number?: number | null;
+    subject_slug?: string | null;
+    chapter_slug?: string | null;
+    milestone_rule_key?: string | null;
+    target_date?: string | null;
+  }) {
+    const localFallbackGoal: StudentLearningGoalRecord = {
+      id: `local-goal-${Date.now()}`,
+      goal_type: payload.goal_type,
+      title: payload.title,
+      target_value: payload.target_value,
+      class_number: payload.class_number ?? enrolledClassNumber,
+      subject_slug: payload.subject_slug ?? null,
+      chapter_slug: payload.chapter_slug ?? null,
+      milestone_rule_key: payload.milestone_rule_key ?? null,
+      target_date: payload.target_date ?? null,
+      status: "active",
+      created_at: new Date().toISOString(),
+    };
+
+    try {
+      const res = await fetch("/api/learning/goals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 201) {
+        const json = (await res.json()) as { goal?: StudentLearningGoalRecord };
+        if (json.goal) {
+          setCloudGoals((prev) => [json.goal!, ...prev]);
+          setCloudSyncStatus("synced");
+          return;
+        }
+      }
+    } catch {
+      // Fallback seamlessly to local goal storage
+    }
+
+    const updatedLocal = [localFallbackGoal, ...(deviceState.localGoals ?? [])];
+    saveLocalLearningGoals(initialData.user.id, updatedLocal);
+    setDeviceState(readDeviceLearningState(initialData.user.id));
+  }
+
+  async function handleDeleteGoal(goal: StudentLearningGoalRecord) {
+    if (!goal.id.startsWith("local-goal-")) {
+      try {
+        await fetch(`/api/learning/goals?id=${encodeURIComponent(goal.id)}`, {
+          method: "DELETE",
+        });
+      } catch {
+        // continue removing optimistically
+      }
+      setCloudGoals((prev) => prev.filter((g) => g.id !== goal.id));
+    }
+    const nextLocal = (deviceState.localGoals ?? []).filter(
+      (g) => g.id !== goal.id
+    );
+    saveLocalLearningGoals(initialData.user.id, nextLocal);
     setDeviceState(readDeviceLearningState(initialData.user.id));
   }
 
@@ -380,7 +597,7 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
               </span>
               <span className="hidden text-xs text-slate-400 sm:inline">
                 {" "}
-                • Learning Command Center
+                • Student Success Companion
               </span>
             </div>
           </Link>
@@ -407,30 +624,41 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
-        {/* Desktop Sidebar Navigation */}
+        {/* Desktop 5-Hub Sidebar Navigation */}
         <aside className="hidden w-60 shrink-0 lg:block">
           <div className="sticky top-20 space-y-1.5 rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
             <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Command Menu
+              Learning Companion
             </div>
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeSection === item.id;
+              const badgeCount =
+                item.id === "revision" && revisionPlan.dailyQueue.length > 0
+                  ? revisionPlan.dailyQueue.length
+                  : null;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setActiveSection(item.id)}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
                     active
                       ? "border border-cyan-400/30 bg-cyan-500/15 text-cyan-200 shadow-sm"
                       : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 ${active ? "text-cyan-300" : "text-slate-400"}`}
-                  />
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Icon
+                      className={`h-4 w-4 ${active ? "text-cyan-300" : "text-slate-400"}`}
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {badgeCount !== null && (
+                    <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                      {badgeCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -447,7 +675,7 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
           </div>
         </aside>
 
-        {/* Mobile / Tablet Section Navigation */}
+        {/* Mobile / Tablet 5-Hub Navigation */}
         <nav
           aria-label="Dashboard sections"
           className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
@@ -473,7 +701,7 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
           })}
         </nav>
 
-        {/* Main Command Content */}
+        {/* Main Workspace */}
         <main className="min-w-0 flex-1 space-y-6">
           <WelcomeCommandHero
             displayName={displayName}
@@ -482,14 +710,16 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
             classNumber={enrolledClassNumber}
             academicSession={initialData.academicSession}
             streakDays={streakDays}
-            totalStudySeconds={deviceState.totalStudySeconds}
+            totalStudySeconds={unifiedProfile.intelligence.studyTime.totalSeconds}
             overallProgressPct={overallProgressPct}
             completedTopicsCount={completedTopicsCount}
             totalTopicsCount={totalTopicsCount}
-            dailyCompletedCount={dailyCompletedCount}
-            dailyGoalTopics={deviceState.dailyGoalTopics}
-            levelTitle={levelInfo.title}
-            levelNumber={levelInfo.level}
+            masteredTopicsCount={unifiedProfile.knowledge.countsByState.mastered}
+            dailyCompletedCount={goalsOverview.dailyGoal.currentValue}
+            dailyGoalTopics={goalsOverview.dailyGoal.targetValue}
+            timeZone={activeTimeZone}
+            referenceDateIso={initialData.serverRenderedAtIso}
+            cloudSyncStatus={cloudSyncStatus}
             continueTarget={continueTarget}
             notifications={notifications}
             onDismissNotification={handleDismissNotification}
@@ -498,159 +728,66 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
             onSelectSection={(sec) => setActiveSection(sec)}
           />
 
-          {activeSection === "overview" && (
-            <>
-              {(dueRevisionCount > 0 || deviceState.mistakeBank.length > 0) && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-slate-900/90 to-cyan-500/10 px-5 py-3.5">
-                  <div className="text-xs">
-                    <p className="font-bold text-amber-200">
-                      Smart Revision Ready:{" "}
-                      {dueRevisionCount > 0
-                        ? `${dueRevisionCount} topic${dueRevisionCount === 1 ? "" : "s"} due for spaced review`
-                        : ""}
-                      {dueRevisionCount > 0 && deviceState.mistakeBank.length > 0
-                        ? " • "
-                        : ""}
-                      {deviceState.mistakeBank.length > 0
-                        ? `${deviceState.mistakeBank.length} saved mistake${deviceState.mistakeBank.length === 1 ? "" : "s"} to master`
-                        : ""}
-                    </p>
-                    <p className="mt-0.5 text-slate-400">
-                      Quick retrieval practice locks concepts into long-term exam memory.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection("practice")}
-                    className="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300"
-                  >
-                    Open Revision Center →
-                  </button>
-                </div>
-              )}
-              <ContinueAndRecommendations
-                continueTarget={continueTarget}
-                recommendations={recommendations}
-                nextBestActivities={nextBestActivities}
-                onExploreCurriculum={() => setActiveSection("curriculum")}
-                onOpenPracticeCenter={() => setActiveSection("practice")}
-              />
+          {activeSection === "today" && (
+            <TodayCommandHub
+              teachingLanguage={teachingLanguage}
+              profile={unifiedProfile}
+              revisionPlan={revisionPlan}
+              learningPath={learningPath}
+              goalsOverview={goalsOverview}
+              coachFactSheet={coachFactSheet}
+              todayBlocks={todayBlocks}
+              weeklyPlan={weeklyPlan}
+              recentTimeline={recentTimeline}
+              onNavigateHub={(hub) => setActiveSection(hub)}
+            />
+          )}
+
+          {activeSection === "syllabus" && (
+            <div className="space-y-6">
               <KnowledgeIntelligenceCard
-                profile={knowledgeProfile}
-                onOpenPractice={() => setActiveSection("practice")}
+                profile={unifiedProfile.knowledge}
+                onOpenPractice={() => setActiveSection("revision")}
               />
-              <LearningAnalyticsSection
-                totalLessonsCompleted={progress.length}
-                uniqueTopicsStudied={uniqueTopicsStudied}
-                inProgressTopicsCount={inProgressTopicsCount}
-                totalQuizAttempts={quizRows.length}
-                averageQuizAccuracy={knowledgeProfile.overallAssessmentAccuracy}
-                streakDays={streakDays}
-                bestStreakDays={bestStreakDays}
-                totalStudySeconds={deviceState.totalStudySeconds}
-                totalXp={totalXp}
-                totalCoins={totalCoins}
-                levelNumber={levelInfo.level}
-                levelTitle={levelInfo.title}
-                nextLevelXp={levelInfo.nextLevelXP}
-                weeklyActivity={weeklyActivity}
-                monthlyWeeklyBuckets={monthlyActivity.weeklyBuckets}
+              <CurriculumExplorerSection
+                boardSlug={boardSlug}
+                initialClassNumber={enrolledClassNumber}
+                initialSubjects={initialData.subjects}
+                availableClassNumbers={initialData.availableClassNumbers}
+                progress={progress}
+                inProgressByTopic={deviceState.inProgressByTopic}
+                reviewLogs={deviceState.reviewLogs}
+                mistakeBank={deviceState.mistakeBank}
               />
               <SubjectPerformanceGrid
                 classNumber={enrolledClassNumber}
                 subjects={subjectsPerformance}
-                onOpenCurriculum={() => setActiveSection("curriculum")}
+                onOpenCurriculum={() => setActiveSection("syllabus")}
               />
-              <RecentActivityFeed items={recentTimeline} maxItems={6} />
-            </>
-          )}
-
-          {activeSection === "learning" && (
-            <div className="space-y-6">
-              <ContinueAndRecommendations
-                continueTarget={continueTarget}
-                recommendations={recommendations}
-                nextBestActivities={nextBestActivities}
-                onExploreCurriculum={() => setActiveSection("curriculum")}
-                onOpenPracticeCenter={() => setActiveSection("practice")}
-              />
-              <KnowledgeIntelligenceCard
-                profile={knowledgeProfile}
-                onOpenPractice={() => setActiveSection("practice")}
-              />
-              <RecentActivityFeed items={recentTimeline} maxItems={12} />
             </div>
           )}
 
-          {activeSection === "curriculum" && (
-            <CurriculumExplorerSection
-              boardSlug={boardSlug}
-              initialClassNumber={enrolledClassNumber}
-              initialSubjects={initialData.subjects}
-              availableClassNumbers={initialData.availableClassNumbers}
-              progress={progress}
-              inProgressByTopic={deviceState.inProgressByTopic}
-              reviewLogs={deviceState.reviewLogs}
-              mistakeBank={deviceState.mistakeBank}
-            />
-          )}
-
-          {activeSection === "subjects" && (
-            <SubjectPerformanceGrid
-              classNumber={enrolledClassNumber}
-              subjects={subjectsPerformance}
-              onOpenCurriculum={() => setActiveSection("curriculum")}
-            />
-          )}
-
-          {activeSection === "practice" && (
-            <PracticeAndTestsSection
-              boardSlug={boardSlug}
-              classNumber={enrolledClassNumber}
-              subjects={initialData.subjects}
-              subjectPerformance={subjectsPerformance}
-              progress={progress}
-              spacedRevisionQueue={spacedRevisionQueue}
+          {activeSection === "revision" && (
+            <SmartRevisionPlannerSection
+              revisionPlan={revisionPlan}
+              revisionEffectiveness={
+                unifiedProfile.intelligence.revisionEffectiveness
+              }
               mistakeBank={deviceState.mistakeBank}
               onResolveMistake={handleResolveMistake}
             />
           )}
 
-          {activeSection === "achievements" && (
-            <AchievementsSection
-              achievements={achievements}
+          {activeSection === "goals" && (
+            <GoalsAndProgressSection
+              classNumber={enrolledClassNumber}
+              subjects={initialData.subjects}
+              profile={unifiedProfile}
+              goalsOverview={goalsOverview}
               calendarDays={monthlyActivity.calendarDays}
-              streakDays={streakDays}
-              bestStreakDays={bestStreakDays}
-              bestQuizPct={bestQuizPct}
-              totalXp={totalXp}
+              onCreateGoal={handleCreateGoal}
+              onDeleteGoal={handleDeleteGoal}
             />
-          )}
-
-          {activeSection === "analytics" && (
-            <div className="space-y-6">
-              <KnowledgeIntelligenceCard
-                profile={knowledgeProfile}
-                onOpenPractice={() => setActiveSection("practice")}
-              />
-              <LearningAnalyticsSection
-                totalLessonsCompleted={progress.length}
-                uniqueTopicsStudied={uniqueTopicsStudied}
-                inProgressTopicsCount={inProgressTopicsCount}
-                totalQuizAttempts={quizRows.length}
-                averageQuizAccuracy={knowledgeProfile.overallAssessmentAccuracy}
-                streakDays={streakDays}
-                bestStreakDays={bestStreakDays}
-                totalStudySeconds={deviceState.totalStudySeconds}
-                totalXp={totalXp}
-                totalCoins={totalCoins}
-                levelNumber={levelInfo.level}
-                levelTitle={levelInfo.title}
-                nextLevelXp={levelInfo.nextLevelXP}
-                weeklyActivity={weeklyActivity}
-                monthlyWeeklyBuckets={monthlyActivity.weeklyBuckets}
-              />
-            </div>
           )}
 
           {activeSection === "profile" && (
@@ -660,7 +797,12 @@ export function DashboardCommandCenter({ initialData }: DashboardCommandCenterPr
               profile={profile}
               availableClassNumbers={initialData.availableClassNumbers}
               dailyGoalTopics={deviceState.dailyGoalTopics}
+              dailyRevisionCap={activeRevisionCap}
+              timeZone={activeTimeZone}
+              cloudSyncStatus={cloudSyncStatus}
               onUpdateDailyGoal={handleUpdateDailyGoal}
+              onUpdateRevisionCap={handleUpdateRevisionCap}
+              onUpdateTimeZone={handleUpdateTimeZone}
               onProfileSaved={(updated) => setProfile(updated)}
             />
           )}

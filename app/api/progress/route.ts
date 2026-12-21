@@ -129,13 +129,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: existingRows, error: lookupError } = await supabase
+    let lookupQuery = supabase
       .from("student_progress")
       .select(
         "id, student_id, class_id, subject_id, chapter_id, topic_id, lesson_title, score, total_questions, xp, coins, completed_at"
       )
-      .eq("student_id", user.id)
-      .order("completed_at", { ascending: false });
+      .eq("student_id", user.id);
+
+    if (parsed.data.class_id) {
+      lookupQuery = lookupQuery.eq("class_id", parsed.data.class_id);
+    }
+
+    const { data: existingRows, error: lookupError } = await lookupQuery.order(
+      "completed_at",
+      { ascending: false }
+    );
 
     if (lookupError) {
       console.error("Failed checking duplicate student_progress:", lookupError.message);

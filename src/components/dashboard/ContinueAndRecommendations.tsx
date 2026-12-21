@@ -10,11 +10,16 @@ import type {
   NextBestActionKind,
   NextBestLearningActivity,
 } from "@/lib/intelligence/nextBestActivity";
+import {
+  DEFAULT_STUDENT_TIMEZONE,
+  formatStudentDateTime,
+} from "@/lib/time/studentCalendar";
 
 interface ContinueAndRecommendationsProps {
   continueTarget: ContinueLearningTarget | null;
   recommendations: MikaRecommendation[];
   nextBestActivities?: NextBestLearningActivity[];
+  timeZone?: string;
   onExploreCurriculum: () => void;
   onOpenPracticeCenter?: () => void;
 }
@@ -42,6 +47,7 @@ export function ContinueAndRecommendations({
   continueTarget,
   recommendations,
   nextBestActivities = [],
+  timeZone = DEFAULT_STUDENT_TIMEZONE,
   onExploreCurriculum,
   onOpenPracticeCenter,
 }: ContinueAndRecommendationsProps) {
@@ -110,15 +116,7 @@ export function ContinueAndRecommendations({
                   <Clock className="h-3.5 w-3.5" />
                   <span>
                     Last activity:{" "}
-                    {new Date(continueTarget.lastActivityAt).toLocaleDateString(
-                      "en-IN",
-                      {
-                        day: "numeric",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }
-                    )}
+                    {formatStudentDateTime(continueTarget.lastActivityAt, timeZone)}
                   </span>
                 </div>
               )}

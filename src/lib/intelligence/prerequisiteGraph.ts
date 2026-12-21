@@ -446,6 +446,110 @@ const NCERT_PREREQUISITE_RULES: readonly PrerequisiteRule[] = [
       },
     ],
   },
+  // Class 3–5 Primary Mathematics Foundations
+  {
+    targetClass: 4,
+    targetSubjectSlug: "mathematics",
+    targetChapterMatcher: /sharing-and-measuring|equal-groups|division/i,
+    prerequisites: [
+      {
+        conceptLabel: "Multiplication & Equal Groups",
+        classNumber: 3,
+        subjectSlug: "mathematics",
+        subjectName: "Mathematics",
+        chapterSlug: "fun-with-give-and-take",
+        chapterName: "Fun with Give and Take",
+        pedagogicalBasis:
+          "Fluency with repeated addition and subtraction prepares learners for equal-group sharing and early division.",
+      },
+    ],
+  },
+  {
+    targetClass: 5,
+    targetSubjectSlug: "mathematics",
+    targetChapterMatcher: /fraction/i,
+    prerequisites: [
+      {
+        conceptLabel: "Sharing and Measuring Equal Parts",
+        classNumber: 4,
+        subjectSlug: "mathematics",
+        subjectName: "Mathematics",
+        chapterSlug: "sharing-and-measuring-5",
+        chapterName: "Sharing and Measuring",
+        pedagogicalBasis:
+          "Splitting wholes into equal shares builds intuition for numerators and denominators in Class 5.",
+      },
+    ],
+  },
+  // Class 9–10 Biology & Chemistry Foundations
+  {
+    targetClass: 10,
+    targetSubjectSlug: "science",
+    targetChapterMatcher: /chemical-reactions|acids-bases|metals-and-non-metals|carbon/i,
+    prerequisites: [
+      {
+        conceptLabel: "Atoms, Molecules & Valency",
+        classNumber: 9,
+        subjectSlug: "science",
+        subjectName: "Science",
+        chapterSlug: "atoms-and-molecules-3",
+        chapterName: "Atoms and Molecules",
+        pedagogicalBasis:
+          "Chemical formula writing and balancing equations depend directly on Class 9 valency and atomic mass concepts.",
+      },
+    ],
+  },
+  {
+    targetClass: 10,
+    targetSubjectSlug: "science",
+    targetChapterMatcher: /life-processes|control-and-coordination|heredity/i,
+    prerequisites: [
+      {
+        conceptLabel: "The Fundamental Unit of Life (Cell)",
+        classNumber: 9,
+        subjectSlug: "science",
+        subjectName: "Science",
+        chapterSlug: "the-fundamental-unit-of-life-5",
+        chapterName: "The Fundamental Unit of Life",
+        pedagogicalBasis:
+          "Understanding cellular organelles, diffusion, and osmosis underpins nutrition, respiration, and heredity.",
+      },
+    ],
+  },
+  {
+    targetClass: 12,
+    targetSubjectSlug: "biology",
+    targetChapterMatcher: /principles-of-inheritance|molecular-basis|biotechnology/i,
+    prerequisites: [
+      {
+        conceptLabel: "Cell Cycle and Cell Division",
+        classNumber: 11,
+        subjectSlug: "biology",
+        subjectName: "Biology",
+        chapterSlug: "cell-cycle-and-cell-division-10",
+        chapterName: "Cell Cycle and Cell Division",
+        pedagogicalBasis:
+          "Meiosis, crossing over, and chromosome segregation directly explain Mendelian ratios and DNA replication.",
+      },
+    ],
+  },
+  {
+    targetClass: 11,
+    targetSubjectSlug: "physics",
+    targetChapterMatcher: /laws-of-motion|work-energy|gravitation|rotational/i,
+    prerequisites: [
+      {
+        conceptLabel: "Motion, Force and Laws of Motion",
+        classNumber: 9,
+        subjectSlug: "science",
+        subjectName: "Science",
+        chapterSlug: "force-and-laws-of-motion-8",
+        chapterName: "Force and Laws of Motion",
+        pedagogicalBasis:
+          "Newton's three laws, inertia, and momentum conservation in Class 9 scale into Class 11 vector mechanics.",
+      },
+    ],
+  },
   // Class 12 Chemistry: Electrochemistry & Chemical Kinetics
   {
     targetClass: 12,

@@ -45,6 +45,7 @@ import {
   recordStrategyOutcome,
   recordTopicSpacedReview,
 } from "@/lib/dashboard/learningTracker";
+import { syncLearningEventToCloud } from "@/lib/dashboard/cloudSyncClient";
 import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
 import type { QuizConfidenceLevel } from "@/lib/dashboard/spacedRepetition";
 import { evaluateAdaptiveAdjustment } from "@/lib/intelligence/adaptiveEngine";
@@ -2403,10 +2404,12 @@ export default function ChapterTopicsPage() {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") {
         return;
       }
-      addRecordedStudySeconds(activeStudentId, 5);
+      addRecordedStudySeconds(activeStudentId, 5, {
+        subjectSlug: subjectData?.slug,
+      });
     }, 5000);
     return () => window.clearInterval(interval);
-  }, [demoMode, lesson, lessonLoading, isPaused, lessonComplete, activeStudentId]);
+  }, [demoMode, lesson, lessonLoading, isPaused, lessonComplete, activeStudentId, subjectData?.slug]);
 
   async function persistStudentProgress(score: number, totalQuestions: number) {
     if (progressSaveStatus === "saving") return;
@@ -2897,6 +2900,24 @@ export default function ChapterTopicsPage() {
         topicSlug: selectedTopic.slug,
         accuracyPct,
         hadHighConfidenceMiss,
+      });
+
+      const isRevisionSession =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("source") === "revision";
+
+      void syncLearningEventToCloud(activeStudentId, {
+        concept_key: canonicalTopicKey,
+        class_number: classData.class_number,
+        subject_slug: subjectData.slug,
+        chapter_slug: chapter.slug || chapter.id,
+        topic_slug: selectedTopic.slug,
+        event_type: isRevisionSession ? "spaced_review" : "quiz_attempt",
+        score,
+        total_questions: total,
+        accuracy_pct: accuracyPct,
+        had_high_confidence_miss: hadHighConfidenceMiss,
+        occurred_at: new Date().toISOString(),
       });
     }
 
