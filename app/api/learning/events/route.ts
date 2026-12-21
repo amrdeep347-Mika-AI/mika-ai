@@ -233,19 +233,36 @@ export async function POST(request: Request) {
       occurred_at: ev.occurred_at ?? new Date().toISOString(),
     }));
 
-    const rowsWithClientId = rows.filter((r) => Boolean(r.client_event_id));
+    const rowsWithClientIdRaw = rows.filter((r) => Boolean(r.client_event_id));
     const rowsWithoutClientId = rows.filter((r) => !r.client_event_id);
 
-    if (rowsWithClientId.length > 0) {
-      const { error } = await supabase
-        .from("student_learning_events")
-        .upsert(rowsWithClientId, {
-          onConflict: "student_id,client_event_id",
-          ignoreDuplicates: true,
-        });
+    // Deduplicate identical client_event_id entries within the same request batch
+    const seenBatchClientIds = new Set<string>();
+    const rowsWithClientId = rowsWithClientIdRaw.filter((row) => {
+      const cid = row.client_event_id;
+      if (!cid || seenBatchClientIds.has(cid)) return false;
+      seenBatchClientIds.add(cid);
+      return true;
+    });
 
-      if (error) {
-        if (isMissingRelationError(error)) {
+    const batchClientIds = rowsWithClientId
+      .map((r) => r.client_event_id)
+      .filter((id): id is string => Boolean(id));
+
+    let insertedCount = 0;
+
+    if (rowsWithClientId.length > 0) {
+      // Note: idx_student_learning_events_student_client_id is a partial unique index
+      // (WHERE client_event_id IS NOT NULL), which PostgREST ON CONFLICT cannot target
+      // directly. Use idempotent SELECT + INSERT with 23505 concurrent-race recovery.
+      const { data: existingRows, error: lookupError } = await supabase
+        .from("student_learning_events")
+        .select("client_event_id")
+        .eq("student_id", user.id)
+        .in("client_event_id", batchClientIds);
+
+      if (lookupError) {
+        if (isMissingRelationError(lookupError)) {
           return NextResponse.json(
             {
               success: true,
@@ -256,11 +273,76 @@ export async function POST(request: Request) {
             { status: 202 }
           );
         }
-        console.error("Failed upserting student_learning_events:", error.message);
+        console.error(
+          "Failed checking existing student_learning_events:",
+          lookupError.message
+        );
         return NextResponse.json(
           { success: false, error: "Unable to persist learning events." },
           { status: 500 }
         );
+      }
+
+      const existingIds = new Set(
+        (existingRows ?? [])
+          .map((r) => r.client_event_id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0)
+      );
+      const pendingNewRows = rowsWithClientId.filter(
+        (r) => !r.client_event_id || !existingIds.has(r.client_event_id)
+      );
+
+      if (pendingNewRows.length > 0) {
+        const { error: insertError } = await supabase
+          .from("student_learning_events")
+          .insert(pendingNewRows);
+
+        if (insertError) {
+          if (isMissingRelationError(insertError)) {
+            return NextResponse.json(
+              {
+                success: true,
+                persisted: false,
+                mode: "local_only",
+                syncedCount: 0,
+              },
+              { status: 202 }
+            );
+          }
+
+          if (insertError.code === "23505") {
+            // Concurrent request inserted one of these client_event_ids between SELECT and INSERT.
+            // Retry row-by-row so non-duplicate rows in the batch still persist cleanly.
+            for (const row of pendingNewRows) {
+              const { error: rowErr } = await supabase
+                .from("student_learning_events")
+                .insert([row]);
+              if (!rowErr) {
+                insertedCount += 1;
+              } else if (rowErr.code !== "23505") {
+                console.error(
+                  "Failed inserting student_learning_events row after 23505 fallback:",
+                  rowErr.message
+                );
+                return NextResponse.json(
+                  { success: false, error: "Unable to persist learning events." },
+                  { status: 500 }
+                );
+              }
+            }
+          } else {
+            console.error(
+              "Failed inserting student_learning_events:",
+              insertError.message
+            );
+            return NextResponse.json(
+              { success: false, error: "Unable to persist learning events." },
+              { status: 500 }
+            );
+          }
+        } else {
+          insertedCount += pendingNewRows.length;
+        }
       }
     }
 
@@ -287,6 +369,7 @@ export async function POST(request: Request) {
           { status: 500 }
         );
       }
+      insertedCount += rowsWithoutClientId.length;
     }
 
     return NextResponse.json(
@@ -294,10 +377,9 @@ export async function POST(request: Request) {
         success: true,
         persisted: true,
         mode: "synced",
-        syncedCount: rows.length,
-        syncedClientIds: rowsWithClientId
-          .map((r) => r.client_event_id)
-          .filter((id): id is string => Boolean(id)),
+        syncedCount: rowsWithClientId.length + rowsWithoutClientId.length,
+        insertedCount,
+        syncedClientIds: batchClientIds,
       },
       { status: 201 }
     );

@@ -45,6 +45,7 @@ async function main() {
 
   let mockUser: { id: string; email: string } | null = null;
   let simulateMissingTable = false;
+  let simulateConcurrentRaceClientId: string | null = null;
   let activeGoalsCount = 0;
   const insertedEvents: Array<Record<string, unknown>> = [];
   const insertedGoals: Array<Record<string, unknown>> = [];
@@ -54,7 +55,29 @@ async function main() {
       if (table === "student_learning_events") {
         return {
           select: () => ({
-            eq: () => ({
+            eq: (_col: string, studentVal: unknown) => ({
+              in: async (_inCol: string, ids: string[]) =>
+                simulateMissingTable
+                  ? {
+                      data: null,
+                      error: {
+                        code: "42P01",
+                        message:
+                          'relation "public.student_learning_events" does not exist',
+                      },
+                    }
+                  : {
+                      data: insertedEvents
+                        .filter(
+                          (e) =>
+                            e.student_id === studentVal &&
+                            typeof e.client_event_id === "string" &&
+                            ids.includes(e.client_event_id) &&
+                            e.client_event_id !== simulateConcurrentRaceClientId
+                        )
+                        .map((e) => ({ client_event_id: e.client_event_id })),
+                      error: null,
+                    },
               gte: () => ({
                 order: () => ({
                   limit: async () =>
@@ -72,7 +95,14 @@ async function main() {
               }),
             }),
           }),
-          upsert: async (rows: Array<Record<string, unknown>>) => {
+          upsert: async () => ({
+            error: {
+              code: "42P10",
+              message:
+                "there is no unique or exclusion constraint matching the ON CONFLICT specification",
+            },
+          }),
+          insert: async (rows: Array<Record<string, unknown>>) => {
             if (simulateMissingTable) {
               return {
                 error: {
@@ -83,24 +113,22 @@ async function main() {
               };
             }
             for (const row of rows) {
-              const dup = insertedEvents.some(
-                (e) =>
-                  e.student_id === row.student_id &&
-                  e.client_event_id === row.client_event_id
-              );
-              if (!dup) insertedEvents.push(row);
-            }
-            return { error: null };
-          },
-          insert: async (rows: Array<Record<string, unknown>>) => {
-            if (simulateMissingTable) {
-              return {
-                error: {
-                  code: "42P01",
-                  message:
-                    'relation "public.student_learning_events" does not exist',
-                },
-              };
+              if (row.client_event_id) {
+                const dup = insertedEvents.some(
+                  (e) =>
+                    e.student_id === row.student_id &&
+                    e.client_event_id === row.client_event_id
+                );
+                if (dup) {
+                  return {
+                    error: {
+                      code: "23505",
+                      message:
+                        'duplicate key value violates unique constraint "idx_student_learning_events_student_client_id"',
+                    },
+                  };
+                }
+              }
             }
             insertedEvents.push(...rows);
             return { error: null };
@@ -291,6 +319,58 @@ async function main() {
     );
     assert.equal(evRes2.status, 201);
     assert.equal(insertedEvents.length, 1, "Idempotent replay must not duplicate rows");
+
+    // Concurrent race recovery (23505) + in-batch deduplication:
+    // sync-evt-1 is hidden from SELECT to simulate concurrent insert, alongside a brand-new sync-evt-2 (duplicated in batch)
+    simulateConcurrentRaceClientId = "sync-evt-1";
+    const raceRes = await eventsRoute.POST(
+      new Request("http://127.0.0.1/api/learning/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          events: [
+            {
+              client_event_id: "sync-evt-1",
+              concept_key: "10:science:electricity:ohms-law",
+              class_number: 10,
+              subject_slug: "science",
+              chapter_slug: "electricity",
+              topic_slug: "ohms-law",
+              event_type: "spaced_review",
+              score: 9,
+              total_questions: 10,
+            },
+            {
+              client_event_id: "sync-evt-2",
+              concept_key: "10:science:electricity:resistance",
+              class_number: 10,
+              subject_slug: "science",
+              chapter_slug: "electricity",
+              topic_slug: "resistance",
+              event_type: "study_session",
+              duration_seconds: 120,
+            },
+            {
+              client_event_id: "sync-evt-2",
+              concept_key: "10:science:electricity:resistance",
+              class_number: 10,
+              subject_slug: "science",
+              chapter_slug: "electricity",
+              topic_slug: "resistance",
+              event_type: "study_session",
+              duration_seconds: 120,
+            },
+          ],
+        }),
+      })
+    );
+    simulateConcurrentRaceClientId = null;
+    assert.equal(raceRes.status, 201);
+    assert.equal(
+      insertedEvents.length,
+      2,
+      "23505 fallback must skip duplicate sync-evt-1 and still persist new sync-evt-2 once"
+    );
 
     // Invalid score > total_questions -> 400
     const badScoreRes = await eventsRoute.POST(
