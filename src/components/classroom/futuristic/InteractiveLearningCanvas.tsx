@@ -59,6 +59,10 @@ interface InteractiveLearningCanvasProps {
     simulationId: InteractiveSimulationId,
     summary: string
   ) => void;
+  /** Wave 5.1: Teaching Intelligence can activate an existing simulation on demand. */
+  overrideSimulationId?: InteractiveSimulationId | null;
+  overrideSimulationNote?: string | null;
+  onClearSimulationOverride?: () => void;
 }
 
 const INDIAN_PLACE_NAMES = [
@@ -158,6 +162,9 @@ export function InteractiveLearningCanvas({
   onSimulationParamsChange,
   onExplore,
   onSimulationChallengeComplete,
+  overrideSimulationId = null,
+  overrideSimulationNote = null,
+  onClearSimulationOverride,
 }: InteractiveLearningCanvasProps) {
   const combinedText = `${topicName ?? ""} ${step.title} ${step.boardInstruction} ${step.boardContent}`;
 
@@ -251,15 +258,39 @@ export function InteractiveLearningCanvas({
           showControls={true}
         />
 
-        {/* WAVE 3 REUSABLE INTERACTIVE SIMULATION LAB (LAZY-LOADED) */}
-        {visualScene.visualPlan?.recommendedSimulationId && (
-          <LazyInteractiveSimulationLab
-            simulationId={visualScene.visualPlan.recommendedSimulationId}
-            externalParamsBySim={simulationParamsBySim}
-            onParamsChange={onSimulationParamsChange}
-            onInteract={handleExplorePing}
-            onChallengeComplete={onSimulationChallengeComplete}
-          />
+        {/* WAVE 3 REUSABLE INTERACTIVE SIMULATION LAB (LAZY-LOADED + WAVE 5.1 TEACHER LAUNCH) */}
+        {(overrideSimulationId ?? visualScene.visualPlan?.recommendedSimulationId) && (
+          <div className="space-y-1.5">
+            {overrideSimulationId && overrideSimulationNote && (
+              <div
+                data-testid="mika-recommended-sim-banner"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-300/35 bg-cyan-400/12 px-3 py-1.5 text-[11px] text-cyan-100"
+              >
+                <span className="font-semibold">
+                  <Sparkles size={12} className="mr-1 inline text-cyan-300" />
+                  Mika&apos;s Guided Visual Demo: {overrideSimulationNote}
+                </span>
+                {onClearSimulationOverride && (
+                  <button
+                    type="button"
+                    onClick={onClearSimulationOverride}
+                    className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:text-white"
+                  >
+                    Default view
+                  </button>
+                )}
+              </div>
+            )}
+            <LazyInteractiveSimulationLab
+              simulationId={
+                overrideSimulationId ?? visualScene.visualPlan!.recommendedSimulationId!
+              }
+              externalParamsBySim={simulationParamsBySim}
+              onParamsChange={onSimulationParamsChange}
+              onInteract={handleExplorePing}
+              onChallengeComplete={onSimulationChallengeComplete}
+            />
+          </div>
         )}
 
         {/* SUBJECT-AWARE INTERACTIVE WIDGETS */}

@@ -1,4 +1,5 @@
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
+import { getStrategyLabel } from "@/lib/ai/adaptiveTutor";
 import {
   addDaysToDateKey,
   formatDateKeyWeekday,
@@ -38,6 +39,8 @@ export interface CoachFactSheet {
   dailyGoalSummary: string;
   improvementDeltaPct: number | null;
   revisionGainPct: number | null;
+  /** Optional Wave 5.1 bridge: student's proven helpful teaching strategy label. */
+  preferredStrategyLabel?: string | null;
 }
 
 export interface StudyPlanBlock {
@@ -134,6 +137,13 @@ export function buildCoachFactSheet(params: {
     improvementDeltaPct:
       profile.intelligence.learningImprovement.averageTopicGainPct,
     revisionGainPct: profile.intelligence.revisionEffectiveness.averageGainPct,
+    preferredStrategyLabel:
+      profile.knowledge.preferredStrategies.length > 0
+        ? getStrategyLabel(
+            profile.knowledge.preferredStrategies[0],
+            profile.teachingLanguage
+          )
+        : null,
   };
 }
 
@@ -304,12 +314,16 @@ export function buildDeterministicCoachBriefing(params: {
         ? "कोई कमज़ोर क्षेत्र अभी दर्ज नहीं है। धीरे-धीरे एक-एक टॉपिक समझकर आगे बढ़ें।"
         : "अभी कोई बड़ा कमज़ोर क्षेत्र नहीं है — समय पर स्पेस्ड रिविज़न जारी रखें।";
 
+    const strategyTipHi = f.preferredStrategyLabel
+      ? ` मिका आपकी पसंदीदा शिक्षण शैली (${f.preferredStrategyLabel}) को प्राथमिकता देगी।`
+      : "";
     const planAdjustmentNote =
-      f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
+      (f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
         ? "पिछले कुछ दिन व्यस्त रहे, इसलिए मैंने रिविज़न को हल्के छोटे ब्लॉक्स में बाँट दिया है ताकि बोझ न लगे।"
         : f.overallAccuracyPct !== null && f.overallAccuracyPct >= 88
           ? `आपकी ${f.overallAccuracyPct}% सटीकता शानदार है — योजना को अगले कठिन अभ्यास की ओर बढ़ाया गया है।`
-          : `लगातार छोटे कदम बड़ी सफलता देते हैं (${f.activeDaysLast7}/7 सक्रिय दिन, स्ट्रीक: ${f.currentStreakDays} दिन)।`;
+          : `लगातार छोटे कदम बड़ी सफलता देते हैं (${f.activeDaysLast7}/7 सक्रिय दिन, स्ट्रीक: ${f.currentStreakDays} दिन)।`) +
+      strategyTipHi;
 
     const coachAnswer = question
       ? `आपके प्रश्न के लिए सीधा सुझाव: कक्षा ${f.classNumber} में आज पहले "${f.primaryActionTitle ?? "मुख्य टॉपिक"}" पूरा करें (${totalTodayMins} मिनट)${f.topWeaknessLabel ? `, और ${f.topWeaknessLabel} का 5 मिनट अभ्यास ज़रूर करें` : ""}।`
@@ -348,12 +362,16 @@ export function buildDeterministicCoachBriefing(params: {
         ? "Abhi koi weak area recorded nahi hai — pehla topic shuru karo aur Mika step-by-step track karegi."
         : "Abhi koi major weak spot active nahi hai — scheduled spaced reviews time par karte raho.";
 
+    const strategyTipHinglish = f.preferredStrategyLabel
+      ? ` Mika aapke favorite teaching style (${f.preferredStrategyLabel}) ko priority degi.`
+      : "";
     const planAdjustmentNote =
-      f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
+      (f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
         ? "Break ke baad overload na ho, isliye maine aapka revision plan chhote 10-minute blocks mein rebalance kar diya hai."
         : f.overallAccuracyPct !== null && f.overallAccuracyPct >= 88
           ? `Aapki ${f.overallAccuracyPct}% weighted accuracy strong hai — plan mein next challenge practice unlock ki gayi hai.`
-          : `Roz thoda padhna sabse best strategy hai (${f.activeDaysLast7}/7 active days, ${f.currentStreakDays}d streak).`;
+          : `Roz thoda padhna sabse best strategy hai (${f.activeDaysLast7}/7 active days, ${f.currentStreakDays}d streak).`) +
+      strategyTipHinglish;
 
     const coachAnswer = question
       ? `Aapke question ka focused plan: sabse pehle "${f.primaryActionTitle ?? "aaj ka priority topic"}" complete karo (~${totalTodayMins} mins)${f.topWeaknessLabel ? `, aur ${f.topWeaknessLabel} par ek quick 5-minute check lo` : ""}.`
@@ -392,12 +410,16 @@ export function buildDeterministicCoachBriefing(params: {
       ? "No weak areas recorded yet. Complete one topic check and Mika will pinpoint exact foundations to strengthen."
       : "No active weak areas right now — stay ahead by completing your scheduled spaced reviews on time.";
 
+  const strategyTipEn = f.preferredStrategyLabel
+    ? ` Mika's Teaching Intelligence will prioritize ${f.preferredStrategyLabel}, which has worked well for you.`
+    : "";
   const planAdjustmentNote =
-    f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
+    (f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
       ? "Because you had a brief break, I spread your overdue reviews into gentle 10-minute catch-up blocks so restarting feels calm and achievable."
       : f.overallAccuracyPct !== null && f.overallAccuracyPct >= 88
         ? `With ${f.overallAccuracyPct}% weighted accuracy, your 7-day plan reduces repetition and steps up to harder application problems.`
-        : `Consistency beats cramming: ${f.activeDaysLast7}/7 active days this week (${f.currentStreakDays}d current streak). ${f.dailyGoalSummary}`;
+        : `Consistency beats cramming: ${f.activeDaysLast7}/7 active days this week (${f.currentStreakDays}d current streak). ${f.dailyGoalSummary}`) +
+    strategyTipEn;
 
   const coachAnswer = question
     ? `Based on your real progress (${f.totalStudiedTopics} studied topic${f.totalStudiedTopics === 1 ? "" : "s"}${f.overallAccuracyPct !== null ? `, ${f.overallAccuracyPct}% weighted accuracy` : ""}), start with "${f.primaryActionTitle ?? "your top syllabus topic"}" (~${totalTodayMins} min)${f.topWeaknessLabel ? ` and spend 5 minutes reinforcing ${f.topWeaknessLabel}` : ""}.`

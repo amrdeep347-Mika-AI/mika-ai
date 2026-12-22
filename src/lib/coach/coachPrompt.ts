@@ -29,6 +29,7 @@ export const coachFactSheetSchema = z
     dailyGoalSummary: z.string().max(240),
     improvementDeltaPct: z.number().int().min(-100).max(100).nullable(),
     revisionGainPct: z.number().int().min(-100).max(100).nullable(),
+    preferredStrategyLabel: z.string().max(80).nullable().optional(),
   })
   .strict();
 

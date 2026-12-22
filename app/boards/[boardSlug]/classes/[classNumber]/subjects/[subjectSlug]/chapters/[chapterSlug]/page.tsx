@@ -47,6 +47,15 @@ import {
 } from "@/lib/dashboard/learningTracker";
 import { syncLearningEventToCloud } from "@/lib/dashboard/cloudSyncClient";
 import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
+import type { TeachingDecision } from "@/lib/teaching/schemas";
+import type {
+  AdaptiveExplanationPlan,
+  DialogueContextInput,
+} from "@/lib/teaching/adaptiveExplanationSchemas";
+import type { MisconceptionDiagnosisResult } from "@/lib/teaching/misconceptionSchemas";
+import type { InteractiveDemoPlan } from "@/lib/teaching/interactiveTeachingSchemas";
+import { readBrowserHardwareProfile } from "@/lib/whiteboard/performanceBudget";
+import type { InteractiveSimulationId } from "@/lib/simulations/simulationCatalog";
 import type { QuizConfidenceLevel } from "@/lib/dashboard/spacedRepetition";
 import { evaluateAdaptiveAdjustment } from "@/lib/intelligence/adaptiveEngine";
 import { resolvePrerequisitesForChapter } from "@/lib/intelligence/prerequisiteGraph";
@@ -332,8 +341,27 @@ export default function ChapterTopicsPage() {
   const [triedStrategiesByStep, setTriedStrategiesByStep] = useState<
     Record<string, TeachingStrategy[]>
   >({});
-  const currentStepStrategyKey = `${lesson?.title ?? "lesson"}:${currentStep}`;
+  const [failedStrategiesByStep, setFailedStrategiesByStep] = useState<
+    Record<string, TeachingStrategy[]>
+  >({});
+  const [dialogueContextByStep, setDialogueContextByStep] = useState<
+    Record<string, DialogueContextInput>
+  >({});
+  const [mikaRecommendedSim, setMikaRecommendedSim] = useState<{
+    stepKey: string;
+    id: InteractiveSimulationId;
+    title: string;
+    prompt: string;
+  } | null>(null);
+  // Key by language-independent topic/chapter identity + step index so mid-lesson language
+  // switching (English <-> Hindi <-> Hinglish) preserves tried/failed strategies & launched labs.
+  const currentStepStrategyKey = `${selectedTopicId ?? chapterSlug ?? "lesson"}:${currentStep}`;
+  const activeMikaRecommendedSim =
+    mikaRecommendedSim && mikaRecommendedSim.stepKey === currentStepStrategyKey
+      ? mikaRecommendedSim
+      : null;
   const triedStrategies = triedStrategiesByStep[currentStepStrategyKey] ?? [];
+  const failedStrategies = failedStrategiesByStep[currentStepStrategyKey] ?? [];
   const [consecutiveCorrectChecks, setConsecutiveCorrectChecks] = useState(0);
   const [wrongChecksInSession, setWrongChecksInSession] = useState(0);
   const [lastQuizAccuracyPct, setLastQuizAccuracyPct] = useState<number | null>(null);
@@ -991,6 +1019,8 @@ export default function ChapterTopicsPage() {
     setMikaBanner(null);
     setAskMessages([]);
     setTriedStrategiesByStep({});
+    setFailedStrategiesByStep({});
+    setDialogueContextByStep({});
     setConfusionRequestsByStep({});
     setStepCheckReasoning({});
     setSimulationParamsBySim({});
@@ -2495,10 +2525,12 @@ export default function ChapterTopicsPage() {
     options?: {
       strategy?: TeachingStrategy;
       explicitConfusion?: boolean;
+      extraFailedStrategy?: TeachingStrategy;
       misconceptionContext?: {
         question: string;
         studentAnswer: string;
         correctAnswer: string;
+        isCorrect?: boolean;
         confidence?: QuizConfidenceLevel;
         studentReasoning?: string;
       };
@@ -2541,9 +2573,56 @@ export default function ChapterTopicsPage() {
         ? readDeviceLearningState(activeStudentId)
         : null;
     const preferredStrategies = devState ? getPreferredStrategies(devState) : [];
+    const conceptKey = buildTopicCheckpointKey({
+      classNumber: classData.class_number,
+      subjectSlug: subjectData.slug,
+      chapterSlug: chapter.slug || chapter.id,
+      topicSlug: selectedTopic.slug,
+    });
+    const topicMistakeCount = devState
+      ? devState.mistakeBank
+          .filter(
+            (m) =>
+              buildTopicCheckpointKey({
+                classNumber: m.classNumber,
+                subjectSlug: m.subjectSlug,
+                chapterSlug: m.chapterSlug,
+                topicSlug: m.topicSlug,
+              }) === conceptKey
+          )
+          .reduce((sum, m) => sum + (m.timesMissed ?? 1), 0)
+      : 0;
+    const effectiveFailedStrategies = Array.from(
+      new Set([
+        ...failedStrategies,
+        ...(options?.extraFailedStrategy ? [options.extraFailedStrategy] : []),
+      ])
+    );
     const prerequisiteHints = chapterPrerequisites.map(
       (p) => `Class ${p.classNumber} ${p.conceptLabel} (${p.chapterName}): ${p.pedagogicalBasis}`
     );
+    const activeDialogueContext = dialogueContextByStep[currentStepStrategyKey];
+    const outgoingDialogueContext: DialogueContextInput = {
+      languageIndependentKey: currentStepStrategyKey,
+      currentStage: activeDialogueContext?.currentStage,
+      activeStrategy: activeDialogueContext?.activeStrategy,
+      attemptCountOnConcept: activeDialogueContext?.attemptCountOnConcept ?? 0,
+      preservedReasoning:
+        options?.misconceptionContext?.studentReasoning ||
+        activeDialogueContext?.preservedReasoning,
+      previousLanguage: activeDialogueContext?.previousLanguage,
+    };
+
+    const hwProfile = readBrowserHardwareProfile();
+    const devicePerformancePayload = {
+      prefersReducedMotion: hwProfile.prefersReducedMotion,
+      ...(hwProfile.hardwareConcurrency !== null
+        ? { hardwareConcurrency: hwProfile.hardwareConcurrency }
+        : {}),
+      ...(hwProfile.deviceMemoryGb !== null
+        ? { deviceMemoryGb: hwProfile.deviceMemoryGb }
+        : {}),
+    };
 
     try {
       const res = await fetch("/api/chat", {
@@ -2552,17 +2631,33 @@ export default function ChapterTopicsPage() {
         body: JSON.stringify({
           question,
           className: classData.name,
+          classNumber: classData.class_number,
+          boardSlug: board?.slug || "cbse",
           subject: subjectData.name,
+          subjectSlug: subjectData.slug,
           chapter: chapter.name,
+          chapterSlug: chapter.slug || chapter.id,
           topic: selectedTopic.name,
+          learningObjective:
+            (language === "Hindi"
+              ? curriculumContext?.objectives?.objectiveHi
+              : curriculumContext?.objectives?.objectiveEn) || undefined,
           language,
           demo: demoMode,
           topicKey: demoMode ? topicKey : undefined,
           strategy: options?.strategy,
           triedStrategies,
+          failedStrategies:
+            effectiveFailedStrategies.length > 0
+              ? effectiveFailedStrategies
+              : undefined,
           preferredStrategies: preferredStrategies.length > 0 ? preferredStrategies : undefined,
           prerequisiteHints: prerequisiteHints.length > 0 ? prerequisiteHints : undefined,
+          recentMistakesCount: topicMistakeCount > 0 ? topicMistakeCount : undefined,
           recentAccuracyPct: lastQuizAccuracyPct ?? undefined,
+          activeSimulationId: activeMikaRecommendedSim?.id ?? undefined,
+          devicePerformance: devicePerformancePayload,
+          dialogueContext: outgoingDialogueContext,
           history: priorHistory,
           lessonContext: currentTeachingStep
             ? {
@@ -2593,6 +2688,11 @@ export default function ChapterTopicsPage() {
         error?: string;
         strategyUsed?: TeachingStrategy;
         strategyLabel?: string;
+        responseSource?: "gemini" | "cache" | "deterministic_fallback";
+        teachingDecision?: TeachingDecision;
+        adaptiveExplanationPlan?: AdaptiveExplanationPlan;
+        misconceptionDiagnosis?: MisconceptionDiagnosisResult | null;
+        interactiveDemoPlan?: InteractiveDemoPlan | null;
         microCheck?: { question: string; hint?: string };
         misconceptionAnalysis?: AskMikaChatMessage["misconceptionAnalysis"];
       };
@@ -2614,8 +2714,28 @@ export default function ChapterTopicsPage() {
           };
         });
       }
+      if (data.adaptiveExplanationPlan) {
+        const dPlan = data.adaptiveExplanationPlan.dialoguePlan;
+        const chosenStrategy =
+          data.adaptiveExplanationPlan.strategySelection.selectedAdaptiveStrategy;
+        setDialogueContextByStep((prev) => ({
+          ...prev,
+          [currentStepStrategyKey]: {
+            languageIndependentKey: dPlan.languageIndependentKey,
+            currentStage: dPlan.nextExpectedStage,
+            activeStrategy: chosenStrategy,
+            attemptCountOnConcept: dPlan.dialogueTurnNumber,
+            preservedReasoning: dPlan.preservedStudentReasoning ?? undefined,
+            previousLanguage: language,
+          },
+        }));
+      }
       if (data.strategyLabel) {
-        setMikaBanner(`Mika switched approach • ${data.strategyLabel}`);
+        setMikaBanner(
+          data.teachingDecision?.strategySwitchReason
+            ? `Mika adapted • ${data.strategyLabel}`
+            : `Mika switched approach • ${data.strategyLabel}`
+        );
       }
       setAskMessages((prev) => [
         ...prev,
@@ -2624,6 +2744,11 @@ export default function ChapterTopicsPage() {
           text: replyText,
           strategyUsed: data.strategyUsed,
           strategyLabel: data.strategyLabel,
+          responseSource: data.responseSource,
+          teachingDecision: data.teachingDecision,
+          adaptiveExplanationPlan: data.adaptiveExplanationPlan,
+          misconceptionDiagnosis: data.misconceptionDiagnosis ?? null,
+          interactiveDemoPlan: data.interactiveDemoPlan ?? null,
           microCheck: data.microCheck,
           misconceptionAnalysis: data.misconceptionAnalysis,
         },
@@ -4312,6 +4437,9 @@ export default function ChapterTopicsPage() {
                                       `${selectedTopic?.id ?? "t"}-${currentStep}`
                                     );
                                   }}
+                                  overrideSimulationId={activeMikaRecommendedSim?.id ?? null}
+                                  overrideSimulationNote={activeMikaRecommendedSim?.prompt ?? null}
+                                  onClearSimulationOverride={() => setMikaRecommendedSim(null)}
                                 />
 
                                 {/* ==================================================
@@ -5156,8 +5284,64 @@ export default function ChapterTopicsPage() {
                       onQuickPrompt={(promptText, strategy) => {
                         void sendAskMikaPrompt(promptText, { strategy });
                       }}
+                      onLaunchSimulation={(simId, title, prompt) => {
+                        setMikaRecommendedSim({
+                          stepKey: currentStepStrategyKey,
+                          id: simId,
+                          title,
+                          prompt,
+                        });
+                        setShowUnderstandingCheck(false);
+                        setClassroomTab("concept");
+                        setBoardHighlightSignal({
+                          kind: "focus",
+                          label: `Interactive Lab • ${title}`,
+                          nonce: Date.now(),
+                        });
+                        setMikaBanner(`Mika opened ${title} on your board!`);
+                        classroomRef.current?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        });
+                      }}
                       onRateStrategy={(strategy, helpful) => {
                         recordStrategyOutcome(activeStudentId, strategy, helpful);
+                        if (!helpful) {
+                          setFailedStrategiesByStep((prev) => {
+                            const existing = prev[currentStepStrategyKey] ?? [];
+                            if (existing.includes(strategy)) return prev;
+                            return {
+                              ...prev,
+                              [currentStepStrategyKey]: [...existing, strategy],
+                            };
+                          });
+                        }
+                        if (
+                          !demoMode &&
+                          activeStudentId !== "guest" &&
+                          classData &&
+                          subjectData &&
+                          chapter &&
+                          selectedTopic
+                        ) {
+                          const conceptKey = buildTopicCheckpointKey({
+                            classNumber: classData.class_number,
+                            subjectSlug: subjectData.slug,
+                            chapterSlug: chapter.slug || chapter.id,
+                            topicSlug: selectedTopic.slug,
+                          });
+                          void syncLearningEventToCloud(activeStudentId, {
+                            client_event_id: `strat-${conceptKey}-${strategy}-${Date.now()}`,
+                            concept_key: conceptKey,
+                            class_number: classData.class_number,
+                            subject_slug: subjectData.slug,
+                            chapter_slug: chapter.slug || chapter.id,
+                            topic_slug: selectedTopic.slug,
+                            event_type: "strategy_feedback",
+                            occurred_at: new Date().toISOString(),
+                            metadata: { strategy, helpful },
+                          });
+                        }
                         if (helpful) {
                           setMikaBanner(
                             "Got it! Mika will prioritize this explanation style for you."
@@ -5165,11 +5349,30 @@ export default function ChapterTopicsPage() {
                         }
                       }}
                       onTryAnotherWay={() => {
+                        const lastMikaStrategy = [...askMessages]
+                          .reverse()
+                          .find((m) => m.role === "mika" && m.strategyUsed)
+                          ?.strategyUsed;
+                        if (lastMikaStrategy) {
+                          setFailedStrategiesByStep((prev) => {
+                            const existing = prev[currentStepStrategyKey] ?? [];
+                            if (existing.includes(lastMikaStrategy)) return prev;
+                            return {
+                              ...prev,
+                              [currentStepStrategyKey]: [...existing, lastMikaStrategy],
+                            };
+                          });
+                        }
                         void sendAskMikaPrompt(
                           language === "Hindi"
                             ? `मैं अभी भी "${currentTeachingStep?.title || selectedTopic?.name || "इस विषय"}" को लेकर थोड़ा उलझन में हूँ। कृपया किसी बिल्कुल नए तरीके से समझाएं।`
-                            : `I am still confused about "${currentTeachingStep?.title || selectedTopic?.name || "this step"}". Please explain it using a completely different way.`,
-                          { explicitConfusion: true }
+                            : language === "Hinglish"
+                              ? `Mujhe abhi bhi "${currentTeachingStep?.title || selectedTopic?.name || "is topic"}" mein thoda confusion hai. Please kisi bilkul naye tareeke se samjhaiye.`
+                              : `I am still confused about "${currentTeachingStep?.title || selectedTopic?.name || "this step"}". Please explain it using a completely different way.`,
+                          {
+                            explicitConfusion: true,
+                            extraFailedStrategy: lastMikaStrategy,
+                          }
                         );
                       }}
                     />

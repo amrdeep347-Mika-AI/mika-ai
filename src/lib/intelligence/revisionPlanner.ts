@@ -62,14 +62,23 @@ function appendRevisionQuery(href: string): string {
   return href.includes("?") ? `${href}&source=revision` : `${href}?source=revision`;
 }
 
+export interface VerifiedRecurringConceptSignal {
+  conceptKey: string;
+  verifiedRecurrenceCount: number;
+  misconceptionId?: string | null;
+}
+
 function computeUrgencyScore(
   item: SpacedRevisionQueueItem,
-  goalMatch: boolean
+  goalMatch: boolean,
+  recurringSignal?: VerifiedRecurringConceptSignal | null
 ): { score: number; badge: RevisionPriorityBadge; minutes: number } {
   const st = item.reviewState;
   let score = 0;
 
   if (item.hasUnresolvedHighConfidenceMiss) score += 35;
+  if (recurringSignal && recurringSignal.verifiedRecurrenceCount >= 2) score += 30;
+  else if (recurringSignal && recurringSignal.verifiedRecurrenceCount === 1) score += 15;
   if (!st.hasGradedEvidence) score += 20;
   if (item.accuracyPct !== null && item.accuracyPct < 70) {
     score += 25 + Math.round((70 - item.accuracyPct) * 0.25);
@@ -86,7 +95,10 @@ function computeUrgencyScore(
   const clamped = Math.max(0, Math.min(100, score));
 
   let badge: RevisionPriorityBadge = "Scheduled";
-  if (item.hasUnresolvedHighConfidenceMiss) {
+  if (
+    item.hasUnresolvedHighConfidenceMiss ||
+    (recurringSignal && recurringSignal.verifiedRecurrenceCount >= 2)
+  ) {
     badge = "Critical Trap";
   } else if (st.isForgottenRisk) {
     badge = "Forgotten Risk";
@@ -121,6 +133,8 @@ export function buildSmartRevisionPlan(params: {
   reviewLogs?: Record<string, TopicReviewLogEntry>;
   learningEvents?: StudentLearningEvent[];
   activeGoals?: StudentLearningGoalRecord[];
+  /** Optional Wave 5.3 server-verified recurring misconception signals to boost critical urgency. */
+  verifiedRecurringConcepts?: ReadonlyArray<VerifiedRecurringConceptSignal>;
   dailyCap?: number;
   timeZone?: string;
   referenceDate?: Date;
@@ -130,6 +144,15 @@ export function buildSmartRevisionPlan(params: {
   const todayKey = getStudentTodayKey(refDate, tz);
   const dailyCap = Math.max(2, Math.min(8, Math.round(params.dailyCap ?? 4)));
   const activeGoals = (params.activeGoals ?? []).filter((g) => g.status === "active");
+  const recurringByConceptKey = new Map<string, VerifiedRecurringConceptSignal>();
+  for (const sig of params.verifiedRecurringConcepts ?? []) {
+    const k = sig.conceptKey.trim().toLowerCase();
+    if (!k) continue;
+    const prev = recurringByConceptKey.get(k);
+    if (!prev || sig.verifiedRecurrenceCount > prev.verifiedRecurrenceCount) {
+      recurringByConceptKey.set(k, sig);
+    }
+  }
 
   const goalSubjects = new Set(
     activeGoals
@@ -158,9 +181,20 @@ export function buildSmartRevisionPlan(params: {
     const goalMatch =
       goalChapters.has(item.chapterSlug.toLowerCase()) ||
       goalSubjects.has(item.subjectSlug.toLowerCase());
-    const { score, badge, minutes } = computeUrgencyScore(item, goalMatch);
+    const recurringSignal =
+      recurringByConceptKey.get(item.conceptKey.toLowerCase()) ?? null;
+    const { score, badge, minutes } = computeUrgencyScore(
+      item,
+      goalMatch,
+      recurringSignal
+    );
+    const isCriticalRecurrence = Boolean(
+      recurringSignal && recurringSignal.verifiedRecurrenceCount >= 2
+    );
     const enriched: PrioritizedRevisionItem = {
       ...item,
+      hasUnresolvedHighConfidenceMiss:
+        item.hasUnresolvedHighConfidenceMiss || isCriticalRecurrence,
       urgencyScore: score,
       priorityBadge: badge,
       estimatedMinutes: minutes,
@@ -178,7 +212,9 @@ export function buildSmartRevisionPlan(params: {
   const allDueItems = allItems
     .filter(
       (item) =>
-        item.reviewState.status === "due" || item.reviewState.isForgottenRisk
+        item.reviewState.status === "due" ||
+        item.reviewState.isForgottenRisk ||
+        item.priorityBadge === "Critical Trap"
     )
     .sort(
       (a, b) =>

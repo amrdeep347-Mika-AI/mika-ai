@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRef, useState, type FormEvent } from "react";
 import {
+  BookOpen,
+  CheckCircle2,
+  FlaskConical,
   HelpCircle,
   Lightbulb,
   Loader2,
@@ -13,16 +17,26 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import type { TeachingStrategy } from "@/lib/ai/adaptiveTutor";
+import type { TeachingDecision } from "@/lib/teaching/schemas";
+import type { AdaptiveExplanationPlan } from "@/lib/teaching/adaptiveExplanationSchemas";
+import type { MisconceptionDiagnosisResult } from "@/lib/teaching/misconceptionSchemas";
+import type { InteractiveDemoPlan } from "@/lib/teaching/interactiveTeachingSchemas";
+import type { InteractiveSimulationId } from "@/lib/simulations/simulationCatalog";
 
 export interface AskMikaChatMessage {
   role: "student" | "mika";
   text: string;
   strategyUsed?: TeachingStrategy;
   strategyLabel?: string;
+  responseSource?: "gemini" | "cache" | "deterministic_fallback";
   microCheck?: {
     question: string;
     hint?: string;
   };
+  teachingDecision?: TeachingDecision;
+  adaptiveExplanationPlan?: AdaptiveExplanationPlan;
+  misconceptionDiagnosis?: MisconceptionDiagnosisResult | null;
+  interactiveDemoPlan?: InteractiveDemoPlan | null;
   misconceptionAnalysis?: {
     classification:
       | "likely_conceptual_misconception"
@@ -46,6 +60,11 @@ interface FuturisticAskMikaProps {
   onQuickPrompt: (promptText: string, strategy?: TeachingStrategy) => void;
   onTryAnotherWay?: () => void;
   onRateStrategy?: (strategy: TeachingStrategy, helpful: boolean) => void;
+  onLaunchSimulation?: (
+    simulationId: InteractiveSimulationId,
+    title: string,
+    prompt: string
+  ) => void;
 }
 
 const QUICK_PROMPTS: ReadonlyArray<{
@@ -69,6 +88,16 @@ const QUICK_PROMPTS: ReadonlyArray<{
     strategy: "conceptual_comparison",
   },
   {
+    label: "Guided discovery",
+    prompt: "Give me one clue and help me discover the rule myself.",
+    strategy: "guided_discovery",
+  },
+  {
+    label: "Foundation basics",
+    prompt: "Quickly refresh the earlier prerequisite concept before this step.",
+    strategy: "prerequisite_revision",
+  },
+  {
     label: "Real-life example",
     prompt: "Give me a fun Indian real-life example for this concept.",
     strategy: "real_life_story",
@@ -85,9 +114,43 @@ const QUICK_PROMPTS: ReadonlyArray<{
   },
 ];
 
+function getDiagnosisBadgeText(decision: TeachingDecision): {
+  label: string;
+  tone: string;
+} {
+  switch (decision.misconceptionState) {
+    case "confirmed_misconception":
+      return {
+        label: "Confirmed conceptual repair — switching teaching approach",
+        tone: "border-rose-300/30 bg-rose-500/15 text-rose-100",
+      };
+    case "likely_misconception":
+      return {
+        label: "Likely conceptual gap — let's clarify the exact rule",
+        tone: "border-amber-300/30 bg-amber-500/15 text-amber-100",
+      };
+    case "possible_careless_error":
+      return {
+        label: "Possible quick slip — your core method looks on track",
+        tone: "border-sky-300/30 bg-sky-500/15 text-sky-100",
+      };
+    case "demonstrated_understanding":
+      return {
+        label: "Reasoning verified — ready for a deeper extension",
+        tone: "border-emerald-300/30 bg-emerald-500/15 text-emerald-100",
+      };
+    default:
+      return {
+        label: "Diagnostic check — share one step of your thinking so Mika targets the right spot",
+        tone: "border-cyan-300/25 bg-cyan-500/10 text-cyan-100",
+      };
+  }
+}
+
 /**
- * Adaptive Ask Mika AI companion panel with 9-strategy escalation, strategy-effectiveness
- * feedback ("Helped" / "Still unclear"), misconception uncertainty awareness, and micro-checks.
+ * Adaptive Ask Mika AI companion panel enhanced with Wave 5.1 Teaching Intelligence:
+ * 11-strategy escalation, conservative 5-state diagnosis cues, partial-credit affirmation,
+ * NCERT prerequisite bridge links, interactive simulation launches, and strategy feedback.
  */
 export function FuturisticAskMika({
   messages,
@@ -100,18 +163,23 @@ export function FuturisticAskMika({
   onQuickPrompt,
   onTryAnotherWay,
   onRateStrategy,
+  onLaunchSimulation,
 }: FuturisticAskMikaProps) {
   const [revealedHints, setRevealedHints] = useState<Record<number, boolean>>({});
   const [ratedMessages, setRatedMessages] = useState<
     Record<number, "helpful" | "unhelpful">
   >({});
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <div className="rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-500/[0.08] via-[#09172e]/90 to-indigo-500/[0.06] p-4 shadow-[inset_0_0_30px_rgba(34,211,238,0.04)]">
+    <div
+      data-testid="ask-mika-panel"
+      className="rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-500/[0.08] via-[#09172e]/90 to-indigo-500/[0.06] p-4 shadow-[inset_0_0_30px_rgba(34,211,238,0.04)]"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-cyan-200">
           <MessageCircle size={13} className="text-cyan-300" />
-          Ask Mika — Adaptive AI Tutor
+          Ask Mika — Adaptive AI Teacher
         </p>
         <div className="flex items-center gap-2">
           {onTryAnotherWay && (
@@ -124,7 +192,7 @@ export function FuturisticAskMika({
             >
               <RefreshCw size={10} className={loading ? "animate-spin" : ""} />
               Still confused? Try another way
-              {triedStrategiesCount > 0 ? ` (${Math.min(triedStrategiesCount, 9)}/9)` : ""}
+              {triedStrategiesCount > 0 ? ` (${Math.min(triedStrategiesCount, 11)}/11)` : ""}
             </button>
           )}
           <span className="hidden text-[10px] font-semibold text-slate-400 sm:inline">
@@ -152,10 +220,13 @@ export function FuturisticAskMika({
       {messages.length > 0 && (
         <div
           aria-live="polite"
-          className="mt-3 max-h-64 space-y-2.5 overflow-y-auto pr-1 text-xs"
+          className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-1 text-xs"
         >
           {messages.map((msg, i) => {
             const rating = ratedMessages[i];
+            const decision = msg.teachingDecision;
+            const adaptivePlan = msg.adaptiveExplanationPlan;
+            const diagBadge = decision ? getDiagnosisBadgeText(decision) : null;
             return (
               <div
                 key={i}
@@ -169,26 +240,176 @@ export function FuturisticAskMika({
                   <span className="font-black text-cyan-300">
                     {msg.role === "student" ? "You" : "Professor Mika"}
                   </span>
-                  {msg.role === "mika" && msg.strategyLabel && (
-                    <span className="rounded-full border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
-                      {msg.strategyLabel}
-                    </span>
+                  {msg.role === "mika" && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {msg.strategyLabel && (
+                        <span
+                          data-testid="mika-strategy-badge"
+                          className="rounded-full border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200"
+                        >
+                          {msg.strategyLabel}
+                        </span>
+                      )}
+                      {decision && (
+                        <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-300">
+                          {decision.explanationComplexity.replace("_", " ")}
+                        </span>
+                      )}
+                      {adaptivePlan?.strategySelection.modalityChanged && (
+                        <span
+                          data-testid="mika-modality-shift-badge"
+                          className="rounded-full border border-amber-300/30 bg-amber-400/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-200"
+                        >
+                          New approach
+                        </span>
+                      )}
+                      {adaptivePlan?.continuity.languageSwitchedMidExplanation && (
+                        <span
+                          data-testid="mika-lang-continuity-badge"
+                          className="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-bold text-emerald-200"
+                        >
+                          Context preserved ({adaptivePlan.continuity.language})
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                {msg.role === "mika" && msg.misconceptionAnalysis && (
-                  <p className="mt-1.5 rounded-lg border border-amber-300/20 bg-amber-400/10 px-2.5 py-1 text-[10px] text-amber-100">
-                    {msg.misconceptionAnalysis.classification ===
-                    "insufficient_evidence"
-                      ? "Diagnostic check: share how you worked this out so Mika targets the exact spot."
-                      : msg.misconceptionAnalysis.classification ===
-                          "possible_careless_slip"
-                        ? "Possible quick slip (unconfirmed) — double-check the wording before moving on."
-                        : "Targeted misconception repair based on your answer evidence."}
+                {msg.role === "mika" &&
+                  decision &&
+                  (msg.misconceptionAnalysis ||
+                    decision.misconceptionState !== "insufficient_evidence") &&
+                  diagBadge && (
+                    <p
+                      data-testid="mika-diagnosis-cue"
+                      className={`mt-1.5 rounded-lg border px-2.5 py-1 text-[10px] ${diagBadge.tone}`}
+                    >
+                      {diagBadge.label}
+                    </p>
+                  )}
+
+                {msg.role === "mika" &&
+                  !decision &&
+                  msg.misconceptionAnalysis && (
+                    <p className="mt-1.5 rounded-lg border border-amber-300/20 bg-amber-400/10 px-2.5 py-1 text-[10px] text-amber-100">
+                      {msg.misconceptionAnalysis.classification ===
+                      "insufficient_evidence"
+                        ? "Diagnostic check: share how you worked this out so Mika targets the exact spot."
+                        : msg.misconceptionAnalysis.classification ===
+                            "possible_careless_slip"
+                          ? "Possible quick slip (unconfirmed) — double-check the wording before moving on."
+                          : "Targeted misconception repair based on your answer evidence."}
+                    </p>
+                  )}
+
+                {msg.role === "mika" &&
+                  decision &&
+                  decision.preservedCorrectParts.length > 0 && (
+                    <p className="mt-1.5 flex items-start gap-1.5 rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] text-emerald-100">
+                      <CheckCircle2
+                        size={11}
+                        className="mt-0.5 shrink-0 text-emerald-300"
+                      />
+                      <span>
+                        <strong className="font-bold">What you got right:</strong>{" "}
+                        {decision.preservedCorrectParts[0]}
+                      </span>
+                    </p>
+                  )}
+
+                {msg.role === "mika" && decision?.strategySwitchReason && (
+                  <p className="mt-1 text-[10px] italic text-cyan-200/80">
+                    {decision.strategySwitchReason}
                   </p>
                 )}
 
-                <p className="mt-1">{msg.text}</p>
+                {msg.role === "mika" &&
+                  adaptivePlan &&
+                  !adaptivePlan.dialoguePlan.revealAnswerNow && (
+                    <p
+                      data-testid="mika-guided-mode-cue"
+                      className="mt-1 text-[10px] font-semibold text-indigo-200/90"
+                    >
+                      Guided reasoning step — try reasoning with the clue before revealing the answer.
+                    </p>
+                  )}
+
+                <p className="mt-1.5">{msg.text}</p>
+
+                {msg.role === "mika" &&
+                  adaptivePlan?.visualPlan.fallbackNote && (
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {adaptivePlan.visualPlan.fallbackNote}
+                    </p>
+                  )}
+
+                {/* Wave 5.4 Synchronized Visual & Student Interaction Cue (Respects Reduced Motion) */}
+                {msg.role === "mika" &&
+                  msg.interactiveDemoPlan &&
+                  msg.interactiveDemoPlan.visualNeeded &&
+                  msg.interactiveDemoPlan.primaryInteraction && (
+                    <div
+                      data-testid="mika-interactive-demo-card"
+                      className="mt-2 rounded-lg border border-cyan-300/20 bg-cyan-500/[0.06] px-2.5 py-2 text-[10px] text-cyan-100"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-bold uppercase tracking-wide text-cyan-200">
+                          Interactive step:{" "}
+                          {msg.interactiveDemoPlan.primaryInteraction.mode.replace(/_/g, " ")}
+                        </span>
+                        <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[9px] font-semibold text-slate-300">
+                          {msg.interactiveDemoPlan.performanceTier === "reduced_motion_static"
+                            ? "Reduced-motion static"
+                            : msg.interactiveDemoPlan.performanceTier === "balanced_30fps"
+                              ? "Balanced 30 FPS"
+                              : `${msg.interactiveDemoPlan.synchronizedSteps.length} synced cues`}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-slate-200">
+                        {msg.interactiveDemoPlan.primaryInteraction.prompt}
+                      </p>
+                    </div>
+                  )}
+
+                {/* Wave 5.1 Classroom Integrations: Recommended Existing Simulation & Prerequisite Link */}
+                {msg.role === "mika" &&
+                  decision &&
+                  (decision.recommendedSimulationId ||
+                    decision.prerequisiteTarget) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {decision.recommendedSimulationId &&
+                        decision.recommendedSimulationTitle &&
+                        onLaunchSimulation && (
+                          <button
+                            type="button"
+                            data-testid="mika-launch-sim-btn"
+                            onClick={() =>
+                              onLaunchSimulation(
+                                decision.recommendedSimulationId as InteractiveSimulationId,
+                                decision.recommendedSimulationTitle!,
+                                decision.recommendedSimulationPrompt ??
+                                  decision.recommendedSimulationTitle!
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-300/40 bg-cyan-400/15 px-2.5 py-1 text-[10px] font-bold text-cyan-100 transition hover:bg-cyan-400/25"
+                          >
+                            <FlaskConical size={11} className="text-cyan-300" />
+                            Try in {decision.recommendedSimulationTitle}
+                          </button>
+                        )}
+                      {decision.requiresPrerequisiteRevision &&
+                        decision.prerequisiteTarget && (
+                          <Link
+                            href={decision.prerequisiteTarget.href}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/35 bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold text-amber-100 transition hover:bg-amber-400/25"
+                          >
+                            <BookOpen size={11} className="text-amber-300" />
+                            Review Class {decision.prerequisiteTarget.classNumber}:{" "}
+                            {decision.prerequisiteTarget.chapterName}
+                          </Link>
+                        )}
+                    </div>
+                  )}
 
                 {msg.role === "mika" && msg.microCheck?.question && (
                   <div className="mt-2 rounded-lg border border-indigo-300/20 bg-indigo-500/10 p-2.5 text-[11px]">
@@ -197,11 +418,16 @@ export function FuturisticAskMika({
                         size={12}
                         className="mt-0.5 shrink-0 text-amber-300"
                       />
-                      <span>Quick Check: {msg.microCheck.question}</span>
+                      <span>
+                        {decision?.requiresDiagnosticQuestion
+                          ? "Focused Check: "
+                          : "Quick Check: "}
+                        {msg.microCheck.question}
+                      </span>
                     </p>
-                    {msg.microCheck.hint && (
-                      <div className="mt-1.5">
-                        {revealedHints[i] ? (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                      {msg.microCheck.hint &&
+                        (revealedHints[i] ? (
                           <p className="text-[10px] text-amber-200">
                             Hint: {msg.microCheck.hint}
                           </p>
@@ -216,9 +442,15 @@ export function FuturisticAskMika({
                             <HelpCircle size={10} />
                             Show hint
                           </button>
-                        )}
-                      </div>
-                    )}
+                        ))}
+                      <button
+                        type="button"
+                        onClick={() => inputRef.current?.focus()}
+                        className="text-[10px] font-bold text-indigo-200 hover:text-white"
+                      >
+                        Reply with your thinking →
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -290,10 +522,11 @@ export function FuturisticAskMika({
 
       <form onSubmit={onSubmit} className="mt-3 flex gap-2">
         <input
+          ref={inputRef}
           type="text"
           value={inputValue}
           onChange={(e) => onChangeInput(e.target.value)}
-          placeholder="Ask Mika or share your thinking step (English or Hindi)..."
+          placeholder="Ask Mika or share your thinking step (English, Hindi, or Hinglish)..."
           className="min-w-0 flex-1 rounded-xl border border-white/15 bg-slate-950/60 px-3 py-2.5 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400/50 focus:outline-none"
         />
         <button

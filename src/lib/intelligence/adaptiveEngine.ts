@@ -189,7 +189,7 @@ function extractSymbolicValues(text: string): string[] {
   return matches.map((m) => m.replace(/\s+/g, ""));
 }
 
-function findDiscriminativeNcertMistake(
+export function findDiscriminativeNcertMistake(
   input: StudentMistakeInput,
   reasoning: string
 ): CommonMistake | null {

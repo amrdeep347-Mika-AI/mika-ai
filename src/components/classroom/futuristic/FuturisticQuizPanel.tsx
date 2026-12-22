@@ -36,6 +36,7 @@ interface FuturisticQuizPanelProps {
     question: string;
     studentAnswer: string;
     correctAnswer: string;
+    isCorrect?: boolean;
     confidence?: QuizConfidenceLevel;
     studentReasoning?: string;
   }) => void;
@@ -286,31 +287,35 @@ export function FuturisticQuizPanel({
 
             {onExplainMistake && picked && (!isCurrentRight || isLuckyGuess) && (
               <div className="space-y-2 pt-1">
-                {!isCurrentRight && (
-                  <div className="space-y-1">
-                    <label
-                      htmlFor={`quiz-reasoning-${safeIdx}`}
-                      className="block text-[10px] font-bold text-slate-300"
-                    >
-                      Share your thinking (optional) — helps Mika diagnose the exact step:
-                    </label>
-                    <input
-                      id={`quiz-reasoning-${safeIdx}`}
-                      data-testid="quiz-reasoning-input"
-                      type="text"
-                      maxLength={200}
-                      value={reasoningByQ[safeIdx] ?? ""}
-                      onChange={(e) =>
-                        setReasoningByQ((prev) => ({
-                          ...prev,
-                          [safeIdx]: e.target.value,
-                        }))
-                      }
-                      placeholder="e.g. I added both denominators together..."
-                      className="w-full rounded-lg border border-white/15 bg-slate-950/75 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-400 focus:border-cyan-300 focus:outline-none"
-                    />
-                  </div>
-                )}
+                <div className="space-y-1">
+                  <label
+                    htmlFor={`quiz-reasoning-${safeIdx}`}
+                    className="block text-[10px] font-bold text-slate-300"
+                  >
+                    {isCurrentRight
+                      ? "Share why you chose this answer (optional) — Mika will verify your reasoning:"
+                      : "Share your thinking (optional) — helps Mika diagnose the exact step:"}
+                  </label>
+                  <input
+                    id={`quiz-reasoning-${safeIdx}`}
+                    data-testid="quiz-reasoning-input"
+                    type="text"
+                    maxLength={200}
+                    value={reasoningByQ[safeIdx] ?? ""}
+                    onChange={(e) =>
+                      setReasoningByQ((prev) => ({
+                        ...prev,
+                        [safeIdx]: e.target.value,
+                      }))
+                    }
+                    placeholder={
+                      isCurrentRight
+                        ? "e.g. I remembered the rule because..."
+                        : "e.g. I added both denominators together..."
+                    }
+                    className="w-full rounded-lg border border-white/15 bg-slate-950/75 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-400 focus:border-cyan-300 focus:outline-none"
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={explainLoading}
@@ -319,6 +324,7 @@ export function FuturisticQuizPanel({
                       question: currentQ.question,
                       studentAnswer: picked,
                       correctAnswer: currentQ.answer,
+                      isCorrect: isCurrentRight,
                       confidence: pickedConfidence,
                       studentReasoning: (reasoningByQ[safeIdx] ?? "").trim() || undefined,
                     })

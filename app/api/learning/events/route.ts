@@ -6,6 +6,7 @@ import {
   rateLimitExceededResponse,
 } from "@/lib/security/rateLimit";
 import { readJsonBodyWithLimit } from "@/lib/security/request";
+import { sanitizeClientEventMetadata } from "@/lib/teaching/serverEvidenceAttestation";
 
 const MAX_EVENTS_BODY_BYTES = 24 * 1024;
 
@@ -229,7 +230,10 @@ export async function POST(request: Request) {
           : null),
       had_high_confidence_miss: Boolean(ev.had_high_confidence_miss),
       duration_seconds: ev.duration_seconds ?? null,
-      metadata: ev.metadata ?? {},
+      // W5-06 trust boundary: strip all reserved server-attestation keys and tag
+      // unconditionally as `client_telemetry` so client submissions can NEVER
+      // manufacture or erase server-verified diagnostic evidence.
+      metadata: sanitizeClientEventMetadata(ev.metadata),
       occurred_at: ev.occurred_at ?? new Date().toISOString(),
     }));
 

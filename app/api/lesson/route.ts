@@ -18,6 +18,7 @@ import {
   readJsonBodyWithLimit,
   sanitizePromptInput,
 } from "@/lib/security/request";
+import { issueServerAssessmentToken } from "@/lib/teaching/serverEvidenceAttestation";
 
 const MAX_LESSON_BODY_BYTES = 16 * 1024;
 
@@ -140,6 +141,67 @@ export async function POST(request: NextRequest) {
     const safeTopic = sanitizePromptInput(data.topic);
     const safeLanguage = data.language ?? "English";
 
+    const attachAssessmentTokensIfAuthenticated = <T extends Record<string, unknown>>(
+      lessonPayload: T
+    ): T => {
+      // NEVER issue authoritative assessment tokens to unauthenticated / demo sessions
+      if (!user) return lessonPayload;
+      const subjectSlug = data.subjectSlug || safeSubject;
+      const chapterSlug = data.chapterSlug || safeChapter;
+      const topicSlug = data.topicSlug || safeTopic;
+
+      const copy = { ...lessonPayload } as Record<string, unknown>;
+
+      if (Array.isArray(copy.quiz)) {
+        copy.quiz = copy.quiz.map((item, idx) => {
+          if (
+            item &&
+            typeof item === "object" &&
+            typeof (item as { question?: unknown }).question === "string" &&
+            typeof (item as { answer?: unknown }).answer === "string"
+          ) {
+            const q = item as { question: string; answer: string };
+            const token = issueServerAssessmentToken({
+              studentId: user.id,
+              classNumber,
+              subjectSlug,
+              chapterSlug,
+              topicSlug,
+              question: q.question,
+              expectedAnswer: q.answer,
+              itemId: `lesson-quiz-${idx + 1}`,
+            });
+            return token ? { ...item, assessmentToken: token } : item;
+          }
+          return item;
+        });
+      }
+
+      if (
+        copy.understandingCheck &&
+        typeof copy.understandingCheck === "object" &&
+        typeof (copy.understandingCheck as { question?: unknown }).question === "string" &&
+        typeof (copy.understandingCheck as { answer?: unknown }).answer === "string"
+      ) {
+        const uc = copy.understandingCheck as { question: string; answer: string };
+        const token = issueServerAssessmentToken({
+          studentId: user.id,
+          classNumber,
+          subjectSlug,
+          chapterSlug,
+          topicSlug,
+          question: uc.question,
+          expectedAnswer: uc.answer,
+          itemId: "lesson-understanding-check",
+        });
+        if (token) {
+          copy.understandingCheck = { ...copy.understandingCheck, assessmentToken: token };
+        }
+      }
+
+      return copy as T;
+    };
+
     try {
       const lesson = await getLesson({
         classNumber,
@@ -149,7 +211,11 @@ export async function POST(request: NextRequest) {
         language: safeLanguage,
       });
 
-      return NextResponse.json(lesson);
+      return NextResponse.json(
+        attachAssessmentTokensIfAuthenticated(
+          lesson as unknown as Record<string, unknown>
+        )
+      );
     } catch (aiError) {
       const errMsg = aiError instanceof Error ? aiError.message : "Unknown AI error";
       console.warn(
@@ -163,11 +229,16 @@ export async function POST(request: NextRequest) {
         topic: safeTopic,
         language: safeLanguage,
       });
-      return NextResponse.json(fallbackLesson, {
-        headers: {
-          "X-Mika-Lesson-Source": "curriculum-fallback",
-        },
-      });
+      return NextResponse.json(
+        attachAssessmentTokensIfAuthenticated(
+          fallbackLesson as unknown as Record<string, unknown>
+        ),
+        {
+          headers: {
+            "X-Mika-Lesson-Source": "curriculum-fallback",
+          },
+        }
+      );
     }
   } catch (error) {
     console.error(
