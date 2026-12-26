@@ -54,7 +54,10 @@ import type {
 } from "@/lib/teaching/adaptiveExplanationSchemas";
 import type { MisconceptionDiagnosisResult } from "@/lib/teaching/misconceptionSchemas";
 import type { InteractiveDemoPlan } from "@/lib/teaching/interactiveTeachingSchemas";
+import type { StudentUnderstandingReport } from "@/lib/teaching/verificationSchemas";
+import type { TeacherMemorySnapshot } from "@/lib/teaching/teacherMemorySchemas";
 import { readBrowserHardwareProfile } from "@/lib/whiteboard/performanceBudget";
+import type { QuizServerVerificationSummary } from "@/components/classroom/futuristic/FuturisticQuizPanel";
 import type { InteractiveSimulationId } from "@/lib/simulations/simulationCatalog";
 import type { QuizConfidenceLevel } from "@/lib/dashboard/spacedRepetition";
 import { evaluateAdaptiveAdjustment } from "@/lib/intelligence/adaptiveEngine";
@@ -353,6 +356,11 @@ export default function ChapterTopicsPage() {
     title: string;
     prompt: string;
   } | null>(null);
+  const [mikaGuidedDemo, setMikaGuidedDemo] = useState<{
+    stepKey: string;
+    plan: InteractiveDemoPlan;
+    stepIndex: number;
+  } | null>(null);
   // Key by language-independent topic/chapter identity + step index so mid-lesson language
   // switching (English <-> Hindi <-> Hinglish) preserves tried/failed strategies & launched labs.
   const currentStepStrategyKey = `${selectedTopicId ?? chapterSlug ?? "lesson"}:${currentStep}`;
@@ -360,11 +368,21 @@ export default function ChapterTopicsPage() {
     mikaRecommendedSim && mikaRecommendedSim.stepKey === currentStepStrategyKey
       ? mikaRecommendedSim
       : null;
+  const activeMikaGuidedDemo =
+    mikaGuidedDemo && mikaGuidedDemo.stepKey === currentStepStrategyKey
+      ? mikaGuidedDemo
+      : null;
   const triedStrategies = triedStrategiesByStep[currentStepStrategyKey] ?? [];
   const failedStrategies = failedStrategiesByStep[currentStepStrategyKey] ?? [];
   const [consecutiveCorrectChecks, setConsecutiveCorrectChecks] = useState(0);
   const [wrongChecksInSession, setWrongChecksInSession] = useState(0);
   const [lastQuizAccuracyPct, setLastQuizAccuracyPct] = useState<number | null>(null);
+  // AUDIT-03: Retain server-issued follow-up assessment tokens strictly in React memory
+  // (NEVER persisted in browser storage) and track server-side quiz verification state.
+  const quizFollowUpTokensRef = useRef<Record<number, string>>({});
+  const quizVerifyInFlightRef = useRef(false);
+  const [quizServerVerification, setQuizServerVerification] =
+    useState<QuizServerVerificationSummary>({ status: "idle" });
   const [askSpeakingActive, setAskSpeakingActive] = useState(false);
   const [lipSyncDriver] = useState(() => new SpeechLipSyncDriver());
   const [failedVideoIds, setFailedVideoIds] = useState<Record<string, true>>({});
@@ -1028,6 +1046,9 @@ export default function ChapterTopicsPage() {
     setConsecutiveCorrectChecks(0);
     setWrongChecksInSession(0);
     setLastQuizAccuracyPct(null);
+    quizFollowUpTokensRef.current = {};
+    quizVerifyInFlightRef.current = false;
+    setQuizServerVerification({ status: "idle" });
     setAskError("");
     setAskInput("");
     setAskSpeakingActive(false);
@@ -2533,6 +2554,7 @@ export default function ChapterTopicsPage() {
         isCorrect?: boolean;
         confidence?: QuizConfidenceLevel;
         studentReasoning?: string;
+        assessmentToken?: string;
       };
     }
   ) {
@@ -2693,6 +2715,8 @@ export default function ChapterTopicsPage() {
         adaptiveExplanationPlan?: AdaptiveExplanationPlan;
         misconceptionDiagnosis?: MisconceptionDiagnosisResult | null;
         interactiveDemoPlan?: InteractiveDemoPlan | null;
+        verificationReport?: StudentUnderstandingReport | null;
+        teacherMemorySnapshot?: TeacherMemorySnapshot | null;
         microCheck?: { question: string; hint?: string };
         misconceptionAnalysis?: AskMikaChatMessage["misconceptionAnalysis"];
       };
@@ -2749,6 +2773,8 @@ export default function ChapterTopicsPage() {
           adaptiveExplanationPlan: data.adaptiveExplanationPlan,
           misconceptionDiagnosis: data.misconceptionDiagnosis ?? null,
           interactiveDemoPlan: data.interactiveDemoPlan ?? null,
+          verificationReport: data.verificationReport ?? null,
+          teacherMemorySnapshot: data.teacherMemorySnapshot ?? null,
           microCheck: data.microCheck,
           misconceptionAnalysis: data.misconceptionAnalysis,
         },
@@ -2789,6 +2815,46 @@ export default function ChapterTopicsPage() {
     }
   }
 
+  function applyGuidedDemoStep(plan: InteractiveDemoPlan, rawStepIndex: number) {
+    if (!plan.synchronizedSteps.length) return;
+    const stepIndex = Math.min(
+      Math.max(0, rawStepIndex),
+      plan.synchronizedSteps.length - 1
+    );
+    const step = plan.synchronizedSteps[stepIndex];
+    setMikaGuidedDemo({
+      stepKey: currentStepStrategyKey,
+      plan,
+      stepIndex,
+    });
+    setShowUnderstandingCheck(false);
+    setClassroomTab("concept");
+    if (plan.simulationId) {
+      const simId = plan.simulationId as InteractiveSimulationId;
+      setMikaRecommendedSim({
+        stepKey: currentStepStrategyKey,
+        id: simId,
+        title: plan.simulationTitle ?? simId,
+        prompt: step.spokenCaptionCue,
+      });
+      if (step.simulationControlPatch && Object.keys(step.simulationControlPatch).length > 0) {
+        setSimulationParamsBySim((prev) => ({
+          ...prev,
+          [simId]: {
+            ...(prev[simId] ?? {}),
+            ...step.simulationControlPatch,
+          },
+        }));
+      }
+    }
+    setBoardHighlightSignal({
+      kind: "focus",
+      label: `Demo Step ${step.stepIndex + 1}: ${step.highlightTarget}`,
+      nonce: Date.now(),
+    });
+    setMikaBanner(step.spokenCaptionCue);
+  }
+
   function handleAskMikaSubmit(e: React.FormEvent) {
     e.preventDefault();
     void sendAskMikaPrompt(askInput);
@@ -2808,6 +2874,7 @@ export default function ChapterTopicsPage() {
           question: understandingStep.question,
           options: understandingStep.options,
           answer: understandingStep.correctAnswer,
+          assessmentToken: understandingStep.assessmentToken,
         },
       ];
     }
@@ -2915,12 +2982,134 @@ export default function ChapterTopicsPage() {
     activeQuizQuestions.length > 0 &&
     activeQuizQuestions.every((_, idx) => Boolean(quizAnswers[idx]));
 
-  function checkUnderstanding() {
+  function checkUnderstanding(reasoningByQuestion?: Record<number, string>) {
     if (!allQuizAnswered && (!understandingStep || !understandingAnswer)) {
       return;
     }
 
     setUnderstandingResult(true);
+
+    // AUDIT-03: For authenticated students, submit server-issued `assessmentToken`s
+    // to PUT /api/quiz for authoritative grading & HMAC-signed evidence persistence.
+    if (
+      demoMode ||
+      !selectedTopic ||
+      !chapter ||
+      !subjectData ||
+      !classData ||
+      quizVerifyInFlightRef.current
+    ) {
+      return;
+    }
+
+    const attestedSubmissions = activeQuizQuestions
+      .map((q, idx) => ({
+        idx,
+        question: q.question,
+        expectedAnswer: q.answer,
+        studentAnswer: quizAnswers[idx] ?? "",
+        studentReasoning: (reasoningByQuestion?.[idx] ?? "").trim() || undefined,
+        confidence: quizConfidence[idx],
+        assessmentToken: quizFollowUpTokensRef.current[idx] ?? q.assessmentToken,
+      }))
+      .filter((item) => Boolean(item.studentAnswer && item.assessmentToken));
+
+    if (attestedSubmissions.length === 0) {
+      return;
+    }
+
+    quizVerifyInFlightRef.current = true;
+    setQuizServerVerification({ status: "verifying" });
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/quiz", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            classNumber: classData.class_number,
+            subject: subjectData.name,
+            subjectSlug: subjectData.slug,
+            chapter: chapter.name,
+            chapterSlug: chapter.slug || chapter.id,
+            topic: selectedTopic.name,
+            topicSlug: selectedTopic.slug,
+            language,
+            submissions: attestedSubmissions.map((s) => ({
+              question: s.question,
+              expectedAnswer: s.expectedAnswer,
+              studentAnswer: s.studentAnswer,
+              studentReasoning: s.studentReasoning,
+              confidence: s.confidence,
+              assessmentToken: s.assessmentToken!,
+            })),
+          }),
+        });
+
+        if (res.status === 401) {
+          setQuizServerVerification({
+            status: "unauthenticated",
+            message: "Session expired — sign in again to record verified mastery.",
+          });
+          return;
+        }
+
+        if (!res.ok) {
+          setQuizServerVerification({
+            status: "error",
+            message: "Server verification unavailable right now — review with Mika below.",
+          });
+          return;
+        }
+
+        const payload = (await res.json()) as {
+          verifiedPersistedCount?: number;
+          results?: Array<{
+            index: number;
+            tokenExpired?: boolean;
+            tokenValid?: boolean;
+            deduplicated?: boolean;
+            followUpToken?: string | null;
+          }>;
+          masteryAudit?: { verifiedMasteryState?: string };
+        };
+
+        let anyExpired = false;
+        const nextFollowUps: Record<number, string> = {
+          ...quizFollowUpTokensRef.current,
+        };
+        for (const item of payload.results ?? []) {
+          const originalIdx = attestedSubmissions[item.index]?.idx;
+          if (item.tokenExpired) anyExpired = true;
+          if (typeof originalIdx === "number" && item.followUpToken) {
+            nextFollowUps[originalIdx] = item.followUpToken;
+          }
+        }
+        quizFollowUpTokensRef.current = nextFollowUps;
+
+        if (anyExpired) {
+          setQuizServerVerification({
+            status: "expired",
+            message:
+              "This quiz token expired — click Retry Quiz to refresh a fresh verified check.",
+          });
+        } else {
+          setQuizServerVerification({
+            status: "verified",
+            verifiedPersistedCount: payload.verifiedPersistedCount ?? 0,
+            verifiedMasteryState:
+              payload.masteryAudit?.verifiedMasteryState ?? null,
+          });
+        }
+      } catch {
+        setQuizServerVerification({
+          status: "error",
+          message: "Network issue during verification — you can retry safely without double-counting.",
+        });
+      } finally {
+        quizVerifyInFlightRef.current = false;
+      }
+    })();
   }
 
   // ======================================================
@@ -4440,6 +4629,14 @@ export default function ChapterTopicsPage() {
                                   overrideSimulationId={activeMikaRecommendedSim?.id ?? null}
                                   overrideSimulationNote={activeMikaRecommendedSim?.prompt ?? null}
                                   onClearSimulationOverride={() => setMikaRecommendedSim(null)}
+                                  activeDemoPlan={activeMikaGuidedDemo?.plan ?? null}
+                                  activeDemoStepIndex={activeMikaGuidedDemo?.stepIndex ?? 0}
+                                  onSelectDemoStep={(idx) => {
+                                    if (activeMikaGuidedDemo) {
+                                      applyGuidedDemoStep(activeMikaGuidedDemo.plan, idx);
+                                    }
+                                  }}
+                                  onDismissDemoPlan={() => setMikaGuidedDemo(null)}
                                 />
 
                                 {/* ==================================================
@@ -4782,6 +4979,7 @@ export default function ChapterTopicsPage() {
                                                         studentAnswer: stepCheckAnswers[currentStep],
                                                         correctAnswer: currentTeachingStep.correctAnswer,
                                                         studentReasoning: reason || undefined,
+                                                        assessmentToken: currentTeachingStep.assessmentToken,
                                                       },
                                                     }
                                                   );
@@ -4880,6 +5078,7 @@ export default function ChapterTopicsPage() {
                                   understandingResult={understandingResult}
                                   allQuizAnswered={allQuizAnswered}
                                   explainLoading={askLoading}
+                                  serverVerification={quizServerVerification}
                                   onSelectAnswer={(qIndex, option) => {
                                     if (!understandingResult) {
                                       setQuizAnswers((prev) => ({
@@ -4900,11 +5099,30 @@ export default function ChapterTopicsPage() {
                                     }
                                   }}
                                   onExplainMistake={(ctx) => {
+                                    const activeToken =
+                                      quizFollowUpTokensRef.current[ctx.questionIndex] ??
+                                      ctx.assessmentToken;
+                                    // Consume local reference once forwarded so follow-up clicks don't replay stale tokens
+                                    if (quizFollowUpTokensRef.current[ctx.questionIndex]) {
+                                      delete quizFollowUpTokensRef.current[ctx.questionIndex];
+                                    }
                                     void sendAskMikaPrompt(
                                       language === "Hindi"
                                         ? `क्विज़ प्रश्न "${ctx.question}" में मैंने "${ctx.studentAnswer}" चुना। कृपया सरल उदाहरण से बताएं कि "${ctx.correctAnswer}" सही क्यों है।`
-                                        : `In the quiz question "${ctx.question}", I picked "${ctx.studentAnswer}". Please explain clearly why "${ctx.correctAnswer}" is right!`,
-                                      { misconceptionContext: ctx }
+                                        : ctx.isCorrect
+                                          ? `For the quiz question "${ctx.question}", I answered "${ctx.studentAnswer}".${ctx.studentReasoning ? ` My reasoning is: "${ctx.studentReasoning}".` : ""} Please verify my understanding!`
+                                          : `In the quiz question "${ctx.question}", I picked "${ctx.studentAnswer}". Please explain clearly why "${ctx.correctAnswer}" is right!`,
+                                      {
+                                        misconceptionContext: {
+                                          question: ctx.question,
+                                          studentAnswer: ctx.studentAnswer,
+                                          correctAnswer: ctx.correctAnswer,
+                                          isCorrect: ctx.isCorrect,
+                                          confidence: ctx.confidence,
+                                          studentReasoning: ctx.studentReasoning,
+                                          assessmentToken: activeToken,
+                                        },
+                                      }
                                     );
                                   }}
                                   onCheckAnswers={checkUnderstanding}
@@ -4913,6 +5131,8 @@ export default function ChapterTopicsPage() {
                                     setQuizConfidence({});
                                     setUnderstandingAnswer(null);
                                     setUnderstandingResult(false);
+                                    quizFollowUpTokensRef.current = {};
+                                    setQuizServerVerification({ status: "idle" });
                                     setMikaBanner("Fresh round! Take your time on each question.");
                                   }}
                                   onFinishTopic={() => {
@@ -5301,6 +5521,17 @@ export default function ChapterTopicsPage() {
                         setMikaBanner(`Mika opened ${title} on your board!`);
                         classroomRef.current?.scrollIntoView({
                           behavior: "smooth",
+                          block: "start",
+                        });
+                      }}
+                      onApplyDemoStep={(plan, stepIndex) => {
+                        applyGuidedDemoStep(plan, stepIndex);
+                        classroomRef.current?.scrollIntoView({
+                          behavior:
+                            typeof window !== "undefined" &&
+                            window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+                              ? "auto"
+                              : "smooth",
                           block: "start",
                         });
                       }}

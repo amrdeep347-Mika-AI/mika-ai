@@ -3,6 +3,10 @@ import {
   VERIFIED_CLASS_7_ENGLISH_POORVI,
 } from "./cbseExtendedCatalog";
 import { VERIFIED_CHAPTER_SUBTOPICS } from "./verifiedTopicCatalog";
+import {
+  classifyChapterSubtopicSource,
+  type ChapterSubtopicSource,
+} from "./curriculumQualityInventory";
 
 export type VerificationStatus = "VERIFIED" | "UNVERIFIED";
 
@@ -19,6 +23,7 @@ export interface NcertChapterEntry {
   edition: string;
   sourceUrl: string;
   verificationStatus: VerificationStatus;
+  subtopicSource?: ChapterSubtopicSource;
   description: string;
   topics: NcertTopicEntry[];
 }
@@ -1601,15 +1606,25 @@ function expandSubjectChapters(
     ...subject,
     chapters: subject.chapters.map((ch) => {
       if (ch.verificationStatus !== "VERIFIED" || ch.topics.length > 1) {
-        return ch;
+        return {
+          ...ch,
+          subtopicSource:
+            ch.subtopicSource ??
+            classifyChapterSubtopicSource(ch.topics.map((t) => t.name)),
+        };
       }
       const expanded =
         VERIFIED_CHAPTER_SUBTOPICS[`${classNumber}:${subject.slug}:${ch.chapterNumber}`];
       if (!expanded || expanded.length <= 1) {
-        return ch;
+        return {
+          ...ch,
+          subtopicSource: "chapter_level_only" as const,
+        };
       }
+      const subtopicSource = classifyChapterSubtopicSource(expanded);
       return {
         ...ch,
+        subtopicSource,
         topics: expanded.map((tName, tIdx) => ({
           name: tName,
           slug: `${slugify(tName).slice(0, 88) || "topic"}-${tIdx + 1}`,

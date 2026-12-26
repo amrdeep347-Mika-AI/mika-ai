@@ -88,6 +88,8 @@ export interface AdaptiveExplanationEngineInput extends TeachingEvidenceInput {
   nonEvidenceSignals?: NonEvidenceClientSignals;
   /** Optional server-derived Wave 5.6 Teacher Memory snapshot (RLS-scoped, verified rows only). */
   teacherMemorySnapshot?: TeacherMemorySnapshot | null;
+  /** AUDIT-04: Explicit server pre-verification status for `answerEvaluation.assessmentToken`. */
+  assessmentTokenVerified?: boolean;
 }
 
 export interface AdaptiveExplanationEngineOutput {
@@ -215,6 +217,9 @@ export function buildAdaptiveExplanationPlan(
   });
 
   // Synchronize Wave 5.1 decision with selected strategy & verified visual IDs (strictly additive/consistent)
+  const unattestedAnswerTurn = Boolean(
+    input.answerEvaluation && input.assessmentTokenVerified === false
+  );
   const syncedDecision: TeachingDecision = {
     ...baseDecision,
     selectedStrategy: strategySelection.canonicalStrategy,
@@ -225,6 +230,12 @@ export function buildAdaptiveExplanationPlan(
     recommendedSimulationId: visualPlan.simulationId,
     recommendedSimulationTitle: visualPlan.simulationTitle,
     recommendedSimulationPrompt: visualPlan.simulationChallenge,
+    // AUDIT-04: Never advertise a verified mastery challenge transition on an unattested turn
+    nextTeachingAction:
+      unattestedAnswerTurn &&
+      baseDecision.nextTeachingAction === "advance_with_challenge"
+        ? "verify_correct_reasoning"
+        : baseDecision.nextTeachingAction,
   };
 
   // 6. Module D & F — 8-Stage Guided Teaching Dialogue + Language-Independent Key
@@ -308,6 +319,7 @@ export function buildAdaptiveExplanationPlan(
       input.trustedUnresolvedHighConfidenceMiss ?? false,
     ignoredUnverifiedEventsCount: input.ignoredUnverifiedEventsCount ?? 0,
     nonEvidenceSignals: input.nonEvidenceSignals,
+    assessmentTokenVerified: input.assessmentTokenVerified,
   });
 
   return {

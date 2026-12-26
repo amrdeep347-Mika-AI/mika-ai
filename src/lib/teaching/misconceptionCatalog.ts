@@ -557,7 +557,7 @@ const RAW_ENTRIES: ReadonlyArray<MisconceptionCatalogEntry> = [
     recommendedSimulationId: "physics-force",
     ncertSourceRef: "NCERT Class 9 Science Ch. 9 Gravitation; Class 11 Physics Ch. 7 Gravitation",
     incorrectReasoningPatterns: [
-      /(?:\bheavier\s+(?:objects?\s+)?fall(?:s)?\s+faster\b|(?:भारी\s*(?:वस्तु|चीज़|पिंड)).*(?:तेज़|जल्दी)\s*गिर|\b(?:bhari\s+(?:cheez|object|vastu)).*(?:tez|jaldi)\s+gir\w*\b)/i,
+      /(?:\bheavier\s+(?:objects?\s+)?fall(?:s)?\s+faster\b|(?:भारी\s*(?:वस्तु|चीज़|पिंड)).*(?:तेज़|जल्दी|पहले)\s*गिर|\b(?:bhari\s+(?:cheez|object|vastu)).*(?:tez|jaldi|pehle)\s+gir\w*\b)/i,
     ],
   },
   {
@@ -1039,7 +1039,8 @@ function subjectMatches(entrySubject: string, querySubject: string): boolean {
 /**
  * Finds the best matching misconception knowledge-library entry when student
  * reasoning explicitly matches an entry's trilingual reasoning detector,
- * prioritizing curriculum context alignment (`subject`, `chapter`, `topic`, `class`).
+ * enforcing strict curriculum subject isolation (`AUDIT-08`) and class/context
+ * relevance so language or humanities text never triggers STEM misconceptions.
  */
 export function matchMisconceptionByReasoning(params: {
   normalizedReasoning: string;
@@ -1052,26 +1053,61 @@ export function matchMisconceptionByReasoning(params: {
   const r = params.normalizedReasoning.trim();
   if (r.length < 4) return null;
 
+  const hasSubject = Boolean(params.subject && params.subject.trim().length > 0);
   const contextLower = `${params.subject ?? ""} ${params.chapter ?? ""} ${params.topic ?? ""} ${params.question ?? ""}`.toLowerCase();
   const chapterSlug = normalizeSlugToken(params.chapter ?? "");
 
   let best: { entry: MisconceptionCatalogEntry; score: number } | null = null;
 
   for (const entry of MISCONCEPTION_CATALOG) {
+    // AUDIT-08 Hard Subject Gate: when subject context is known, NEVER cross-match
+    // into an unrelated subject family (e.g., English prose -> Physics gravity).
+    if (hasSubject && !subjectMatches(entry.subjectSlug, params.subject!)) {
+      continue;
+    }
+
     const matchedPattern = entry.incorrectReasoningPatterns.some((re) => re.test(r));
     if (!matchedPattern) continue;
 
-    let score = 10;
-    if (params.subject && subjectMatches(entry.subjectSlug, params.subject)) {
-      score += 4;
-    }
-    if (
+    const chapterMatched = Boolean(
       chapterSlug &&
-      entry.chapterSlugs.some((cs) => chapterSlug.includes(cs) || cs.includes(chapterSlug))
+        entry.chapterSlugs.some(
+          (cs) => chapterSlug.includes(cs) || cs.includes(chapterSlug)
+        )
+    );
+    const topicKeywordMatched = entry.topicKeywords.some((kw) =>
+      contextLower.includes(kw.toLowerCase())
+    );
+
+    // Guard against far-out-of-band grade matches when no explicit chapter/topic match exists
+    if (
+      typeof params.classNumber === "number" &&
+      !chapterMatched &&
+      !topicKeywordMatched &&
+      (params.classNumber < entry.classRange[0] - 3 ||
+        params.classNumber > entry.classRange[1] + 3)
     ) {
+      continue;
+    }
+
+    // If neither subject nor chapter/topic/question aligns with the concept when
+    // explicit topic/chapter context was provided, avoid false positives on shared words
+    const hasTopicContext = Boolean(
+      (params.chapter && params.chapter.trim()) ||
+        (params.topic && params.topic.trim())
+    );
+    if (!hasSubject && hasTopicContext && !chapterMatched && !topicKeywordMatched) {
+      continue;
+    }
+
+    let score = 10;
+    if (hasSubject && subjectMatches(entry.subjectSlug, params.subject!)) {
       score += 4;
     }
-    if (entry.topicKeywords.some((kw) => contextLower.includes(kw.toLowerCase()))) {
+    if (chapterMatched) {
+      score += 4;
+    }
+    if (topicKeywordMatched) {
       score += 3;
     }
     if (

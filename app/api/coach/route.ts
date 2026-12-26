@@ -2,11 +2,17 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import { generateStructuredGeminiJson } from "@/lib/ai/provider";
 import {
-  checkRateLimit,
+  checkDistributedRateLimit,
+  checkGeminiProviderBudget,
   rateLimitExceededResponse,
 } from "@/lib/security/rateLimit";
+import { sanitizeErrorMessageForLog } from "@/lib/security/logSanitizer";
 import { readJsonBodyWithLimit } from "@/lib/security/request";
-import { buildDeterministicCoachBriefing } from "@/lib/coach/deterministicCoach";
+import {
+  buildDeterministicCoachBriefing,
+  summarizeTeacherMemoryForCoach,
+} from "@/lib/coach/deterministicCoach";
+import { loadTeacherMemorySnapshot } from "@/lib/teaching/teacherMemoryEngine";
 import {
   buildStudyCoachPrompt,
   coachApiRequestSchema,
@@ -23,7 +29,7 @@ const MAX_COACH_BODY_BYTES = 16 * 1024;
 
 export async function POST(request: Request) {
   try {
-    const { user } = await getAuthenticatedUser(request);
+    const { user, supabase } = await getAuthenticatedUser(request);
     if (!user) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
@@ -67,8 +73,15 @@ export async function POST(request: Request) {
       );
     }
 
-    // Serve cached daily briefing immediately with zero Gemini spend
-    const cacheKey = `${user.id}:${factSheet.studentDateKey}:${language}:${profileFingerprint}`;
+    // Load server-authoritative Wave 5.6 Teacher Memory (strictly RLS-scoped, HMAC-verified)
+    const teacherMemory = await loadTeacherMemorySnapshot({
+      supabase,
+      userId: user.id,
+    });
+    const verifiedMemory = summarizeTeacherMemoryForCoach(teacherMemory);
+
+    // Serve cached daily briefing immediately with zero Gemini spend (keyed also by memory fingerprint)
+    const cacheKey = `${user.id}:${factSheet.studentDateKey}:${language}:${profileFingerprint}:${verifiedMemory.memoryFingerprint}`;
     if (mode === "briefing") {
       const cached = getCachedCoachBriefing(cacheKey);
       if (cached) {
@@ -77,12 +90,13 @@ export async function POST(request: Request) {
           source: "cache",
           language,
           narrative: cached,
+          verifiedMemorySummary: verifiedMemory,
         });
       }
     }
 
     // Rate-limit live Gemini synthesis separately for briefing vs interactive Q&A
-    const rate = checkRateLimit(
+    const rate = await checkDistributedRateLimit(
       `coach:${mode}:${user.id}`,
       mode === "question"
         ? { limit: 10, windowMs: 60 * 60_000 }
@@ -91,6 +105,10 @@ export async function POST(request: Request) {
     if (!rate.allowed) {
       return rateLimitExceededResponse(rate);
     }
+    const budget = await checkGeminiProviderBudget({ userId: user.id });
+    if (!budget.allowed) {
+      return rateLimitExceededResponse(budget);
+    }
 
     const deterministic = buildDeterministicCoachBriefing({
       factSheet,
@@ -98,6 +116,7 @@ export async function POST(request: Request) {
       todayBlocks: [],
       weeklyPlan: [],
       question,
+      verifiedMemory,
     });
 
     try {
@@ -106,6 +125,7 @@ export async function POST(request: Request) {
         language,
         mode,
         question,
+        verifiedMemory,
       });
 
       const aiNarrative = await generateStructuredGeminiJson({
@@ -139,11 +159,12 @@ export async function POST(request: Request) {
         source: "gemini",
         language,
         narrative: cleanNarrative,
+        verifiedMemorySummary: verifiedMemory,
       });
     } catch (aiErr) {
       console.warn(
         "[Coach] Gemini synthesis unavailable, returning deterministic coaching:",
-        aiErr instanceof Error ? aiErr.message : "unknown"
+        sanitizeErrorMessageForLog(aiErr)
       );
       return NextResponse.json({
         success: true,
@@ -159,10 +180,11 @@ export async function POST(request: Request) {
             ? { coachAnswer: deterministic.coachAnswer }
             : {}),
         },
+        verifiedMemorySummary: verifiedMemory,
       });
     }
   } catch (err) {
-    console.error("Unexpected POST /api/coach error:", err);
+    console.error("Unexpected POST /api/coach error:", sanitizeErrorMessageForLog(err));
     return NextResponse.json(
       { success: false, error: "Unexpected server error." },
       { status: 500 }

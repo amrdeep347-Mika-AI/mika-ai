@@ -10,9 +10,11 @@ import {
   readDemoSessionFromCookies,
 } from "@/lib/security/demoSession";
 import {
-  checkRateLimit,
+  checkDistributedRateLimit,
+  checkGeminiProviderBudget,
   rateLimitExceededResponse,
 } from "@/lib/security/rateLimit";
+import { sanitizeErrorMessageForLog } from "@/lib/security/logSanitizer";
 import {
   getClientIp,
   readJsonBodyWithLimit,
@@ -95,12 +97,16 @@ export async function POST(request: NextRequest) {
     const { user } = await getAuthenticatedUser(request);
 
     if (user) {
-      const rate = checkRateLimit(`lesson:user:${user.id}`, {
+      const rate = await checkDistributedRateLimit(`lesson:user:${user.id}`, {
         limit: 15,
         windowMs: 60_000,
       });
       if (!rate.allowed) {
         return rateLimitExceededResponse(rate);
+      }
+      const budget = await checkGeminiProviderBudget({ userId: user.id });
+      if (!budget.allowed) {
+        return rateLimitExceededResponse(budget);
       }
     } else {
       const demoSession = await readDemoSessionFromCookies();
@@ -127,12 +133,16 @@ export async function POST(request: NextRequest) {
       }
 
       const ip = getClientIp(request);
-      const demoRate = checkRateLimit(`lesson:demo:${ip}`, {
+      const demoRate = await checkDistributedRateLimit(`lesson:demo:${ip}`, {
         limit: 6,
         windowMs: 15 * 60_000,
       });
       if (!demoRate.allowed) {
         return rateLimitExceededResponse(demoRate);
+      }
+      const demoBudget = await checkGeminiProviderBudget({ ip });
+      if (!demoBudget.allowed) {
+        return rateLimitExceededResponse(demoBudget);
       }
     }
 
@@ -151,6 +161,33 @@ export async function POST(request: NextRequest) {
       const topicSlug = data.topicSlug || safeTopic;
 
       const copy = { ...lessonPayload } as Record<string, unknown>;
+
+      if (Array.isArray(copy.teachingSteps)) {
+        copy.teachingSteps = copy.teachingSteps.map((step, idx) => {
+          if (
+            step &&
+            typeof step === "object" &&
+            typeof (step as { question?: unknown }).question === "string" &&
+            typeof (step as { correctAnswer?: unknown }).correctAnswer === "string"
+          ) {
+            const st = step as { question: string; correctAnswer: string };
+            if (st.question.trim() && st.correctAnswer.trim()) {
+              const token = issueServerAssessmentToken({
+                studentId: user.id,
+                classNumber,
+                subjectSlug,
+                chapterSlug,
+                topicSlug,
+                question: st.question,
+                expectedAnswer: st.correctAnswer,
+                itemId: `lesson-step-${idx + 1}`,
+              });
+              return token ? { ...step, assessmentToken: token } : step;
+            }
+          }
+          return step;
+        });
+      }
 
       if (Array.isArray(copy.quiz)) {
         copy.quiz = copy.quiz.map((item, idx) => {
@@ -217,10 +254,9 @@ export async function POST(request: NextRequest) {
         )
       );
     } catch (aiError) {
-      const errMsg = aiError instanceof Error ? aiError.message : "Unknown AI error";
       console.warn(
-        `Lesson AI generation unavailable for Class ${classNumber} ${safeSubject} (${safeTopic}), serving curriculum-grounded fallback:`,
-        errMsg
+        `Lesson AI generation unavailable for Class ${classNumber}, serving curriculum-grounded fallback:`,
+        sanitizeErrorMessageForLog(aiError)
       );
       const fallbackLesson = buildCurriculumFallbackLesson({
         classNumber,
@@ -243,7 +279,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error(
       "Lesson generation failed:",
-      error instanceof Error ? error.message : "Unknown error"
+      sanitizeErrorMessageForLog(error)
     );
 
     return NextResponse.json(

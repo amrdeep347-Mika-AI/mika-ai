@@ -9,6 +9,10 @@ import {
   type ServerAssessmentEvidencePayload,
   type VerifiableEventRowLike,
 } from "./serverEvidenceAttestation";
+import {
+  queryServerVerifiedLearningEvents,
+  resolveServerEvidenceWriteClient,
+} from "./serverEvidenceClient";
 
 /**
  * Trusted Server-Authoritative Student Assessment Evidence Loader & Recorder (W5-06).
@@ -261,40 +265,19 @@ export async function loadTrustedStudentTopicEvidence(params: {
   }
 
   try {
-    const eventsTable = client.from("student_learning_events") as {
-      select?: (cols: string) => {
-        eq: (col: string, val: unknown) => {
-          in: (col: string, vals: string[]) => {
-            order: (col: string, opts: { ascending: boolean }) => {
-              limit: (n: number) => Promise<{
-                data: VerifiableEventRowLike[] | null;
-                error: { code?: string; message?: string } | null;
-              }>;
-            };
-          };
-        };
-      };
-    };
-
-    if (typeof eventsTable?.select !== "function") {
-      return empty;
-    }
-
-    const { data: events, error } = await eventsTable
-      .select(
-        "student_id, client_event_id, event_type, concept_key, class_number, subject_slug, chapter_slug, topic_slug, score, total_questions, accuracy_pct, had_high_confidence_miss, metadata, occurred_at"
-      )
-      .eq("student_id", params.userId)
-      .in("event_type", [
+    const events = await queryServerVerifiedLearningEvents({
+      supabase: params.supabase,
+      userId: params.userId,
+      eventTypes: [
         "mistake_recorded",
         "mistake_resolved",
         "quiz_attempt",
         "spaced_review",
-      ])
-      .order("occurred_at", { ascending: false })
-      .limit(120);
+      ],
+      maxRows: 400,
+    });
 
-    if (error || !Array.isArray(events) || events.length === 0) {
+    if (events.length === 0) {
       return empty;
     }
 
@@ -310,6 +293,102 @@ export async function loadTrustedStudentTopicEvidence(params: {
   } catch {
     return empty;
   }
+}
+
+/**
+ * Non-consuming pre-verification check for an incoming `assessmentToken`
+ * (AUDIT-04): verifies signature, student/curriculum/question binding,
+ * process-local consumption, AND cross-instance DB usage BEFORE planning.
+ */
+export async function preVerifyServerAssessmentToken(params: {
+  supabase: unknown;
+  userId: string | null | undefined;
+  assessmentToken: string | null | undefined;
+  classNumber: number;
+  subjectSlug?: string;
+  chapterSlug?: string;
+  topicSlug?: string;
+  question: string;
+  expectedAnswer: string;
+}): Promise<{ valid: boolean; alreadyConsumed: boolean; tokenId: string | null }> {
+  if (!params.userId || !params.assessmentToken) {
+    return { valid: false, alreadyConsumed: false, tokenId: null };
+  }
+
+  const verifiedToken = verifyServerAssessmentToken({
+    token: params.assessmentToken,
+    studentId: params.userId,
+    classNumber: params.classNumber,
+    subjectSlug: params.subjectSlug,
+    chapterSlug: params.chapterSlug,
+    topicSlug: params.topicSlug,
+    question: params.question,
+    expectedAnswer: params.expectedAnswer,
+    consume: false,
+  });
+
+  if (!verifiedToken) {
+    return { valid: false, alreadyConsumed: false, tokenId: null };
+  }
+
+  const writeClient = resolveServerEvidenceWriteClient(
+    params.supabase
+  ) as QueryLikeClient | null;
+  if (!writeClient || typeof writeClient.from !== "function") {
+    return { valid: true, alreadyConsumed: false, tokenId: verifiedToken.tokenId };
+  }
+
+  const tokenAssessClientEventId = deriveServerAssessmentClientEventId({
+    studentId: params.userId,
+    tokenId: verifiedToken.tokenId,
+  });
+  const tokenStrategyClientEventId = deriveServerStrategyClientEventId({
+    studentId: params.userId,
+    tokenId: verifiedToken.tokenId,
+  });
+
+  try {
+    const eventsTable = writeClient.from("student_learning_events") as {
+      select?: (cols: string) => {
+        eq: (col: string, val: unknown) => {
+          in?: (col: string, vals: string[]) => Promise<{
+            data: Array<{ client_event_id?: string | null }> | null;
+            error: { code?: string; message?: string } | null;
+          }>;
+        };
+      };
+    };
+    if (typeof eventsTable?.select === "function") {
+      const eqStep = eventsTable
+        .select("client_event_id")
+        .eq("student_id", params.userId);
+      if (typeof eqStep?.in === "function") {
+        const lookup = await eqStep.in("client_event_id", [
+          tokenAssessClientEventId,
+          tokenStrategyClientEventId,
+        ]);
+        if (
+          !lookup?.error &&
+          Array.isArray(lookup?.data) &&
+          lookup.data.some(
+            (r) =>
+              r.client_event_id === tokenAssessClientEventId ||
+              r.client_event_id === tokenStrategyClientEventId
+          )
+        ) {
+          return {
+            valid: false,
+            alreadyConsumed: true,
+            tokenId: verifiedToken.tokenId,
+          };
+        }
+      }
+    }
+  } catch {
+    // Allow main persistence path to enforce DB uniqueness
+  }
+
+  return { valid: true, alreadyConsumed: false, tokenId: verifiedToken.tokenId };
 }
 
 export interface RecordServerAssessmentResult {
@@ -400,7 +479,18 @@ export async function recordServerVerifiedAssessmentOutcome(params: {
     tokenId: verifiedToken.tokenId,
   });
 
-  const eventsTable = client.from("student_learning_events") as {
+  const writeClient = resolveServerEvidenceWriteClient(
+    params.supabase
+  ) as QueryLikeClient | null;
+  if (!writeClient || typeof writeClient.from !== "function") {
+    return {
+      recorded: false,
+      deduplicated: false,
+      reason: "db_unavailable",
+    };
+  }
+
+  const eventsTable = writeClient.from("student_learning_events") as {
     select?: (cols: string) => {
       eq: (col: string, val: unknown) => {
         in?: (col: string, vals: string[]) => Promise<{

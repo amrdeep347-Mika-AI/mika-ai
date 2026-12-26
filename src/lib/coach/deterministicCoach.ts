@@ -9,6 +9,72 @@ import type { UnifiedLearningProfile } from "@/lib/intelligence/unifiedProfile";
 import type { SmartRevisionPlan } from "@/lib/intelligence/revisionPlanner";
 import type { PersonalisedLearningPath } from "@/lib/intelligence/learningPath";
 import type { LearningGoalsOverview } from "@/lib/intelligence/goalsEngine";
+import type { TeacherMemorySnapshot } from "@/lib/teaching/teacherMemorySchemas";
+
+/**
+ * Server-authoritative summary derived strictly from Wave 5.6 HMAC-verified
+ * Teacher Memory — explicitly separated from client-submitted `CoachFactSheet`
+ * telemetry so Study Coach never mistakes client progress claims for verified
+ * mastery evidence (AUDIT-05).
+ */
+export interface VerifiedCoachMemorySummary {
+  hasVerifiedMemory: boolean;
+  observedFactCount: number;
+  verifiedStrengths: string[];
+  confirmedRecurringDifficulties: string[];
+  verifiedWeaknesses: string[];
+  tentativePreferredStrategies: string[];
+  memoryFingerprint: string;
+}
+
+export function summarizeTeacherMemoryForCoach(
+  snapshot: TeacherMemorySnapshot | null | undefined
+): VerifiedCoachMemorySummary {
+  if (!snapshot || !snapshot.available) {
+    return {
+      hasVerifiedMemory: false,
+      observedFactCount: 0,
+      verifiedStrengths: [],
+      confirmedRecurringDifficulties: [],
+      verifiedWeaknesses: [],
+      tentativePreferredStrategies: [],
+      memoryFingerprint: snapshot?.memoryFingerprint ?? "empty",
+    };
+  }
+
+  const verifiedStrengths = snapshot.observedFacts
+    .filter((f) => f.kind === "verified_strength")
+    .slice(0, 3)
+    .map((f) => f.summary);
+  const confirmedRecurringDifficulties = snapshot.observedFacts
+    .filter(
+      (f) =>
+        f.kind === "recurring_misconception" ||
+        f.kind === "revision_due_trap" ||
+        f.kind === "verified_prerequisite_gap"
+    )
+    .slice(0, 3)
+    .map((f) => f.summary);
+  const verifiedWeaknesses = snapshot.observedFacts
+    .filter((f) => f.kind === "verified_weakness")
+    .slice(0, 3)
+    .map((f) => f.summary);
+  const tentativePreferredStrategies = snapshot.inferredPreferences
+    .filter((p) => p.status === "active")
+    .slice(0, 3)
+    .map((p) => `${p.mappedStrategy.replace(/_/g, " ")} (${Math.round(p.confidence * 100)}% tentative)`);
+
+  return {
+    hasVerifiedMemory:
+      snapshot.observedFacts.length > 0 || tentativePreferredStrategies.length > 0,
+    observedFactCount: snapshot.observedFacts.length,
+    verifiedStrengths,
+    confirmedRecurringDifficulties,
+    verifiedWeaknesses,
+    tentativePreferredStrategies,
+    memoryFingerprint: snapshot.memoryFingerprint,
+  };
+}
 
 /**
  * Strictly PII-minimized fact sheet passed to both deterministic templates
@@ -288,11 +354,26 @@ export function buildDeterministicCoachBriefing(params: {
   todayBlocks: StudyPlanBlock[];
   weeklyPlan: WeeklyCoachDayPlan[];
   question?: string;
+  verifiedMemory?: VerifiedCoachMemorySummary | null;
 }): CoachBriefingPayload {
-  const { factSheet: f, language, todayBlocks, weeklyPlan, question } = params;
+  const {
+    factSheet: f,
+    language,
+    todayBlocks,
+    weeklyPlan,
+    question,
+    verifiedMemory,
+  } = params;
   const totalTodayMins =
     todayBlocks.reduce((s, b) => s + b.estimatedMinutes, 0) || 12;
-  const isFresh = f.totalStudiedTopics === 0;
+  const isFresh =
+    f.totalStudiedTopics === 0 && !(verifiedMemory && verifiedMemory.observedFactCount > 0);
+  const verifiedStrengthNote = verifiedMemory?.verifiedStrengths[0] ?? null;
+  const verifiedRecurringNote =
+    verifiedMemory?.confirmedRecurringDifficulties[0] ??
+    verifiedMemory?.verifiedWeaknesses[0] ??
+    null;
+  const verifiedPrefNote = verifiedMemory?.tentativePreferredStrategies[0] ?? null;
 
   if (language === "Hindi") {
     const greeting = `नमस्ते ${f.firstName}! आज की पढ़ाई की योजना तैयार है (कक्षा ${f.classNumber} ${f.boardLabel})।`;
@@ -304,19 +385,25 @@ export function buildDeterministicCoachBriefing(params: {
           ? `आज ${f.dueRevisionsCount} विषय दोहराने के लिए तैयार हैं। छोटा रिविज़न करने से परीक्षा तक याददाश्त मज़बूत रहती है (~${totalTodayMins} मिनट)।`
           : `आपकी गति अच्छी है! आज ${f.primaryActionTitle ?? "अगला नया विषय"} सीखें और क्विज़ से समझ पक्की करें (~${totalTodayMins} मिनट)।`;
 
-    const strengthSpotlight = f.topStrengthLabel
-      ? `आपकी मज़बूत पकड़: ${f.topStrengthLabel}। ${f.topStrengthEvidence ?? ""}`.trim()
-      : "अभी पर्याप्त क्विज़ डेटा नहीं है — पहला टॉपिक क्विज़ पूरा करते ही आपकी मज़बूती यहाँ दिखेगी।";
+    const strengthSpotlight = verifiedStrengthNote
+      ? `सर्वर-सत्यापित मज़बूती: ${verifiedStrengthNote}`
+      : f.topStrengthLabel
+        ? `आपकी मज़बूत पकड़: ${f.topStrengthLabel}। ${f.topStrengthEvidence ?? ""}`.trim()
+        : "अभी पर्याप्त क्विज़ डेटा नहीं है — पहला टॉपिक क्विज़ पूरा करते ही आपकी मज़बूती यहाँ दिखेगी।";
 
-    const growthAreaCoaching = f.topWeaknessLabel
-      ? `ध्यान देने योग्य क्षेत्र: ${f.topWeaknessLabel}। छोटे चरणों में अभ्यास करके इसे 80%+ तक ले जाएँ।`
-      : isFresh
-        ? "कोई कमज़ोर क्षेत्र अभी दर्ज नहीं है। धीरे-धीरे एक-एक टॉपिक समझकर आगे बढ़ें।"
-        : "अभी कोई बड़ा कमज़ोर क्षेत्र नहीं है — समय पर स्पेस्ड रिविज़न जारी रखें।";
+    const growthAreaCoaching = verifiedRecurringNote
+      ? `सत्यापित पुनरावर्ती कठिनाई: ${verifiedRecurringNote}। अगले अभ्यास में इसे पहले हल करें।`
+      : f.topWeaknessLabel
+        ? `ध्यान देने योग्य क्षेत्र: ${f.topWeaknessLabel}। छोटे चरणों में अभ्यास करके इसे 80%+ तक ले जाएँ।`
+        : isFresh
+          ? "कोई कमज़ोर क्षेत्र अभी दर्ज नहीं है। धीरे-धीरे एक-एक टॉपिक समझकर आगे बढ़ें।"
+          : "अभी कोई बड़ा कमज़ोर क्षेत्र नहीं है — समय पर स्पेस्ड रिविज़न जारी रखें।";
 
-    const strategyTipHi = f.preferredStrategyLabel
-      ? ` मिका आपकी पसंदीदा शिक्षण शैली (${f.preferredStrategyLabel}) को प्राथमिकता देगी।`
-      : "";
+    const strategyTipHi = verifiedPrefNote
+      ? ` (अस्थायी शिक्षण प्राथमिकता: ${verifiedPrefNote} — कठिनाई होने पर मिका तुरंत तरीका बदल देगी।)`
+      : f.preferredStrategyLabel
+        ? ` मिका आपकी पसंदीदा शिक्षण शैली (${f.preferredStrategyLabel}) को प्राथमिकता देगी।`
+        : "";
     const planAdjustmentNote =
       (f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
         ? "पिछले कुछ दिन व्यस्त रहे, इसलिए मैंने रिविज़न को हल्के छोटे ब्लॉक्स में बाँट दिया है ताकि बोझ न लगे।"
@@ -352,19 +439,25 @@ export function buildDeterministicCoachBriefing(params: {
           ? `Aaj ${f.dueRevisionsCount} topic spaced revision ke liye due hain. Quick recall check se exam-time memory strong rahegi (~${totalTodayMins} mins).`
           : `Badhiya consistency! Aaj ${f.primaryActionTitle ?? "next syllabus concept"} cover karo aur short quiz se mastery check karo (~${totalTodayMins} mins).`;
 
-    const strengthSpotlight = f.topStrengthLabel
-      ? `Strong area: ${f.topStrengthLabel}. ${f.topStrengthEvidence ?? ""}`.trim()
-      : "Abhi verified strength dikhane ke liye quiz data nahi hai — pehla graded check complete karte hi real strengths track hongi.";
+    const strengthSpotlight = verifiedStrengthNote
+      ? `Server-verified strength: ${verifiedStrengthNote}`
+      : f.topStrengthLabel
+        ? `Strong area: ${f.topStrengthLabel}. ${f.topStrengthEvidence ?? ""}`.trim()
+        : "Abhi verified strength dikhane ke liye quiz data nahi hai — pehla graded check complete karte hi real strengths track hongi.";
 
-    const growthAreaCoaching = f.topWeaknessLabel
-      ? `Focus area: ${f.topWeaknessLabel}. Guided step-by-step practice se isse smoothly 80%+ tak le ja sakte ho.`
-      : isFresh
-        ? "Abhi koi weak area recorded nahi hai — pehla topic shuru karo aur Mika step-by-step track karegi."
-        : "Abhi koi major weak spot active nahi hai — scheduled spaced reviews time par karte raho.";
+    const growthAreaCoaching = verifiedRecurringNote
+      ? `Verified recurring difficulty: ${verifiedRecurringNote}. Isse pehle clear karte hain.`
+      : f.topWeaknessLabel
+        ? `Focus area: ${f.topWeaknessLabel}. Guided step-by-step practice se isse smoothly 80%+ tak le ja sakte ho.`
+        : isFresh
+          ? "Abhi koi weak area recorded nahi hai — pehla topic shuru karo aur Mika step-by-step track karegi."
+          : "Abhi koi major weak spot active nahi hai — scheduled spaced reviews time par karte raho.";
 
-    const strategyTipHinglish = f.preferredStrategyLabel
-      ? ` Mika aapke favorite teaching style (${f.preferredStrategyLabel}) ko priority degi.`
-      : "";
+    const strategyTipHinglish = verifiedPrefNote
+      ? ` (Tentative learning preference: ${verifiedPrefNote} — agar zaroorat ho toh Mika turant strategy switch karegi.)`
+      : f.preferredStrategyLabel
+        ? ` Mika aapke favorite teaching style (${f.preferredStrategyLabel}) ko priority degi.`
+        : "";
     const planAdjustmentNote =
       (f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
         ? "Break ke baad overload na ho, isliye maine aapka revision plan chhote 10-minute blocks mein rebalance kar diya hai."
@@ -400,19 +493,25 @@ export function buildDeterministicCoachBriefing(params: {
         ? `You have ${f.dueRevisionsCount} topic${f.dueRevisionsCount === 1 ? "" : "s"} ready for spaced review. A short ~${totalTodayMins}-minute session today locks concepts into long-term memory.`
         : `Steady momentum! Focus on ${f.primaryActionTitle ?? "your next unstudied topic"} today and verify understanding with a quick check (~${totalTodayMins} min).`;
 
-  const strengthSpotlight = f.topStrengthLabel
-    ? `Verified strength: ${f.topStrengthLabel}. ${f.topStrengthEvidence ?? ""}`.trim()
-    : "No verified strengths recorded yet — complete your first graded quiz check so Mika can measure what you already know well.";
+  const strengthSpotlight = verifiedStrengthNote
+    ? `Server-verified strength: ${verifiedStrengthNote}`
+    : f.topStrengthLabel
+      ? `Verified strength: ${f.topStrengthLabel}. ${f.topStrengthEvidence ?? ""}`.trim()
+      : "No verified strengths recorded yet — complete your first graded quiz check so Mika can measure what you already know well.";
 
-  const growthAreaCoaching = f.topWeaknessLabel
-    ? `Area needing attention: ${f.topWeaknessLabel}. ${f.topWeaknessEvidence ?? "Focused guided practice will raise confidence and accuracy."}`
-    : isFresh
-      ? "No weak areas recorded yet. Complete one topic check and Mika will pinpoint exact foundations to strengthen."
-      : "No active weak areas right now — stay ahead by completing your scheduled spaced reviews on time.";
+  const growthAreaCoaching = verifiedRecurringNote
+    ? `Confirmed recurring difficulty (server-verified): ${verifiedRecurringNote} Prioritize fixing this root gap first.`
+    : f.topWeaknessLabel
+      ? `Area needing attention: ${f.topWeaknessLabel}. ${f.topWeaknessEvidence ?? "Focused guided practice will raise confidence and accuracy."}`
+      : isFresh
+        ? "No weak areas recorded yet. Complete one topic check and Mika will pinpoint exact foundations to strengthen."
+        : "No active weak areas right now — stay ahead by completing your scheduled spaced reviews on time.";
 
-  const strategyTipEn = f.preferredStrategyLabel
-    ? ` Mika's Teaching Intelligence will prioritize ${f.preferredStrategyLabel}, which has worked well for you.`
-    : "";
+  const strategyTipEn = verifiedPrefNote
+    ? ` Tentative teaching preference observed from past recoveries: ${verifiedPrefNote} (always overridden if you get stuck).`
+    : f.preferredStrategyLabel
+      ? ` Mika's Teaching Intelligence will prioritize ${f.preferredStrategyLabel}, which has worked well for you.`
+      : "";
   const planAdjustmentNote =
     (f.activeDaysLast7 <= 1 && f.dueRevisionsCount >= 3
       ? "Because you had a brief break, I spread your overdue reviews into gentle 10-minute catch-up blocks so restarting feels calm and achievable."

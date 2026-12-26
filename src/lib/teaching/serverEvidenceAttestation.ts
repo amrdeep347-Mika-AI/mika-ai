@@ -41,6 +41,16 @@ if (isBrowserRuntime) {
 
 const ASSESSMENT_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const MAX_CONSUMED_TOKENS_IN_MEMORY = 10_000;
+const MIN_PRODUCTION_SECRET_LENGTH = 16;
+const MAX_FUTURE_TIMESTAMP_SKEW_MS = 5 * 60 * 1000; // 5 minutes
+const KEY_VERSION_RE = /^[a-zA-Z0-9_-]{1,24}$/;
+
+interface EvidenceKeyEntry {
+  kid: string;
+  derivedKey: string;
+  legacyDerivedKey: string;
+  verifyOnly: boolean;
+}
 
 // Ephemeral per-process CSPRNG key used ONLY in non-production test/dev when
 // env secrets are absent — zero hardcoded fallback strings in source code!
@@ -49,6 +59,163 @@ const globalForEvidenceKey = globalThis as typeof globalThis & {
   __mikaServerEvidenceEphemeralKey?: string;
   __mikaConsumedAssessmentTokens?: Map<string, number>;
 };
+
+function sanitizeKeyVersion(raw: string | undefined, fallback: string): string {
+  const cleaned = (raw ?? "").trim();
+  return KEY_VERSION_RE.test(cleaned) ? cleaned : fallback;
+}
+
+function deriveVersionedEvidenceKey(kid: string, rawSecret: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(`mika-server-evidence-v2:${kid}:${rawSecret}`, "utf8")
+    .digest("hex");
+}
+
+function deriveLegacyEvidenceKey(rawSecret: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(`mika-server-evidence-v1:${rawSecret}`, "utf8")
+    .digest("hex");
+}
+
+function parsePreviousEvidenceKeys(): EvidenceKeyEntry[] {
+  const entries: EvidenceKeyEntry[] = [];
+  const rawList = (process.env.DIAGNOSTIC_EVIDENCE_PREVIOUS_SECRETS ?? "").trim();
+  if (rawList) {
+    if (rawList.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(rawList) as Record<string, unknown>;
+        for (const [k, v] of Object.entries(parsed)) {
+          if (typeof v === "string" && v.trim().length >= MIN_PRODUCTION_SECRET_LENGTH) {
+            const kid = sanitizeKeyVersion(k, "prev");
+            entries.push({
+              kid,
+              derivedKey: deriveVersionedEvidenceKey(kid, v.trim()),
+              legacyDerivedKey: deriveLegacyEvidenceKey(v.trim()),
+              verifyOnly: true,
+            });
+          }
+        }
+      } catch {
+        // Malformed previous-secrets JSON fails closed without crashing verification
+      }
+    } else {
+      for (const pair of rawList.split(",")) {
+        const trimmed = pair.trim();
+        if (!trimmed) continue;
+        const sepIdx = trimmed.indexOf(":");
+        if (sepIdx <= 0) continue;
+        const kid = sanitizeKeyVersion(trimmed.slice(0, sepIdx), "");
+        const secret = trimmed.slice(sepIdx + 1).trim();
+        if (kid && secret.length >= MIN_PRODUCTION_SECRET_LENGTH) {
+          entries.push({
+            kid,
+            derivedKey: deriveVersionedEvidenceKey(kid, secret),
+            legacyDerivedKey: deriveLegacyEvidenceKey(secret),
+            verifyOnly: true,
+          });
+        }
+      }
+    }
+  }
+
+  const singlePrev = (process.env.DIAGNOSTIC_EVIDENCE_PREVIOUS_SECRET ?? "").trim();
+  if (singlePrev.length >= MIN_PRODUCTION_SECRET_LENGTH) {
+    const kid = sanitizeKeyVersion(
+      process.env.DIAGNOSTIC_EVIDENCE_PREVIOUS_KEY_VERSION,
+      "v0"
+    );
+    if (!entries.some((e) => e.kid === kid)) {
+      entries.push({
+        kid,
+        derivedKey: deriveVersionedEvidenceKey(kid, singlePrev),
+        legacyDerivedKey: deriveLegacyEvidenceKey(singlePrev),
+        verifyOnly: true,
+      });
+    }
+  }
+
+  return entries;
+}
+
+/**
+ * Resolves the dedicated diagnostic-evidence HMAC keyring (AUDIT-01).
+ *
+ * Security Invariants:
+ * 1. Dedicated secret ONLY: `DIAGNOSTIC_EVIDENCE_SECRET` (active signing) and
+ *    optional verify-only `DIAGNOSTIC_EVIDENCE_PREVIOUS_SECRETS` /
+ *    `DIAGNOSTIC_EVIDENCE_PREVIOUS_SECRET`.
+ * 2. NEVER falls back to `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, or
+ *    `DEMO_SESSION_SECRET`.
+ * 3. Fail-closed in production (`NODE_ENV === "production"`): if
+ *    `DIAGNOSTIC_EVIDENCE_SECRET` is missing or shorter than 16 characters,
+ *    active signing returns `null` (and verification only succeeds if an
+ *    explicit previous key matches; with no keys configured, verification fails closed).
+ */
+function getEvidenceKeyring(): {
+  active: EvidenceKeyEntry | null;
+  all: EvidenceKeyEntry[];
+} {
+  const isProd = process.env.NODE_ENV === "production";
+  const rawActive = (process.env.DIAGNOSTIC_EVIDENCE_SECRET ?? "").trim();
+  const activeKid = sanitizeKeyVersion(
+    process.env.DIAGNOSTIC_EVIDENCE_KEY_VERSION,
+    "v1"
+  );
+  const previous = parsePreviousEvidenceKeys();
+
+  let active: EvidenceKeyEntry | null = null;
+  if (rawActive.length >= MIN_PRODUCTION_SECRET_LENGTH) {
+    active = {
+      kid: activeKid,
+      derivedKey: deriveVersionedEvidenceKey(activeKid, rawActive),
+      legacyDerivedKey: deriveLegacyEvidenceKey(rawActive),
+      verifyOnly: false,
+    };
+  } else if (!isProd && rawActive.length === 0) {
+    if (!globalForEvidenceKey.__mikaServerEvidenceEphemeralKey) {
+      globalForEvidenceKey.__mikaServerEvidenceEphemeralKey = crypto
+        .randomBytes(32)
+        .toString("hex");
+    }
+    const eph = globalForEvidenceKey.__mikaServerEvidenceEphemeralKey;
+    active = {
+      kid: activeKid,
+      derivedKey: deriveVersionedEvidenceKey(activeKid, eph),
+      legacyDerivedKey: deriveLegacyEvidenceKey(eph),
+      verifyOnly: false,
+    };
+  }
+
+  const all: EvidenceKeyEntry[] = [];
+  if (active) all.push(active);
+  for (const prev of previous) {
+    if (!active || prev.kid !== active.kid) {
+      all.push(prev);
+    }
+  }
+  return { active, all };
+}
+
+/**
+ * Returns non-secret status metadata for operational checks and health diagnostics.
+ * Never exposes any secret bytes or hash prefixes.
+ */
+export function getEvidenceKeyringStatus(): {
+  activeSigningReady: boolean;
+  activeKeyVersion: string | null;
+  verifyOnlyKeyVersions: string[];
+  productionFailClosed: boolean;
+} {
+  const { active, all } = getEvidenceKeyring();
+  return {
+    activeSigningReady: Boolean(active),
+    activeKeyVersion: active?.kid ?? null,
+    verifyOnlyKeyVersions: all.filter((k) => k.verifyOnly).map((k) => k.kid),
+    productionFailClosed: process.env.NODE_ENV === "production" && !active,
+  };
+}
 
 function getConsumedAssessmentTokenStore(): Map<string, number> {
   if (!globalForEvidenceKey.__mikaConsumedAssessmentTokens) {
@@ -140,40 +307,21 @@ export function deriveServerStrategyClientEventId(params: {
     .slice(0, 32)}`;
 }
 
-function getEvidenceSigningKey(): string | null {
-  const baseSecret =
-    process.env.DIAGNOSTIC_EVIDENCE_SECRET ||
-    process.env.DEMO_SESSION_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.GEMINI_API_KEY;
-
-  if (baseSecret && baseSecret.trim().length > 0) {
-    return crypto
-      .createHash("sha256")
-      .update(`mika-server-evidence-v1:${baseSecret}`)
-      .digest("hex");
-  }
-
-  if (process.env.NODE_ENV === "production") {
-    // Fail closed in production if server secrets are misconfigured
-    return null;
-  }
-
-  if (!globalForEvidenceKey.__mikaServerEvidenceEphemeralKey) {
-    globalForEvidenceKey.__mikaServerEvidenceEphemeralKey = crypto
-      .randomBytes(32)
-      .toString("hex");
-  }
-  return globalForEvidenceKey.__mikaServerEvidenceEphemeralKey;
+function timingSafeEqualsUtf8(aStr: string, bStr: string): boolean {
+  const a = Buffer.from(aStr, "utf8");
+  const b = Buffer.from(bStr, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 function hmacSign(domain: string, canonicalPayload: string): string | null {
-  const key = getEvidenceSigningKey();
-  if (!key) return null;
-  return crypto
-    .createHmac("sha256", key)
-    .update(`${domain}:${canonicalPayload}`, "utf8")
+  const { active } = getEvidenceKeyring();
+  if (!active) return null;
+  const mac = crypto
+    .createHmac("sha256", active.derivedKey)
+    .update(`${domain}:${active.kid}:${canonicalPayload}`, "utf8")
     .digest("base64url");
+  return `${active.kid}:${mac}`;
 }
 
 function hmacVerify(
@@ -182,12 +330,45 @@ function hmacVerify(
   signature: string
 ): boolean {
   if (!signature || typeof signature !== "string") return false;
-  const expected = hmacSign(domain, canonicalPayload);
-  if (!expected) return false;
-  const a = Buffer.from(signature, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
+  const { all } = getEvidenceKeyring();
+  if (all.length === 0) return false;
+
+  const colonIdx = signature.indexOf(":");
+  if (colonIdx > 0) {
+    const kid = signature.slice(0, colonIdx);
+    const mac = signature.slice(colonIdx + 1);
+    if (!kid || !mac || !KEY_VERSION_RE.test(kid)) return false;
+    const entry = all.find((k) => k.kid === kid);
+    if (!entry) return false;
+    const expected = crypto
+      .createHmac("sha256", entry.derivedKey)
+      .update(`${domain}:${entry.kid}:${canonicalPayload}`, "utf8")
+      .digest("base64url");
+    return timingSafeEqualsUtf8(mac, expected);
+  }
+
+  // Legacy pre-keyring signature support strictly against explicitly configured
+  // keyring entries (NEVER falls back to unrelated secrets).
+  for (const entry of all) {
+    const legacyExpected = crypto
+      .createHmac("sha256", entry.legacyDerivedKey)
+      .update(`${domain}:${canonicalPayload}`, "utf8")
+      .digest("base64url");
+    if (timingSafeEqualsUtf8(signature, legacyExpected)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function extractSignatureKeyVersion(
+  signature: string | null | undefined
+): string | null {
+  if (!signature || typeof signature !== "string") return null;
+  const idx = signature.indexOf(":");
+  if (idx <= 0) return null;
+  const kid = signature.slice(0, idx);
+  return KEY_VERSION_RE.test(kid) ? kid : null;
 }
 
 export function normEvidenceSlug(value: string | null | undefined): string {
@@ -237,6 +418,12 @@ const RESERVED_SERVER_METADATA_KEYS = new Set<string>([
   "diagnostic_outcome",
   "strategyoutcome",
   "strategy_outcome",
+  "strategyenvelope",
+  "strategy_envelope",
+  "memorycontrol",
+  "memory_control",
+  "keyversion",
+  "key_version",
 ]);
 
 function stripReservedRecursively(value: unknown, depth = 0): unknown {
@@ -429,6 +616,61 @@ export function verifyServerAssessmentToken(params: {
   }
 
   return payload;
+}
+
+/**
+ * Cryptographically verifies whether a token is authentic, unexpired, bound to
+ * this student/curriculum/question/answer, AND was already consumed in this
+ * process (allowing `PUT /api/quiz` to report idempotent network retries
+ * cleanly without weakening `verifyServerAssessmentToken` replay rejection).
+ */
+export function isServerAssessmentTokenAlreadyConsumed(params: {
+  token: string | null | undefined;
+  studentId: string;
+  classNumber: number;
+  subjectSlug?: string;
+  chapterSlug?: string;
+  topicSlug?: string;
+  question: string;
+  expectedAnswer: string;
+  nowMs?: number;
+}): boolean {
+  const token = (params.token ?? "").trim();
+  if (!token || !params.studentId) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return false;
+
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+  } catch {
+    return false;
+  }
+  const parsed = assessmentTokenPayloadSchema.safeParse(parsedRaw);
+  if (!parsed.success) return false;
+  const payload = parsed.data;
+  if (!hmacVerify("assessment-token-v1", canonicalStringify(payload), sig)) {
+    return false;
+  }
+  const now = params.nowMs ?? Date.now();
+  if (now > payload.exp) return false;
+  if (payload.studentId !== params.studentId) return false;
+  if (payload.classNumber !== Math.max(1, Math.min(12, Math.round(params.classNumber)))) {
+    return false;
+  }
+  const reqSubj = normEvidenceSlug(params.subjectSlug);
+  const reqChap = normEvidenceSlug(params.chapterSlug);
+  const reqTopic = normEvidenceSlug(params.topicSlug);
+  if (reqSubj && payload.subjectSlug !== reqSubj) return false;
+  if (reqChap && payload.chapterSlug !== reqChap) return false;
+  if (reqTopic && payload.topicSlug !== reqTopic) return false;
+  if (payload.questionHash !== hashNormalizedText(params.question)) return false;
+  if (payload.expectedAnswerHash !== hashNormalizedText(params.expectedAnswer)) {
+    return false;
+  }
+  return getConsumedAssessmentTokenStore().has(payload.tokenId);
 }
 
 // =============================================================================
@@ -734,6 +976,9 @@ export function verifyServerAssessmentRow(
   if (!Number.isFinite(rowMs) || !Number.isFinite(evMs) || Math.abs(rowMs - evMs) > 2000) {
     return null;
   }
+  if (rowMs > Date.now() + MAX_FUTURE_TIMESTAMP_SKEW_MS) {
+    return null;
+  }
 
   // Constant-time HMAC-SHA256 verification
   if (!hmacVerify("server-assessment-v1", canonicalStringify(ev), attestation)) {
@@ -935,6 +1180,9 @@ export function verifyServerStrategyEnvelope(
   if (!Number.isFinite(rowMs) || !Number.isFinite(envMs) || Math.abs(rowMs - envMs) > 2000) {
     return null;
   }
+  if (rowMs > Date.now() + MAX_FUTURE_TIMESTAMP_SKEW_MS) {
+    return null;
+  }
 
   if (!hmacVerify("server-strategy-v1", canonicalStringify(env), attestation)) {
     return null;
@@ -954,4 +1202,169 @@ export function verifyServerStrategyOutcomeRow(
 ): ServerVerifiedOutcomeMetadata | null {
   const env = verifyServerStrategyEnvelope(row, expectedStudentId);
   return env ? env.outcome : null;
+}
+
+// =============================================================================
+// 5. SERVER-SIGNED STUDENT MEMORY CONTROL RECORDS (WAVE 5.6 AUDIT-05 LIFECYCLE)
+// =============================================================================
+
+export const memoryControlActionSchema = z.enum([
+  "dismiss_preference",
+  "restore_preference",
+  "reset_preferences",
+  "reset_all_memory",
+]);
+
+export type MemoryControlAction = z.infer<typeof memoryControlActionSchema>;
+
+const signedMemoryControlPayloadSchema = z.object({
+  v: z.literal(1),
+  clientEventId: z.string().min(10).max(120),
+  studentId: z.string().min(1).max(128),
+  eventType: z.literal("strategy_feedback"),
+  action: memoryControlActionSchema,
+  preferenceKey: z.string().min(1).max(60).nullable(),
+  occurredAt: z.string().min(10).max(64),
+});
+
+export type VerifiedMemoryControlPayload = z.infer<
+  typeof signedMemoryControlPayloadSchema
+>;
+
+export interface SignedServerMemoryControlRow {
+  student_id: string;
+  client_event_id: string;
+  concept_key: string;
+  class_number: number;
+  subject_slug: string;
+  chapter_slug: string;
+  topic_slug: string;
+  event_type: "strategy_feedback";
+  score: null;
+  total_questions: null;
+  accuracy_pct: null;
+  had_high_confidence_miss: false;
+  duration_seconds: null;
+  metadata: {
+    evidenceOrigin: "server_verified";
+    memoryControl: VerifiedMemoryControlPayload;
+    serverAttestation: string;
+  };
+  occurred_at: string;
+}
+
+export function buildSignedServerMemoryControlRow(params: {
+  studentId: string;
+  classNumber?: number;
+  action: MemoryControlAction;
+  preferenceKey?: string | null;
+  occurredAt?: string;
+}): SignedServerMemoryControlRow | null {
+  if (!params.studentId) return null;
+  const occurredAt = params.occurredAt ?? new Date().toISOString();
+  const safeClass = Math.max(1, Math.min(12, Math.round(params.classNumber ?? 6)));
+  const nonce = crypto.randomBytes(8).toString("hex");
+  const clientEventId = `srv-mem-${crypto
+    .createHash("sha256")
+    .update(
+      canonicalStringify({
+        v: 1,
+        studentId: params.studentId,
+        action: params.action,
+        preferenceKey: params.preferenceKey ?? null,
+        occurredAt,
+        nonce,
+      }),
+      "utf8"
+    )
+    .digest("hex")
+    .slice(0, 32)}`;
+
+  const payload = signedMemoryControlPayloadSchema.parse({
+    v: 1,
+    clientEventId,
+    studentId: params.studentId,
+    eventType: "strategy_feedback",
+    action: params.action,
+    preferenceKey: params.preferenceKey ?? null,
+    occurredAt,
+  });
+
+  const attestation = hmacSign(
+    "server-memory-control-v1",
+    canonicalStringify(payload)
+  );
+  if (!attestation) return null;
+
+  return {
+    student_id: params.studentId,
+    client_event_id: clientEventId,
+    concept_key: `${safeClass}:memory:teacher-memory:control`,
+    class_number: safeClass,
+    subject_slug: "memory",
+    chapter_slug: "teacher-memory",
+    topic_slug: "control",
+    event_type: "strategy_feedback",
+    score: null,
+    total_questions: null,
+    accuracy_pct: null,
+    had_high_confidence_miss: false,
+    duration_seconds: null,
+    metadata: {
+      evidenceOrigin: "server_verified",
+      memoryControl: payload,
+      serverAttestation: attestation,
+    },
+    occurred_at: occurredAt,
+  };
+}
+
+export function verifyServerMemoryControlRow(
+  row: VerifiableEventRowLike,
+  expectedStudentId: string
+): VerifiedMemoryControlPayload | null {
+  if (!expectedStudentId || !row || typeof row !== "object") return null;
+  if (row.event_type !== "strategy_feedback") return null;
+  const meta = row.metadata;
+  if (!meta || typeof meta !== "object") return null;
+  if (meta.evidenceOrigin !== "server_verified") return null;
+  const rawControl = meta.memoryControl;
+  const attestation = meta.serverAttestation;
+  if (!rawControl || typeof attestation !== "string") return null;
+
+  const parsed = signedMemoryControlPayloadSchema.safeParse(rawControl);
+  if (!parsed.success) return null;
+  const payload = parsed.data;
+
+  if (payload.studentId !== expectedStudentId) return null;
+  if (typeof row.student_id !== "string" || row.student_id !== expectedStudentId) {
+    return null;
+  }
+  if (
+    typeof row.client_event_id !== "string" ||
+    !row.client_event_id.startsWith("srv-mem-") ||
+    row.client_event_id !== payload.clientEventId
+  ) {
+    return null;
+  }
+  if (typeof row.occurred_at !== "string") return null;
+  const rowMs = Date.parse(row.occurred_at);
+  const pMs = Date.parse(payload.occurredAt);
+  if (!Number.isFinite(rowMs) || !Number.isFinite(pMs) || Math.abs(rowMs - pMs) > 2000) {
+    return null;
+  }
+  if (rowMs > Date.now() + MAX_FUTURE_TIMESTAMP_SKEW_MS) {
+    return null;
+  }
+
+  if (
+    !hmacVerify(
+      "server-memory-control-v1",
+      canonicalStringify(payload),
+      attestation
+    )
+  ) {
+    return null;
+  }
+  return payload;
 }

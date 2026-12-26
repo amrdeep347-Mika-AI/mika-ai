@@ -20,6 +20,14 @@ export interface QuizItem {
   question: string;
   options: string[];
   answer: string;
+  assessmentToken?: string;
+}
+
+export interface QuizServerVerificationSummary {
+  status: "idle" | "verifying" | "verified" | "expired" | "unauthenticated" | "error";
+  verifiedMasteryState?: string | null;
+  verifiedPersistedCount?: number;
+  message?: string | null;
 }
 
 interface FuturisticQuizPanelProps {
@@ -30,17 +38,20 @@ interface FuturisticQuizPanelProps {
   understandingResult: boolean;
   allQuizAnswered: boolean;
   explainLoading?: boolean;
+  serverVerification?: QuizServerVerificationSummary;
   onSelectAnswer: (qIndex: number, option: string) => void;
   onSelectConfidence?: (qIndex: number, level: QuizConfidenceLevel) => void;
   onExplainMistake?: (params: {
+    questionIndex: number;
     question: string;
     studentAnswer: string;
     correctAnswer: string;
     isCorrect?: boolean;
     confidence?: QuizConfidenceLevel;
     studentReasoning?: string;
+    assessmentToken?: string;
   }) => void;
-  onCheckAnswers: () => void;
+  onCheckAnswers: (reasoningByQuestion?: Record<number, string>) => void;
   onRetryQuiz: () => void;
   onFinishTopic: () => void;
   onBackToLesson?: () => void;
@@ -68,6 +79,7 @@ export function FuturisticQuizPanel({
   understandingResult,
   allQuizAnswered,
   explainLoading = false,
+  serverVerification,
   onSelectAnswer,
   onSelectConfidence,
   onExplainMistake,
@@ -285,7 +297,7 @@ export function FuturisticQuizPanel({
               </div>
             )}
 
-            {onExplainMistake && picked && (!isCurrentRight || isLuckyGuess) && (
+            {onExplainMistake && picked && (
               <div className="space-y-2 pt-1">
                 <div className="space-y-1">
                   <label
@@ -293,7 +305,7 @@ export function FuturisticQuizPanel({
                     className="block text-[10px] font-bold text-slate-300"
                   >
                     {isCurrentRight
-                      ? "Share why you chose this answer (optional) — Mika will verify your reasoning:"
+                      ? "Share why you chose this answer — Mika verifies your reasoning for mastery:"
                       : "Share your thinking (optional) — helps Mika diagnose the exact step:"}
                   </label>
                   <input
@@ -310,7 +322,7 @@ export function FuturisticQuizPanel({
                     }
                     placeholder={
                       isCurrentRight
-                        ? "e.g. I remembered the rule because..."
+                        ? "e.g. I applied I = V / R = 12 / 4 = 3 A..."
                         : "e.g. I added both denominators together..."
                     }
                     className="w-full rounded-lg border border-white/15 bg-slate-950/75 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-400 focus:border-cyan-300 focus:outline-none"
@@ -319,23 +331,63 @@ export function FuturisticQuizPanel({
                 <button
                   type="button"
                   disabled={explainLoading}
+                  data-testid="quiz-explain-with-mika-btn"
                   onClick={() =>
                     onExplainMistake({
+                      questionIndex: safeIdx,
                       question: currentQ.question,
                       studentAnswer: picked,
                       correctAnswer: currentQ.answer,
                       isCorrect: isCurrentRight,
                       confidence: pickedConfidence,
                       studentReasoning: (reasoningByQ[safeIdx] ?? "").trim() || undefined,
+                      assessmentToken: currentQ.assessmentToken,
                     })
                   }
                   className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-300/35 bg-cyan-400/15 px-3 py-1.5 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-400/25 disabled:opacity-50"
                 >
                   <MessageCircle size={12} />
                   {isCurrentRight
-                    ? "Ask Mika to reinforce why this is right"
+                    ? isLuckyGuess
+                      ? "Ask Mika to reinforce why this is right"
+                      : "Verify my reasoning with Mika"
                     : "Explain why I missed this with Mika"}
                 </button>
+              </div>
+            )}
+
+            {serverVerification && serverVerification.status !== "idle" && (
+              <div
+                data-testid="quiz-server-verification-badge"
+                className={`mt-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${
+                  serverVerification.status === "verified"
+                    ? "border-emerald-300/35 bg-emerald-500/15 text-emerald-100"
+                    : serverVerification.status === "expired" ||
+                        serverVerification.status === "unauthenticated"
+                      ? "border-amber-300/35 bg-amber-500/15 text-amber-100"
+                      : serverVerification.status === "error"
+                        ? "border-rose-300/35 bg-rose-500/15 text-rose-100"
+                        : "border-cyan-300/25 bg-cyan-500/10 text-cyan-100"
+                }`}
+              >
+                {serverVerification.status === "verifying" &&
+                  "Verifying your assessment securely on the server..."}
+                {serverVerification.status === "verified" &&
+                  (serverVerification.message ||
+                    `Server-verified check recorded${
+                      serverVerification.verifiedMasteryState
+                        ? ` • Mastery state: ${serverVerification.verifiedMasteryState.replace(/_/g, " ")}`
+                        : ""
+                    }`)}
+                {serverVerification.status === "expired" &&
+                  (serverVerification.message ||
+                    "Assessment token expired — click Retry Quiz to refresh a new verified check.")}
+                {serverVerification.status === "unauthenticated" &&
+                  (serverVerification.message ||
+                    "Session expired — sign in again to record verified mastery.")}
+                {serverVerification.status === "error" &&
+                  (serverVerification.message ||
+                    "Could not reach server verification right now — you can still review with Mika.")}
               </div>
             )}
           </div>
@@ -407,7 +459,7 @@ export function FuturisticQuizPanel({
           <button
             type="button"
             disabled={!allQuizAnswered}
-            onClick={onCheckAnswers}
+            onClick={() => onCheckAnswers(reasoningByQ)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-2.5 text-xs font-black text-slate-950 shadow-[0_0_25px_rgba(34,211,238,0.28)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Sparkles size={14} />

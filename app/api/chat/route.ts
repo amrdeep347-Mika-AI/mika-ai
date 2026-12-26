@@ -14,8 +14,10 @@ import {
 } from "@/lib/teaching/diagnosticReasoning";
 import {
   loadTrustedStudentTopicEvidence,
+  preVerifyServerAssessmentToken,
   recordServerVerifiedAssessmentOutcome,
 } from "@/lib/teaching/trustedStudentEvidence";
+import { computeMasteryAuditFromVerifiedStats } from "@/lib/teaching/understandingVerificationEngine";
 import {
   buildServerVerifiedOutcomeMetadata,
   loadTrustedStrategyEffectiveness,
@@ -63,9 +65,11 @@ import {
   readDemoSessionFromCookies,
 } from "@/lib/security/demoSession";
 import {
-  checkRateLimit,
+  checkDistributedRateLimit,
+  checkGeminiProviderBudget,
   rateLimitExceededResponse,
 } from "@/lib/security/rateLimit";
+import { sanitizeErrorMessageForLog } from "@/lib/security/logSanitizer";
 import {
   getClientIp,
   readJsonBodyWithLimit,
@@ -230,7 +234,7 @@ export async function POST(request: NextRequest) {
 
     if (user) {
       accountScope = `user:${user.id}`;
-      const rate = checkRateLimit(`chat:user:${user.id}`, {
+      const rate = await checkDistributedRateLimit(`chat:user:${user.id}`, {
         limit: 20,
         windowMs: 60_000,
       });
@@ -256,7 +260,7 @@ export async function POST(request: NextRequest) {
 
       const ip = getClientIp(request);
       accountScope = `demo:${ip}:${demoSession!.iat}:${requestedDemoKey}`;
-      const demoRate = checkRateLimit(`chat:demo:${ip}`, {
+      const demoRate = await checkDistributedRateLimit(`chat:demo:${ip}`, {
         limit: 8,
         windowMs: 15 * 60_000,
       });
@@ -401,6 +405,44 @@ export async function POST(request: NextRequest) {
           createEmptyTeacherMemorySnapshot(),
         ];
 
+    // 1B. AUDIT-04 & AUDIT-07:
+    //     - Pre-verify `assessmentToken` BEFORE running `buildAdaptiveExplanationPlan()` so
+    //       tokenless/replayed/invalid client evaluations NEVER promote same-turn verified
+    //       mastery or clear unresolved verified misses.
+    //     - Derive `authoritativeMasteryState` STRICTLY from server-verified DB evidence
+    //       (NEVER trust client-supplied `data.masteryState`).
+    const preVerifiedToken =
+      user && sanitizedAnswerEvaluation
+        ? await preVerifyServerAssessmentToken({
+            supabase,
+            userId: user.id,
+            assessmentToken: sanitizedAnswerEvaluation.assessmentToken,
+            classNumber: resolvedClassNumber,
+            subjectSlug: data.subjectSlug ?? subject,
+            chapterSlug: data.chapterSlug ?? chapter,
+            topicSlug: resolvedTopicSlug,
+            question: sanitizedAnswerEvaluation.question,
+            expectedAnswer: sanitizedAnswerEvaluation.correctAnswer,
+          })
+        : { valid: false, alreadyConsumed: false, tokenId: null };
+
+    const authoritativeMasteryState =
+      user && trustedEvidence.available && trustedEvidence.verifiedTopicAttemptsCount > 0
+        ? computeMasteryAuditFromVerifiedStats({
+            conceptKey: `${resolvedClassNumber}:${data.subjectSlug ?? subject}:${data.chapterSlug ?? chapter}:${resolvedTopicSlug}`,
+            totalVerifiedAttempts: trustedEvidence.verifiedTopicAttemptsCount,
+            totalVerifiedCorrectCount: trustedEvidence.verifiedTopicCorrectCount,
+            distinctVerifiedQuestionHashesCount:
+              trustedEvidence.verifiedCorrectQuestionHashes.length,
+            distinctVerifiedSessionsCount:
+              trustedEvidence.verifiedCorrectDistinctSessions,
+            verifiedAccuracyPct: trustedEvidence.trustedRecentAccuracyPct,
+            unresolvedVerifiedMistakesCount: trustedEvidence.trustedPriorMissCount,
+            hasUnresolvedHighConfidenceMiss:
+              trustedEvidence.unresolvedVerifiedHighConfidenceMiss,
+          }).verifiedMasteryState
+        : null;
+
     // 2. Run Wave 5.1–5.6 Teaching Stack (Diagnostic + Adaptive + Misconception + Interactive + Verification + Memory)
     const {
       decision: teachingDecision,
@@ -422,10 +464,10 @@ export async function POST(request: NextRequest) {
       learningObjective,
       question,
       language,
-      masteryState: data.masteryState ?? null,
+      masteryState: authoritativeMasteryState,
       previousAttemptsCount: data.previousAttemptsCount,
-      recentAccuracyPct: data.recentAccuracyPct ?? null,
-      recentMistakesCount: data.recentMistakesCount,
+      recentAccuracyPct: trustedEvidence.trustedRecentAccuracyPct,
+      recentMistakesCount: trustedEvidence.trustedPriorMissCount,
       trustedPriorMissCount: trustedEvidence.trustedPriorMissCount,
       trustedDistinctMissSessions: trustedEvidence.trustedDistinctMissSessions,
       trustedRecentAccuracyPct: trustedEvidence.trustedRecentAccuracyPct,
@@ -457,6 +499,9 @@ export async function POST(request: NextRequest) {
       dialogueContext: sanitizedDialogueContext ?? null,
       devicePerformance: data.devicePerformance ?? null,
       teacherMemorySnapshot: loadedTeacherMemory,
+      assessmentTokenVerified: sanitizedAnswerEvaluation
+        ? preVerifiedToken.valid
+        : undefined,
     });
 
     const selectedStrategy: TeachingStrategy = teachingDecision.selectedStrategy;
@@ -577,7 +622,7 @@ export async function POST(request: NextRequest) {
             triedStrategies: canonicalTriedStrategies,
             failedStrategies: canonicalFailedStrategies,
             preferredStrategies: canonicalPreferredStrategies,
-            masteryState: data.masteryState ?? null,
+            masteryState: authoritativeMasteryState,
             previousAttemptsCount: data.previousAttemptsCount ?? null,
             recentAccuracyPct: trustedEvidence.trustedRecentAccuracyPct,
             recentMistakesCount: trustedEvidence.trustedPriorMissCount,
@@ -609,7 +654,16 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 4. Synthesize tailored explanation via existing Gemini server provider
+    // 4. Shared distributed Gemini provider budget check before live LLM synthesis (AUDIT-10)
+    const budget = await checkGeminiProviderBudget({
+      userId: user?.id ?? null,
+      ip: user ? null : getClientIp(request),
+    });
+    if (!budget.allowed) {
+      return rateLimitExceededResponse(budget);
+    }
+
+    // Synthesize tailored explanation via existing Gemini server provider
     const adaptivePromptBlock = buildAdaptiveExplanationPromptBlock(
       adaptivePlan,
       misconceptionDiagnosis,
@@ -717,7 +771,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error(
       "Chat API error:",
-      error instanceof Error ? error.message : "Unknown error"
+      sanitizeErrorMessageForLog(error)
     );
 
     if (fallbackParams) {

@@ -195,7 +195,17 @@ async function main() {
   const nextBin = path.join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
   const server = spawn(process.execPath, [nextBin, "start", "-p", String(PORT), "-H", "127.0.0.1"], {
     stdio: "pipe",
-    env: { ...process.env },
+    env: {
+      ...process.env,
+      // Provide dedicated ephemeral test secrets to the isolated `next start`
+      // process (AUDIT-01 forbids production fallback to SUPABASE_SERVICE_ROLE_KEY).
+      DEMO_SESSION_SECRET:
+        process.env.DEMO_SESSION_SECRET ||
+        "live-security-ephemeral-demo-secret-32ch!",
+      DIAGNOSTIC_EVIDENCE_SECRET:
+        process.env.DIAGNOSTIC_EVIDENCE_SECRET ||
+        "live-security-ephemeral-evid-secret-32ch!",
+    },
   });
 
   try {

@@ -46,15 +46,17 @@ export function parseJson<T>(text: string): T {
       return JSON.parse(repaired) as T;
     }
   } catch (error) {
+    // AUDIT-09: NEVER log raw Gemini output, prompts, or quiz answers.
+    // Emit only safe structured parse diagnostics (byte/char count + syntax position).
+    const rawMsg = error instanceof Error ? error.message : "";
+    const posMatch = rawMsg.match(/position\s+(\d+)/i);
     console.error(
-      "❌ Failed to parse Gemini response:"
-    );
-
-    console.error(text);
-
-    console.error(
-      "Parser error:",
-      error
+      JSON.stringify({
+        code: "GEMINI_JSON_PARSE_FAILED",
+        charLength: typeof text === "string" ? text.length : 0,
+        errorName: error instanceof Error ? error.name : "Error",
+        syntaxPosition: posMatch ? Number(posMatch[1]) : null,
+      })
     );
 
     throw new Error(

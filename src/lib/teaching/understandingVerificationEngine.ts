@@ -616,6 +616,13 @@ export interface UnderstandingVerificationInput {
   trustedUnresolvedHighConfidenceMiss?: boolean;
   ignoredUnverifiedEventsCount?: number;
   nonEvidenceSignals?: NonEvidenceClientSignals;
+  /**
+   * AUDIT-04: When `answerEvaluation` is present on an API request, explicitly
+   * indicates whether a valid, unconsumed server-issued `assessmentToken` backed
+   * this turn. When `false`, same-turn coaching is provided without elevating
+   * authoritative mastery or clearing unresolved verified mistakes.
+   */
+  assessmentTokenVerified?: boolean;
 }
 
 export function buildStudentUnderstandingReport(
@@ -636,7 +643,12 @@ export function buildStudentUnderstandingReport(
       )
     : null;
 
+  const unattestedAnswerTurn = Boolean(
+    input.answerEvaluation && input.assessmentTokenVerified === false
+  );
+
   const currentTurnDemonstrated =
+    !unattestedAnswerTurn &&
     input.decision.misconceptionState === "demonstrated_understanding" &&
     currentLevel !== "recall";
 
@@ -658,7 +670,7 @@ export function buildStudentUnderstandingReport(
     Math.floor(input.trustedVerifiedCorrectSessions ?? 0)
   );
 
-  const masteryAudit = computeMasteryAuditFromVerifiedStats({
+  const rawMasteryAudit = computeMasteryAuditFromVerifiedStats({
     conceptKey,
     totalVerifiedAttempts: totalAttempts,
     totalVerifiedCorrectCount: totalCorrect,
@@ -674,6 +686,16 @@ export function buildStudentUnderstandingReport(
     priorVerifiedQuestionHashes: priorHashes,
     nonEvidenceSignals: input.nonEvidenceSignals,
   });
+
+  const masteryAudit = unattestedAnswerTurn
+    ? masteryEvidenceAuditSchema.parse({
+        ...rawMasteryAudit,
+        promotionBlockers: [
+          "No valid server-issued assessment token backed this check — complete a classroom quiz or verified check to record authoritative mastery.",
+          ...rawMasteryAudit.promotionBlockers,
+        ].slice(0, 10),
+      })
+    : rawMasteryAudit;
 
   const { level: nextRecommendedLevel, modality } = selectNextLevelAndModality({
     classNumber: safeClass,
@@ -755,6 +777,14 @@ export function buildStudentUnderstandingReport(
     },
   ];
 
+  if (unattestedAnswerTurn) {
+    evidenceAuditTrail.push({
+      signal: "unattested_turn_mastery_blocked",
+      trusted: false,
+      detail:
+        "Tokenless or invalid-token answerEvaluation received; coaching provided without promoting verified mastery or clearing unresolved mistakes.",
+    });
+  }
   if (masteryAudit.duplicateQuestionBlocked) {
     evidenceAuditTrail.push({
       signal: "duplicate_question_mastery_blocked",

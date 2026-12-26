@@ -37,7 +37,11 @@ import {
   type StudentProfile,
 } from "@/lib/db/students";
 import { buildUnifiedLearningProfile } from "@/lib/intelligence/unifiedProfile";
-import { buildSmartRevisionPlan } from "@/lib/intelligence/revisionPlanner";
+import {
+  buildSmartRevisionPlan,
+  type VerifiedRecurringConceptSignal,
+} from "@/lib/intelligence/revisionPlanner";
+import type { TeacherMemorySnapshot } from "@/lib/teaching/teacherMemorySchemas";
 import { buildPersonalisedLearningPath } from "@/lib/intelligence/learningPath";
 import { evaluateLearningGoals } from "@/lib/intelligence/goalsEngine";
 import {
@@ -128,6 +132,9 @@ export function DashboardCommandCenter({
   const [cloudGoals, setCloudGoals] = useState<StudentLearningGoalRecord[]>(
     initialData.learningGoals ?? []
   );
+  const [teacherMemory, setTeacherMemory] = useState<TeacherMemorySnapshot | null>(
+    initialData.teacherMemorySnapshot ?? null
+  );
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>(
     initialData.cloudSyncStatus ?? "local_only"
   );
@@ -138,6 +145,18 @@ export function DashboardCommandCenter({
     const timer = window.setTimeout(() => {
       setDeviceState(readDeviceLearningState(initialData.user.id));
       setHasHydratedDeviceState(true);
+      const sectionParam = new URLSearchParams(window.location.search).get(
+        "section"
+      );
+      if (
+        sectionParam === "today" ||
+        sectionParam === "syllabus" ||
+        sectionParam === "revision" ||
+        sectionParam === "goals" ||
+        sectionParam === "profile"
+      ) {
+        setActiveSection(sectionParam);
+      }
     }, 0);
 
     // Gate cloud sync flush strictly behind active migrated cloud tables so
@@ -281,6 +300,28 @@ export function DashboardCommandCenter({
     ]
   );
 
+  const verifiedRecurringConcepts = useMemo<VerifiedRecurringConceptSignal[]>(() => {
+    if (!teacherMemory?.available) return [];
+    return teacherMemory.observedFacts
+      .filter(
+        (fact) =>
+          fact.kind === "recurring_misconception" ||
+          fact.kind === "revision_due_trap" ||
+          fact.kind === "verified_prerequisite_gap" ||
+          fact.unresolvedMissCount >= 2
+      )
+      .map((fact) => ({
+        conceptKey: fact.conceptKey,
+        verifiedRecurrenceCount: Math.max(
+          fact.kind === "recurring_misconception" || fact.kind === "revision_due_trap"
+            ? 2
+            : 1,
+          fact.unresolvedMissCount
+        ),
+        misconceptionId: fact.id,
+      }));
+  }, [teacherMemory]);
+
   const revisionPlan = useMemo(
     () =>
       buildSmartRevisionPlan({
@@ -291,6 +332,7 @@ export function DashboardCommandCenter({
         reviewLogs: deviceState.reviewLogs,
         learningEvents: cloudEvents,
         activeGoals: mergedGoals,
+        verifiedRecurringConcepts,
         dailyCap: activeRevisionCap,
         timeZone: activeTimeZone,
         referenceDate,
@@ -303,6 +345,7 @@ export function DashboardCommandCenter({
       deviceState.reviewLogs,
       cloudEvents,
       mergedGoals,
+      verifiedRecurringConcepts,
       activeRevisionCap,
       activeTimeZone,
       referenceDate,
@@ -800,6 +843,8 @@ export function DashboardCommandCenter({
               dailyRevisionCap={activeRevisionCap}
               timeZone={activeTimeZone}
               cloudSyncStatus={cloudSyncStatus}
+              teacherMemory={teacherMemory}
+              onTeacherMemoryUpdated={setTeacherMemory}
               onUpdateDailyGoal={handleUpdateDailyGoal}
               onUpdateRevisionCap={handleUpdateRevisionCap}
               onUpdateTimeZone={handleUpdateTimeZone}

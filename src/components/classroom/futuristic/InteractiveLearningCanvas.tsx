@@ -8,6 +8,7 @@ import type { LessonLanguage } from "@/lib/curriculum/normalize";
 import { compileStepToVisualScene } from "@/lib/whiteboard/lessonVisualCompiler";
 import type { BoardHighlightSignal } from "@/lib/whiteboard/boardAnnotationEngine";
 import type { InteractiveSimulationId } from "@/lib/simulations/simulationCatalog";
+import type { InteractiveDemoPlan } from "@/lib/teaching/interactiveTeachingSchemas";
 import { IntelligentTeachingBoard } from "./IntelligentTeachingBoard";
 
 const LazyInteractiveSimulationLab = dynamic(
@@ -63,6 +64,11 @@ interface InteractiveLearningCanvasProps {
   overrideSimulationId?: InteractiveSimulationId | null;
   overrideSimulationNote?: string | null;
   onClearSimulationOverride?: () => void;
+  /** Wave 5.4 / AUDIT-05: Synchronized guided demo steps & structured board fallback. */
+  activeDemoPlan?: InteractiveDemoPlan | null;
+  activeDemoStepIndex?: number;
+  onSelectDemoStep?: (stepIndex: number) => void;
+  onDismissDemoPlan?: () => void;
 }
 
 const INDIAN_PLACE_NAMES = [
@@ -165,6 +171,10 @@ export function InteractiveLearningCanvas({
   overrideSimulationId = null,
   overrideSimulationNote = null,
   onClearSimulationOverride,
+  activeDemoPlan = null,
+  activeDemoStepIndex = 0,
+  onSelectDemoStep,
+  onDismissDemoPlan,
 }: InteractiveLearningCanvasProps) {
   const combinedText = `${topicName ?? ""} ${step.title} ${step.boardInstruction} ${step.boardContent}`;
 
@@ -257,6 +267,86 @@ export function InteractiveLearningCanvas({
           }
           showControls={true}
         />
+
+        {/* WAVE 5.4 SYNCHRONIZED GUIDED DEMO STRIP (BOARD + LAB PATCH + STRUCTURED FALLBACK) */}
+        {activeDemoPlan && activeDemoPlan.synchronizedSteps.length > 0 && (() => {
+          const safeDemoIdx = Math.min(
+            Math.max(0, activeDemoStepIndex),
+            activeDemoPlan.synchronizedSteps.length - 1
+          );
+          const curDemoStep = activeDemoPlan.synchronizedSteps[safeDemoIdx];
+          return (
+            <div
+              data-testid="mika-guided-demo-strip"
+              className="space-y-2 rounded-2xl border border-cyan-300/35 bg-gradient-to-r from-cyan-500/[0.10] via-slate-900/90 to-indigo-500/[0.08] p-3 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Sparkles size={13} className="text-cyan-300" />
+                  <span className="font-bold text-cyan-100">
+                    Mika&apos;s Guided Visual Demo — Step {curDemoStep.stepIndex + 1} of{" "}
+                    {activeDemoPlan.synchronizedSteps.length}
+                  </span>
+                  <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                    {activeDemoPlan.performanceTier.replace(/_/g, " ")}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safeDemoIdx <= 0}
+                    onClick={() => onSelectDemoStep?.(safeDemoIdx - 1)}
+                    className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-slate-200 hover:text-white disabled:opacity-40"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safeDemoIdx >= activeDemoPlan.synchronizedSteps.length - 1}
+                    onClick={() => onSelectDemoStep?.(safeDemoIdx + 1)}
+                    className="rounded-md border border-cyan-300/35 bg-cyan-400/15 px-2 py-0.5 text-[10px] font-bold text-cyan-100 hover:bg-cyan-400/25 disabled:opacity-40"
+                  >
+                    Next Step
+                  </button>
+                  {onDismissDemoPlan && (
+                    <button
+                      type="button"
+                      onClick={onDismissDemoPlan}
+                      className="rounded-md border border-white/10 px-2 py-0.5 text-[10px] text-slate-400 hover:text-white"
+                    >
+                      Close
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="text-slate-100">{curDemoStep.spokenCaptionCue}</p>
+              <div className="flex flex-wrap items-center gap-2 text-[10px] text-cyan-200/90">
+                <span>Board cue: {curDemoStep.boardAction.replace(/_/g, " ")}</span>
+                <span>• Focus: {curDemoStep.highlightTarget}</span>
+                <span>• Teacher cue: {curDemoStep.avatarCue.replace(/_/g, " ")}</span>
+                {curDemoStep.simulationControlPatch && (
+                  <span
+                    data-testid="mika-demo-sim-patch-badge"
+                    className="rounded-full border border-emerald-300/30 bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-200"
+                  >
+                    Lab controls synced:{" "}
+                    {Object.entries(curDemoStep.simulationControlPatch)
+                      .map(([k, v]) => `${k}=${v}`)
+                      .join(", ")}
+                  </span>
+                )}
+              </div>
+              {!activeDemoPlan.simulationId && activeDemoPlan.fallback.active && (
+                <p
+                  data-testid="mika-structured-board-fallback"
+                  className="rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 text-[11px] text-slate-300"
+                >
+                  {activeDemoPlan.fallback.fallbackSummary}
+                </p>
+              )}
+            </div>
+          );
+        })()}
 
         {/* WAVE 3 REUSABLE INTERACTIVE SIMULATION LAB (LAZY-LOADED + WAVE 5.1 TEACHER LAUNCH) */}
         {(overrideSimulationId ?? visualScene.visualPlan?.recommendedSimulationId) && (

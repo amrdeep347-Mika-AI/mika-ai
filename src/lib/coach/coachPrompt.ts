@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { sanitizePromptInput } from "@/lib/security/request";
 import type { LessonLanguage } from "@/lib/curriculum/normalize";
-import type { CoachFactSheet } from "./deterministicCoach";
+import type {
+  CoachFactSheet,
+  VerifiedCoachMemorySummary,
+} from "./deterministicCoach";
 
 export const coachFactSheetSchema = z
   .object({
@@ -68,8 +71,9 @@ export function buildStudyCoachPrompt(params: {
   language: LessonLanguage;
   mode: "briefing" | "question";
   question?: string;
+  verifiedMemory?: VerifiedCoachMemorySummary | null;
 }): string {
-  const { factSheet, language, mode, question } = params;
+  const { factSheet, language, mode, question, verifiedMemory } = params;
 
   const safeFactSheet: CoachFactSheet = {
     ...factSheet,
@@ -107,14 +111,28 @@ export function buildStudyCoachPrompt(params: {
   return [
     "You are Professor Mika, a calm, trustworthy AI Study Coach for an Indian CBSE student.",
     languageDirective,
-    "STRICT HONESTY RULES:",
-    "1. Cite ONLY numbers, topics, and facts present in the verified <fact_sheet> JSON below.",
-    "2. NEVER invent scores, streaks, mastery claims, or syllabus chapters not in <fact_sheet>.",
-    "3. If totalStudiedTopics is 0 or overallAccuracyPct is null, honestly welcome the student as a beginner instead of giving fake praise.",
-    "4. Keep every field concise (1-2 sentences), calm, specific, and motivating without hype or artificial XP language.",
-    "5. Output ONLY valid JSON matching the exact schema keys: greeting, todayFocusSummary, strengthSpotlight, growthAreaCoaching, planAdjustmentNote" +
+    "STRICT HONESTY & EVIDENCE SEPARATION RULES:",
+    "1. Cite ONLY numbers, topics, and facts present in <server_verified_memory> or <fact_sheet> below.",
+    "2. Treat <server_verified_memory> as AUTHORITATIVE observed assessment facts; treat <fact_sheet> as client-side activity summary and NEVER call client-only claims 'server-verified mastery' if <server_verified_memory> shows zero verified strengths or active recurring difficulties.",
+    "3. Treat tentativePreferredStrategies in <server_verified_memory> strictly as tentative preferences, never permanent labels.",
+    "4. If totalStudiedTopics is 0 and observedFactCount is 0, honestly welcome the student as a beginner instead of giving fake praise.",
+    "5. Keep every field concise (1-2 sentences), calm, specific, and motivating without hype or artificial XP language.",
+    "6. Output ONLY valid JSON matching the exact schema keys: greeting, todayFocusSummary, strengthSpotlight, growthAreaCoaching, planAdjustmentNote" +
       (mode === "question" ? ", coachAnswer" : "") +
       ".",
+    "",
+    "<server_verified_memory>",
+    JSON.stringify(
+      verifiedMemory ?? {
+        hasVerifiedMemory: false,
+        observedFactCount: 0,
+        verifiedStrengths: [],
+        confirmedRecurringDifficulties: [],
+        verifiedWeaknesses: [],
+        tentativePreferredStrategies: [],
+      }
+    ),
+    "</server_verified_memory>",
     "",
     "<fact_sheet>",
     JSON.stringify(safeFactSheet),

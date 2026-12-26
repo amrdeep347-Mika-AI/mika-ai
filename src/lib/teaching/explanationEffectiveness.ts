@@ -16,6 +16,10 @@ import {
   verifyServerStrategyEnvelope,
   type VerifiableEventRowLike,
 } from "./serverEvidenceAttestation";
+import {
+  queryServerVerifiedLearningEvents,
+  resolveServerEvidenceWriteClient,
+} from "./serverEvidenceClient";
 
 /**
  * Module E — Trusted Server-Side Explanation Effectiveness Tracking (Wave 5.2 + W5-06 Hardened).
@@ -235,35 +239,16 @@ export async function loadTrustedStrategyEffectiveness(params: {
   }
 
   try {
-    const eventsTable = client.from("student_learning_events") as {
-      select?: (cols: string) => {
-        eq: (col: string, val: unknown) => {
-          in: (col: string, vals: string[]) => {
-            order: (col: string, opts: { ascending: boolean }) => {
-              limit: (n: number) => Promise<{
-                data: StoredStrategyEventRow[] | null;
-                error: { code?: string; message?: string } | null;
-              }>;
-            };
-          };
-        };
-      };
-    };
+    const data = await queryServerVerifiedLearningEvents({
+      supabase: params.supabase,
+      userId: params.userId,
+      eventTypes: ["strategy_feedback"],
+      columns:
+        "student_id, client_event_id, event_type, class_number, subject_slug, chapter_slug, topic_slug, concept_key, had_high_confidence_miss, occurred_at, metadata",
+      maxRows: 300,
+    });
 
-    if (typeof eventsTable?.select !== "function") {
-      return emptyProfile();
-    }
-
-    const { data, error } = await eventsTable
-      .select(
-        "student_id, client_event_id, event_type, class_number, subject_slug, chapter_slug, topic_slug, concept_key, had_high_confidence_miss, occurred_at, metadata"
-      )
-      .eq("student_id", params.userId)
-      .in("event_type", ["strategy_feedback"])
-      .order("occurred_at", { ascending: false })
-      .limit(120);
-
-    if (error || !Array.isArray(data) || data.length === 0) {
+    if (data.length === 0) {
       return emptyProfile();
     }
 
@@ -350,7 +335,11 @@ export async function recordServerVerifiedExplanationOutcome(params: {
   if (!signedRow) return false;
 
   try {
-    const eventsTable = client.from("student_learning_events") as {
+    const writeClient = resolveServerEvidenceWriteClient(params.supabase) as QueryLikeClient | null;
+    if (!writeClient || typeof writeClient.from !== "function") {
+      return false;
+    }
+    const eventsTable = writeClient.from("student_learning_events") as {
       insert?: (rows: Record<string, unknown>[]) => Promise<{
         error: { code?: string; message?: string } | null;
       }>;

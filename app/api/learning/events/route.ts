@@ -2,17 +2,28 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/supabase/server";
 import {
-  checkRateLimit,
+  checkDistributedRateLimit,
   rateLimitExceededResponse,
 } from "@/lib/security/rateLimit";
+import { sanitizeErrorMessageForLog } from "@/lib/security/logSanitizer";
 import { readJsonBodyWithLimit } from "@/lib/security/request";
 import { sanitizeClientEventMetadata } from "@/lib/teaching/serverEvidenceAttestation";
 
 const MAX_EVENTS_BODY_BYTES = 24 * 1024;
+const MAX_FUTURE_OCCURRED_AT_SKEW_MS = 5 * 60 * 1000;
+const MIN_ALLOWED_OCCURRED_AT_MS = Date.parse("2020-01-01T00:00:00.000Z");
 
 const singleEventSchema = z
   .object({
-    client_event_id: z.string().trim().min(1).max(160).optional(),
+    client_event_id: z
+      .string()
+      .trim()
+      .min(1)
+      .max(160)
+      .refine((id) => !id.toLowerCase().startsWith("srv-"), {
+        message: "client_event_id cannot use the reserved srv- server prefix.",
+      })
+      .optional(),
     concept_key: z.string().trim().min(3).max(300),
     class_number: z.number().int().min(1).max(12),
     subject_slug: z.string().trim().min(1).max(120),
@@ -32,7 +43,23 @@ const singleEventSchema = z
     had_high_confidence_miss: z.boolean().optional(),
     duration_seconds: z.number().int().min(1).max(7200).nullable().optional(),
     metadata: z.record(z.string(), z.unknown()).optional(),
-    occurred_at: z.string().datetime().optional(),
+    occurred_at: z
+      .string()
+      .datetime()
+      .refine(
+        (ts) => {
+          const ms = Date.parse(ts);
+          return (
+            Number.isFinite(ms) &&
+            ms >= MIN_ALLOWED_OCCURRED_AT_MS &&
+            ms <= Date.now() + MAX_FUTURE_OCCURRED_AT_SKEW_MS
+          );
+        },
+        {
+          message: "occurred_at must be a valid non-future timestamp.",
+        }
+      )
+      .optional(),
   })
   .strict()
   .refine(
@@ -82,7 +109,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const rate = checkRateLimit(`learning-events:get:${user.id}`, {
+    const rate = await checkDistributedRateLimit(`learning-events:get:${user.id}`, {
       limit: 60,
       windowMs: 60_000,
     });
@@ -120,7 +147,10 @@ export async function GET(request: Request) {
           events: [],
         });
       }
-      console.error("Failed loading student_learning_events:", error.message);
+      console.error(
+        "Failed loading student_learning_events:",
+        sanitizeErrorMessageForLog(error.message)
+      );
       return NextResponse.json(
         { success: false, error: "Unable to load learning history." },
         { status: 500 }
@@ -133,7 +163,7 @@ export async function GET(request: Request) {
       events: data ?? [],
     });
   } catch (err) {
-    console.error("Unexpected GET /api/learning/events error:", err);
+    console.error("Unexpected GET /api/learning/events error:", sanitizeErrorMessageForLog(err));
     return NextResponse.json(
       { success: false, error: "Unexpected server error." },
       { status: 500 }
@@ -148,7 +178,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const rate = checkRateLimit(`learning-events:post:${user.id}`, {
+    const rate = await checkDistributedRateLimit(`learning-events:post:${user.id}`, {
       limit: 40,
       windowMs: 60_000,
     });
@@ -367,7 +397,10 @@ export async function POST(request: Request) {
             { status: 202 }
           );
         }
-        console.error("Failed inserting student_learning_events:", error.message);
+        console.error(
+          "Failed inserting student_learning_events:",
+          sanitizeErrorMessageForLog(error.message)
+        );
         return NextResponse.json(
           { success: false, error: "Unable to persist learning events." },
           { status: 500 }
@@ -388,7 +421,7 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (err) {
-    console.error("Unexpected POST /api/learning/events error:", err);
+    console.error("Unexpected POST /api/learning/events error:", sanitizeErrorMessageForLog(err));
     return NextResponse.json(
       { success: false, error: "Unexpected server error." },
       { status: 500 }

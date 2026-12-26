@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getGeminiClient } from "./gemini";
 import { parseJson } from "./utils/parseJson";
+import { sanitizeErrorMessageForLog } from "@/lib/security/logSanitizer";
 
 if (typeof window !== "undefined") {
   throw new Error("Security violation: AI provider must only run on the server.");
@@ -211,7 +212,7 @@ export async function generateStructuredGeminiJson<T>({
       lastError = err instanceof Error ? err : new Error("Unknown AI generation error.");
 
       console.warn(
-        `[AI] task=${taskName} model=${activeModel} attempt=${attempt + 1}/${maxAttempts} status=error latencyMs=${Date.now() - startedAt} message=${lastError.message}`
+        `[AI] task=${taskName} model=${activeModel} attempt=${attempt + 1}/${maxAttempts} status=error latencyMs=${Date.now() - startedAt} message=${sanitizeErrorMessageForLog(lastError)}`
       );
 
       if (isFatalAuthOrConfigError(lastError.message)) {

@@ -1,11 +1,19 @@
 import crypto from "node:crypto";
 import {
+  buildSignedServerMemoryControlRow,
   verifyServerAssessmentRow,
+  verifyServerMemoryControlRow,
   verifyServerStrategyEnvelope,
+  type MemoryControlAction,
   type ServerAssessmentEvidencePayload,
   type VerifiableEventRowLike,
+  type VerifiedMemoryControlPayload,
   type VerifiedStrategyEnvelope,
 } from "./serverEvidenceAttestation";
+import {
+  queryServerVerifiedLearningEvents,
+  resolveServerEvidenceWriteClient,
+} from "./serverEvidenceClient";
 import { canonicalStringify } from "./teachingCache";
 import { evaluateVerifiedConceptMasteryFromRows } from "./understandingVerificationEngine";
 import type { AdaptiveStrategyName } from "./adaptiveExplanationSchemas";
@@ -435,10 +443,18 @@ export function buildTeacherMemorySnapshotFromRows(params: {
 
   const verifiedAssessments: ServerAssessmentEvidencePayload[] = [];
   const verifiedStrategies: VerifiedStrategyEnvelope[] = [];
+  const verifiedControls: VerifiedMemoryControlPayload[] = [];
   let ignoredUnverifiedRowsCount = 0;
 
   for (const row of params.rows) {
     if (row.event_type === "strategy_feedback") {
+      // Check server-signed student memory control records first (dismiss/restore/reset)
+      const ctrl = verifyServerMemoryControlRow(row, params.userId);
+      if (ctrl) {
+        verifiedControls.push(ctrl);
+        continue;
+      }
+
       const env = verifyServerStrategyEnvelope(row, params.userId);
       if (!env) {
         ignoredUnverifiedRowsCount += 1;
@@ -464,20 +480,74 @@ export function buildTeacherMemorySnapshotFromRows(params: {
     verifiedAssessments.push(ev);
   }
 
+  // Apply student-initiated server-signed memory resets and preference corrections chronologically
+  const sortedControls = [...verifiedControls].sort(
+    (a, b) => (Date.parse(a.occurredAt) || 0) - (Date.parse(b.occurredAt) || 0)
+  );
+  let lastAllResetMs = 0;
+  let lastPrefResetMs = 0;
+  const dismissedPrefs = new Set<string>();
+  for (const ctrl of sortedControls) {
+    const ms = Date.parse(ctrl.occurredAt) || 0;
+    if (ctrl.action === "reset_all_memory") {
+      if (ms > lastAllResetMs) lastAllResetMs = ms;
+      if (ms > lastPrefResetMs) lastPrefResetMs = ms;
+      dismissedPrefs.clear();
+    } else if (ctrl.action === "reset_preferences") {
+      if (ms > lastPrefResetMs) lastPrefResetMs = ms;
+      dismissedPrefs.clear();
+    } else if (ctrl.action === "dismiss_preference" && ctrl.preferenceKey) {
+      dismissedPrefs.add(ctrl.preferenceKey);
+    } else if (ctrl.action === "restore_preference" && ctrl.preferenceKey) {
+      dismissedPrefs.delete(ctrl.preferenceKey);
+    }
+  }
+
+  const effectiveAssessments =
+    lastAllResetMs > 0
+      ? verifiedAssessments.filter((ev) => (Date.parse(ev.occurredAt) || 0) > lastAllResetMs)
+      : verifiedAssessments;
+  const effectiveRowsForFacts =
+    lastAllResetMs > 0
+      ? params.rows.filter(
+          (r) => (Date.parse(String(r.occurred_at ?? "")) || 0) > lastAllResetMs
+        )
+      : params.rows;
+  const effectiveStrategies =
+    lastPrefResetMs > 0
+      ? verifiedStrategies.filter((env) => (Date.parse(env.occurredAt) || 0) > lastPrefResetMs)
+      : verifiedStrategies;
+
   const observedFacts = buildObservedFactsFromVerifiedAssessments({
-    rows: params.rows,
-    verifiedAssessments,
+    rows: effectiveRowsForFacts,
+    verifiedAssessments: effectiveAssessments,
     userId: params.userId,
   });
 
   const {
-    preferences: inferredPreferences,
+    preferences: rawPreferences,
     expiredCount,
-    contradictedCount,
+    contradictedCount: baseContradictedCount,
   } = buildInferredPreferencesFromVerifiedStrategies({
-    verifiedStrategies,
+    verifiedStrategies: effectiveStrategies,
     nowMs,
   });
+
+  let dismissedDowngraded = 0;
+  const inferredPreferences: InferredTeachingPreference[] = rawPreferences.map((pref) => {
+    if (dismissedPrefs.has(pref.preference) && pref.status !== "expired") {
+      dismissedDowngraded += 1;
+      return {
+        ...pref,
+        status: "superseded_by_contradiction" as const,
+        confidence: 0,
+        rationale:
+          "Dismissed by student memory preference control — Mika will not assume this style unless explicitly requested.",
+      };
+    }
+    return pref;
+  });
+  const contradictedCount = baseContradictedCount + dismissedDowngraded;
 
   const activePreferredStrategies = Array.from(
     new Set(
@@ -581,42 +651,24 @@ export async function loadTeacherMemorySnapshot(params: {
   }
 
   try {
-    const eventsTable = client.from("student_learning_events") as {
-      select?: (cols: string) => {
-        eq: (col: string, val: unknown) => {
-          in: (col: string, vals: string[]) => {
-            order: (col: string, opts: { ascending: boolean }) => {
-              limit: (n: number) => Promise<{
-                data: VerifiableEventRowLike[] | null;
-                error: { code?: string; message?: string } | null;
-              }>;
-            };
-          };
-        };
-      };
-    };
-
-    if (typeof eventsTable?.select !== "function") {
-      return createEmptyTeacherMemorySnapshot();
-    }
-
-    const { data, error } = await eventsTable
-      .select(
-        "student_id, client_event_id, event_type, concept_key, class_number, subject_slug, chapter_slug, topic_slug, score, total_questions, accuracy_pct, had_high_confidence_miss, metadata, occurred_at"
-      )
-      .eq("student_id", params.userId)
-      .in("event_type", [
+    const data = await queryServerVerifiedLearningEvents({
+      supabase: params.supabase,
+      userId: params.userId,
+      eventTypes: [
         "mistake_recorded",
         "mistake_resolved",
         "quiz_attempt",
         "spaced_review",
         "strategy_feedback",
-      ])
-      .order("occurred_at", { ascending: false })
-      .limit(120);
+      ],
+      maxRows: 400,
+      nowMs: params.nowMs,
+    });
 
-    if (error || !Array.isArray(data) || data.length === 0) {
-      return createEmptyTeacherMemorySnapshot();
+    if (data.length === 0) {
+      return createEmptyTeacherMemorySnapshot(
+        new Date(params.nowMs ?? Date.now()).toISOString()
+      );
     }
 
     return buildTeacherMemorySnapshotFromRows({
@@ -626,6 +678,55 @@ export async function loadTeacherMemorySnapshot(params: {
     });
   } catch {
     return createEmptyTeacherMemorySnapshot();
+  }
+}
+
+/**
+ * Persists a server-signed student memory control record (dismiss/restore an
+ * inferred preference or safely reset retained teaching memory) into the
+ * existing RLS-protected `student_learning_events` table without weakening
+ * anti-DELETE RLS protection or creating a duplicate database table.
+ */
+export async function recordStudentMemoryControl(params: {
+  supabase: unknown;
+  userId: string | null | undefined;
+  classNumber?: number;
+  action: MemoryControlAction;
+  preferenceKey?: string | null;
+}): Promise<{ recorded: boolean; reason: "recorded" | "unauthenticated" | "signing_unavailable" | "db_unavailable" }> {
+  if (!params.userId) {
+    return { recorded: false, reason: "unauthenticated" };
+  }
+  const signedRow = buildSignedServerMemoryControlRow({
+    studentId: params.userId,
+    classNumber: params.classNumber,
+    action: params.action,
+    preferenceKey: params.preferenceKey ?? null,
+  });
+  if (!signedRow) {
+    return { recorded: false, reason: "signing_unavailable" };
+  }
+  const writeClient = resolveServerEvidenceWriteClient(params.supabase) as QueryLikeClient | null;
+  if (!writeClient || typeof writeClient.from !== "function") {
+    return { recorded: false, reason: "db_unavailable" };
+  }
+  try {
+    const table = writeClient.from("student_learning_events") as {
+      insert?: (rows: Record<string, unknown>[]) => Promise<{
+        error: { code?: string; message?: string } | null;
+      }>;
+    };
+    if (typeof table?.insert !== "function") {
+      return { recorded: false, reason: "db_unavailable" };
+    }
+    const { error } = await table.insert([
+      signedRow as unknown as Record<string, unknown>,
+    ]);
+    return error
+      ? { recorded: false, reason: "db_unavailable" }
+      : { recorded: true, reason: "recorded" };
+  } catch {
+    return { recorded: false, reason: "db_unavailable" };
   }
 }
 

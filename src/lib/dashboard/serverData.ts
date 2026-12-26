@@ -12,6 +12,8 @@ import type {
   StudentLearningEvent,
   StudentLearningGoalRecord,
 } from "@/lib/intelligence/learningEvents";
+import type { TeacherMemorySnapshot } from "@/lib/teaching/teacherMemorySchemas";
+import { loadTeacherMemorySnapshot } from "@/lib/teaching/teacherMemoryEngine";
 import { getOrLoadCachedClassCurriculum } from "./catalogCache";
 import type {
   DashboardChapterNode,
@@ -30,6 +32,7 @@ export interface DashboardServerPayload {
   progress: StudentProgressRecord[];
   learningEvents: StudentLearningEvent[];
   learningGoals: StudentLearningGoalRecord[];
+  teacherMemorySnapshot?: TeacherMemorySnapshot;
   cloudSyncStatus: CloudSyncStatus;
   studentTimeZone: string;
   dailyRevisionCap: number;
@@ -207,6 +210,7 @@ export async function loadDashboardServerData(): Promise<DashboardServerPayload 
     goalsRes,
     sessionRes,
     classesRes,
+    teacherMemorySnapshot,
   ] = await Promise.all([
     supabase
       .from("student_profiles")
@@ -255,6 +259,10 @@ export async function loadDashboardServerData(): Promise<DashboardServerPayload 
       .from("classes")
       .select("class_number")
       .order("class_number", { ascending: true }),
+    loadTeacherMemorySnapshot({
+      supabase,
+      userId: user.id,
+    }),
   ]);
 
   const rawProfile = profileRes.data;
@@ -354,6 +362,7 @@ export async function loadDashboardServerData(): Promise<DashboardServerPayload 
     progress,
     learningEvents,
     learningGoals,
+    teacherMemorySnapshot,
     cloudSyncStatus: cloudSyncAvailable ? "synced" : "local_only",
     studentTimeZone,
     dailyRevisionCap,

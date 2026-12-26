@@ -15,7 +15,10 @@ import {
 } from "../src/lib/teaching/teachingCache";
 import { generateStructuredGeminiJson } from "../src/lib/ai/provider";
 import { decideTeachingMove } from "../src/lib/teaching/teachingIntelligenceEngine";
-import { buildSignedServerAssessmentRow } from "../src/lib/teaching/serverEvidenceAttestation";
+import {
+  buildSignedServerAssessmentRow,
+  issueServerAssessmentToken,
+} from "../src/lib/teaching/serverEvidenceAttestation";
 import { FuturisticAskMika } from "../src/components/classroom/futuristic/FuturisticAskMika";
 import { FuturisticQuizPanel } from "../src/components/classroom/futuristic/FuturisticQuizPanel";
 
@@ -695,6 +698,16 @@ async function main() {
         `Route ML (${ml.label}): must ask diagnostic question`
       );
 
+      const mlValidToken = issueServerAssessmentToken({
+        studentId: mockUser!.id,
+        classNumber: 10,
+        subjectSlug: "science",
+        chapterSlug: "electricity-11",
+        topicSlug: "ohm-s-law",
+        question: "Using Ohm's law, find current when V=12 V and R=4 Ω.",
+        expectedAnswer: "3 A",
+        itemId: `ml-valid-${ml.label}`,
+      });
       const mlValid = await postChat({
         question: "Check my Ohm's law answer",
         className: "Class 10",
@@ -711,6 +724,7 @@ async function main() {
           correctAnswer: "3 A",
           studentReasoning: ml.validReasoning,
           confidence: "confident",
+          assessmentToken: mlValidToken ?? undefined,
         },
       });
       assert.equal(mlValid.status, 200);
@@ -796,9 +810,10 @@ async function main() {
     assert.equal(r2.json.responseSource, "cache");
     assert.equal(geminiCallCount, 1);
 
+    // AUDIT-07 security invariant: untrusted client `masteryState: "mastered"` MUST NOT
+    // escalate server-calculated explanationComplexity to "extended" without verified history!
     const rMastered = await postChat({ ...openQuestionBase, masteryState: "mastered" });
-    assert.equal(rMastered.json.responseSource, "gemini");
-    assert.equal(rMastered.json.teachingDecision?.explanationComplexity, "extended");
+    assert.equal(rMastered.json.teachingDecision?.explanationComplexity, "grade_level");
 
     const rFailed = await postChat({
       ...openQuestionBase,

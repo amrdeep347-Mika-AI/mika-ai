@@ -28,6 +28,8 @@ export interface TeachingStep {
   correctAnswer: string;
 
   celebration: string;
+
+  assessmentToken?: string;
 }
 
 /* =========================================================
@@ -40,6 +42,8 @@ export interface QuizQuestion {
   options: string[];
 
   answer: string;
+
+  assessmentToken?: string;
 }
 
 /* =========================================================

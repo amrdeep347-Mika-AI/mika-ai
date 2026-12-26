@@ -282,6 +282,7 @@ export interface AdaptiveTutorMisconceptionContext {
   studentReasoning?: string;
   confidence?: "unsure" | "somewhat" | "confident";
   timesMissed?: number;
+  assessmentToken?: string;
 }
 
 export interface AdaptiveTutorHistoryItem {

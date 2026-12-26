@@ -21,6 +21,8 @@ import type { TeachingDecision } from "@/lib/teaching/schemas";
 import type { AdaptiveExplanationPlan } from "@/lib/teaching/adaptiveExplanationSchemas";
 import type { MisconceptionDiagnosisResult } from "@/lib/teaching/misconceptionSchemas";
 import type { InteractiveDemoPlan } from "@/lib/teaching/interactiveTeachingSchemas";
+import type { StudentUnderstandingReport } from "@/lib/teaching/verificationSchemas";
+import type { TeacherMemorySnapshot } from "@/lib/teaching/teacherMemorySchemas";
 import type { InteractiveSimulationId } from "@/lib/simulations/simulationCatalog";
 
 export interface AskMikaChatMessage {
@@ -37,6 +39,8 @@ export interface AskMikaChatMessage {
   adaptiveExplanationPlan?: AdaptiveExplanationPlan;
   misconceptionDiagnosis?: MisconceptionDiagnosisResult | null;
   interactiveDemoPlan?: InteractiveDemoPlan | null;
+  verificationReport?: StudentUnderstandingReport | null;
+  teacherMemorySnapshot?: TeacherMemorySnapshot | null;
   misconceptionAnalysis?: {
     classification:
       | "likely_conceptual_misconception"
@@ -65,6 +69,8 @@ interface FuturisticAskMikaProps {
     title: string,
     prompt: string
   ) => void;
+  /** Wave 5.4 / AUDIT-05: Synchronize Mika's guided demo step onto board & lab controls. */
+  onApplyDemoStep?: (plan: InteractiveDemoPlan, stepIndex: number) => void;
 }
 
 const QUICK_PROMPTS: ReadonlyArray<{
@@ -164,6 +170,7 @@ export function FuturisticAskMika({
   onTryAnotherWay,
   onRateStrategy,
   onLaunchSimulation,
+  onApplyDemoStep,
 }: FuturisticAskMikaProps) {
   const [revealedHints, setRevealedHints] = useState<Record<number, boolean>>({});
   const [ratedMessages, setRatedMessages] = useState<
@@ -343,6 +350,68 @@ export function FuturisticAskMika({
                     </p>
                   )}
 
+                {/* Wave 5.3 Structured Misconception Diagnosis (Preserves Uncertainty Clearly) */}
+                {msg.role === "mika" &&
+                  msg.misconceptionDiagnosis &&
+                  (msg.misconceptionDiagnosis.hasActiveMisconception ||
+                    msg.misconceptionDiagnosis.rootCauseCategory ===
+                      "insufficient_evidence" ||
+                    msg.misconceptionDiagnosis.selfReportedUnderstandingRejected) && (
+                    <div
+                      data-testid="mika-misconception-card"
+                      className="mt-2 space-y-1 rounded-lg border border-amber-300/25 bg-amber-500/[0.08] px-2.5 py-2 text-[10px] text-amber-100"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-bold uppercase tracking-wide text-amber-200">
+                          {msg.misconceptionDiagnosis.rootCauseCategory ===
+                            "insufficient_evidence" ||
+                          msg.misconceptionDiagnosis.confidence === "low"
+                            ? "Diagnostic check — uncertainty preserved"
+                            : `Pinpointed gap: ${String(
+                                msg.misconceptionDiagnosis.rootCauseCategory ?? "concept"
+                              ).replace(/_/g, " ")}`}
+                        </span>
+                        <span className="rounded-full border border-amber-300/30 bg-amber-400/15 px-2 py-0.5 text-[9px] font-semibold">
+                          Confidence: {msg.misconceptionDiagnosis.confidence}
+                        </span>
+                      </div>
+                      {msg.misconceptionDiagnosis.selfReportedUnderstandingRejected && (
+                        <p
+                          data-testid="mika-self-report-guard"
+                          className="text-amber-200"
+                        >
+                          Saying &ldquo;I understand&rdquo; is a great sign — let&apos;s confirm it with one quick check!
+                        </p>
+                      )}
+                      {msg.misconceptionDiagnosis.correctionPlan.pinpointedStep
+                        .preservedValidStep && (
+                        <p className="text-emerald-200">
+                          <strong>Valid part kept:</strong>{" "}
+                          {
+                            msg.misconceptionDiagnosis.correctionPlan.pinpointedStep
+                              .preservedValidStep
+                          }
+                        </p>
+                      )}
+                      {msg.misconceptionDiagnosis.correctionPlan.pinpointedStep
+                        .detectedFlaw && (
+                        <p className="text-amber-100">
+                          <strong>Exact step to repair:</strong>{" "}
+                          {
+                            msg.misconceptionDiagnosis.correctionPlan.pinpointedStep
+                              .detectedFlaw
+                          }
+                        </p>
+                      )}
+                      {msg.misconceptionDiagnosis.correctionPlan.counterexample && (
+                        <p className="text-slate-200">
+                          <strong>Quick counterexample:</strong>{" "}
+                          {msg.misconceptionDiagnosis.correctionPlan.counterexample}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                 {/* Wave 5.4 Synchronized Visual & Student Interaction Cue (Respects Reduced Motion) */}
                 {msg.role === "mika" &&
                   msg.interactiveDemoPlan &&
@@ -350,7 +419,7 @@ export function FuturisticAskMika({
                   msg.interactiveDemoPlan.primaryInteraction && (
                     <div
                       data-testid="mika-interactive-demo-card"
-                      className="mt-2 rounded-lg border border-cyan-300/20 bg-cyan-500/[0.06] px-2.5 py-2 text-[10px] text-cyan-100"
+                      className="mt-2 space-y-1.5 rounded-lg border border-cyan-300/20 bg-cyan-500/[0.06] px-2.5 py-2 text-[10px] text-cyan-100"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <span className="font-bold uppercase tracking-wide text-cyan-200">
@@ -365,9 +434,104 @@ export function FuturisticAskMika({
                               : `${msg.interactiveDemoPlan.synchronizedSteps.length} synced cues`}
                         </span>
                       </div>
-                      <p className="mt-1 text-slate-200">
+                      <p className="text-slate-200">
                         {msg.interactiveDemoPlan.primaryInteraction.prompt}
                       </p>
+                      {msg.interactiveDemoPlan.synchronizedSteps.length > 0 &&
+                        onApplyDemoStep && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            {msg.interactiveDemoPlan.synchronizedSteps
+                              .slice(0, 4)
+                              .map((syncStep, stepIdx) => (
+                                <button
+                                  key={syncStep.stepIndex}
+                                  type="button"
+                                  data-testid={`mika-sync-step-btn-${stepIdx}`}
+                                  onClick={() =>
+                                    onApplyDemoStep(msg.interactiveDemoPlan!, stepIdx)
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-md border border-cyan-300/35 bg-cyan-400/15 px-2 py-0.5 text-[10px] font-bold text-cyan-100 transition hover:bg-cyan-400/25"
+                                >
+                                  Step {syncStep.stepIndex + 1}
+                                  {syncStep.simulationControlPatch ? " • Apply Lab" : " • Sync Board"}
+                                </button>
+                              ))}
+                          </div>
+                        )}
+                    </div>
+                  )}
+
+                {/* Wave 5.5 Auditable Understanding Verification Status (Verified vs Practice-Only) */}
+                {msg.role === "mika" && msg.verificationReport && (
+                  <div
+                    data-testid="mika-verification-report-card"
+                    className="mt-2 space-y-1 rounded-lg border border-indigo-300/25 bg-indigo-500/[0.08] px-2.5 py-2 text-[10px] text-indigo-100"
+                  >
+                    {(() => {
+                      const vr = msg.verificationReport;
+                      const isUnattested = vr.evidenceAuditTrail.some(
+                        (e) => e.signal === "unattested_turn_mastery_blocked"
+                      );
+                      const state = vr.masteryAudit.verifiedMasteryState;
+                      const badgeLabel = isUnattested
+                        ? "Practice only (unverified turn)"
+                        : vr.masteryAudit.recallOnlyBlocked
+                          ? "Recall only — explain why to verify"
+                          : state === "mastered"
+                            ? "Server-verified mastery"
+                            : state === "demonstrated_understanding"
+                              ? "Verified understanding (spaced check next)"
+                              : `Verification status: ${state.replace(/_/g, " ")}`;
+                      return (
+                        <>
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span
+                              data-testid="mika-verification-badge"
+                              className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
+                                !isUnattested &&
+                                (state === "mastered" ||
+                                  state === "demonstrated_understanding")
+                                  ? "border-emerald-300/35 bg-emerald-500/15 text-emerald-200"
+                                  : "border-indigo-300/30 bg-indigo-400/15 text-indigo-100"
+                              }`}
+                            >
+                              {badgeLabel}
+                            </span>
+                            <span className="text-[9px] text-slate-300">
+                              Level {vr.nextProbe.levelRank}/6 •{" "}
+                              {vr.nextProbe.level.replace(/_/g, " ")}
+                            </span>
+                          </div>
+                          {vr.masteryAudit.promotionBlockers[0] && (
+                            <p className="text-slate-300">
+                              {vr.masteryAudit.promotionBlockers[0]}
+                            </p>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+
+                {/* Wave 5.6 Transparent Teacher Memory Indicator (Links to Student Inspect/Reset Controls) */}
+                {msg.role === "mika" &&
+                  msg.teacherMemorySnapshot &&
+                  msg.teacherMemorySnapshot.available && (
+                    <div
+                      data-testid="mika-teacher-memory-chip"
+                      className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] text-slate-300"
+                    >
+                      <span>
+                        Guided by your verified study memory (
+                        {msg.teacherMemorySnapshot.observedFacts.length} verified fact
+                        {msg.teacherMemorySnapshot.observedFacts.length === 1 ? "" : "s"})
+                      </span>
+                      <Link
+                        href="/dashboard?section=profile"
+                        className="font-bold text-cyan-300 underline-offset-2 hover:underline"
+                      >
+                        Inspect / Reset
+                      </Link>
                     </div>
                   )}
 

@@ -36,6 +36,12 @@ import {
 } from "@/lib/whiteboard/geometryMath";
 import { renderUnifiedBoardSceneCanvas } from "@/lib/whiteboard/canvasBoardRenderer";
 import { LessonTimelineController } from "@/lib/whiteboard/timelineController";
+import {
+  readBrowserHardwareProfile,
+  resolvePerformanceBudget,
+  type AnimationPolicySpec,
+  type DevicePerformanceTier,
+} from "@/lib/whiteboard/performanceBudget";
 import type { BoardVisualScene } from "@/lib/whiteboard/sceneTypes";
 import {
   BOARD_ANNOTATION_COLORS,
@@ -145,6 +151,11 @@ export function IntelligentTeachingBoard({
   const [localPaused, setLocalPaused] = useState<boolean>(false);
   const [localReplayCount, setLocalReplayCount] = useState<number>(0);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [activePerfTier, setActivePerfTier] =
+    useState<DevicePerformanceTier>("full_60fps");
+  const perfBudgetRef = useRef<AnimationPolicySpec>(resolvePerformanceBudget({}));
+  const hardwareProfileRef = useRef(readBrowserHardwareProfile());
+  const lastDrawAtRef = useRef<number>(0);
 
   // Coarse UI-only state updated strictly on discrete transitions (NOT every animation frame!)
   const [uiStatus, setUiStatus] = useState<{
@@ -498,8 +509,21 @@ export function IntelligentTeachingBoard({
       const ctrl = controllerRef.current;
       ctrl.setSyncKey(p.syncKey);
 
+      const budget = perfBudgetRef.current;
+      const effectiveStatic = p.reducedMotion || budget.staticInteractivePanels;
+      const minFrameGapMs = effectiveStatic
+        ? 250
+        : budget.drawIntervalMs > 16
+          ? budget.drawIntervalMs
+          : 0;
+      if (minFrameGapMs > 0 && now - lastDrawAtRef.current < minFrameGapMs) {
+        rafId = window.requestAnimationFrame(renderLoop);
+        return;
+      }
+      lastDrawAtRef.current = now;
+
       const tick = ctrl.tick(now, p.effectiveSpeed);
-      const timeline = p.reducedMotion
+      const timeline = effectiveStatic
         ? {
             overallProgress: 1,
             activeLineProgress: 1,
@@ -532,7 +556,7 @@ export function IntelligentTeachingBoard({
           p.scene,
           progress,
           tick.totalAnimationSec,
-          p.zoomEnabled && !p.reducedMotion,
+          p.zoomEnabled && !effectiveStatic && budget.enableTransitions,
           measuredBoxesRef.current,
           p.extraNoteLines
         );
@@ -596,13 +620,27 @@ export function IntelligentTeachingBoard({
         );
       }
 
-      // Publish live measured FPS telemetry every ~1s to DOM attribute without React render
+      // Publish live measured FPS telemetry & re-evaluate Wave 5.4 Performance Budget every ~1s
       if (now - lastPerfReportAt >= 900 && boardContainerRef.current) {
         lastPerfReportAt = now;
         const summary = ctrl.getPerfSummary();
+        const hw = hardwareProfileRef.current;
+        const nextBudget = resolvePerformanceBudget({
+          prefersReducedMotion: p.reducedMotion || hw.prefersReducedMotion,
+          perfSummary: summary,
+          hardwareConcurrency: hw.hardwareConcurrency,
+          deviceMemoryGb: hw.deviceMemoryGb,
+          previousTier: perfBudgetRef.current.tier,
+        });
+        const prevTier = perfBudgetRef.current.tier;
+        perfBudgetRef.current = nextBudget;
         boardContainerRef.current.dataset.measuredFps = String(summary.avgFps);
         boardContainerRef.current.dataset.p95FrameMs = String(summary.p95FrameMs);
         boardContainerRef.current.dataset.droppedFrames = String(summary.droppedFrames);
+        boardContainerRef.current.dataset.performanceTier = nextBudget.tier;
+        if (nextBudget.tier !== prevTier) {
+          setActivePerfTier(nextBudget.tier);
+        }
       }
 
       rafId = window.requestAnimationFrame(renderLoop);
@@ -681,6 +719,16 @@ export function IntelligentTeachingBoard({
               className="hidden rounded-full border border-indigo-300/25 bg-indigo-400/10 px-2.5 py-1 text-[10px] font-bold text-indigo-200 sm:inline-flex"
             >
               {modalityLabel}
+            </span>
+          )}
+          {activePerfTier !== "full_60fps" && (
+            <span
+              data-testid="board-perf-tier-badge"
+              className="rounded-full border border-amber-300/25 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200"
+            >
+              {activePerfTier === "reduced_motion_static"
+                ? "Static Mode"
+                : "Balanced 30 FPS"}
             </span>
           )}
         </div>

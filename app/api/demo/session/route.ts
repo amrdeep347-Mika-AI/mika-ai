@@ -7,9 +7,10 @@ import {
   readDemoSessionFromCookies,
 } from "@/lib/security/demoSession";
 import {
-  checkRateLimit,
+  checkDistributedRateLimit,
   rateLimitExceededResponse,
 } from "@/lib/security/rateLimit";
+import { sanitizeErrorMessageForLog } from "@/lib/security/logSanitizer";
 import {
   getClientIp,
   readJsonBodyWithLimit,
@@ -27,7 +28,7 @@ const demoSessionRequestSchema = z
 export async function POST(request: Request) {
   try {
     const ip = getClientIp(request);
-    const rate = checkRateLimit(`demo:session:${ip}`, {
+    const rate = await checkDistributedRateLimit(`demo:session:${ip}`, {
       limit: 15,
       windowMs: 15 * 60_000,
     });
@@ -101,7 +102,7 @@ export async function POST(request: Request) {
 
     return response;
   } catch (err) {
-    console.error("Unexpected POST /api/demo/session error:", err);
+    console.error("Unexpected POST /api/demo/session error:", sanitizeErrorMessageForLog(err));
     return NextResponse.json(
       { error: "Unable to start demo session." },
       { status: 500 }
